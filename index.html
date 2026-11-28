@@ -65,6 +65,11 @@ label{display:block;font-size:13px;color:var(--mut);font-weight:500}
 svg.dz{width:190px;height:72px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;background:var(--pan)}
 .inp-s{min-height:34px;padding:4px 6px;font-size:14px;width:74px;text-align:right}
+.fichas{display:grid;gap:0}.ficha{display:grid;grid-template-columns:minmax(0,1fr) 34px 200px 74px;border:1.5px solid #000;margin-top:-1.5px;min-height:33mm;break-inside:avoid;font-size:11px;color:#000;background:#fff}
+.ficha>div{padding:4px 6px}.ficha .c1{display:grid;grid-template-rows:auto auto 1fr;gap:3px}.ficha .hd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.ficha .hd span{font-size:9.5px;color:#333}.ficha .hd b{display:block;font-size:12.5px}
+.ficha .box{border:1px solid #000;border-radius:3px;padding:1px 6px;display:flex;gap:10px;align-items:baseline}.ficha .cj{border-inline:1.5px solid #000;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+.ficha .dz{width:190px;height:72px;color:#000}.ficha .os{border-left:1.5px solid #000;text-align:center;font-weight:700;display:flex;flex-direction:column;justify-content:space-between}.ficha .os b{font-size:20px}
+@media print{.ficha{min-height:33.5mm}@page{size:A4;margin:8mm}}
 .labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .lab{border:2px solid var(--ink);border-radius:6px;padding:10px;break-inside:avoid}
 .lab h3{font-size:22px}.lab .big{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:30px;font-weight:700}
@@ -231,11 +236,11 @@ function lerTabelaAco(items){
 }
 
 // desenho da peça com cotas (para o operador)
-function desenho(p){const f=v=>nf(v,(+v%1)?1:0),t=(x,y,v,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" font-weight="600" fill="currentColor">${esc(v)}</text>`,L='stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+function desenho(p,let){let li=0;const f=v=>(let?'abcd'[li++]+' ':'')+nf(v,(+v%1)?1:0),t=(x,y,v,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" font-weight="600" fill="currentColor">${esc(v)}</text>`,L='stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"';
  let g;switch(p.fmt){
  case 'U':g=`<path ${L} d="M40 12V52H150V12"/>`+t(34,36,f(p.a),'end')+t(95,46,f(p.b))+t(156,36,f(p.c),'start');break;
  case 'L':g=p.dobE&&!p.dobD?`<path ${L} d="M40 12V52H170"/>`+t(34,36,f(p.b),'end')+t(105,46,f(p.a)):`<path ${L} d="M14 52H140V12"/>`+t(77,46,f(p.a))+t(146,36,f(p.b),'start');break;
- case 'Estribo':g=`<rect x="70" y="6" width="56" height="50" rx="3" ${L}/><path ${L} d="M108 6l10 12M118 6l8 10"/>`+t(98,70,f(p.a))+t(64,36,f(p.b),'end');break;
+ case 'Estribo':g=`<rect x="70" y="14" width="56" height="42" rx="3" ${L}/><path ${L} d="M76 14l10 12M86 14l8 10"/>`+(let?t(64,40,f(p.b),'end')+t(98,70,f(p.a))+t(132,40,f(p.b),'start')+t(98,10,f(p.a)):t(98,70,f(p.a))+t(64,40,f(p.b),'end'));break;
  case 'Gancho':g=`<path ${L} d="M22 30a8 8 0 1 0 0 16H168a8 8 0 1 0 0-16"/>`+t(95,26,f(p.a));break;
  default:g=`<path ${L} d="M10 40H180"/>`+t(95,30,f(p.a))}
  return `<svg class="dz" viewBox="0 0 190 72" aria-label="${esc(p.fmt)}">${g}</svg>`}
@@ -257,7 +262,7 @@ V.painel=()=>{const s=saldo(),ab=S.pedidos.filter(p=>!['Entregue'].includes(p.st
 V.pedidos=()=>`<div class="top"><div><h1>Pedidos e romaneio</h1><p class="sub">Cada pedido é a lista de peças (romaneio de armação) de uma obra</p></div><span class="row"><button data-act="clientes">Clientes</button><button class="p" data-act="novoPed">Novo pedido</button></span></div>
  <div class="scroll"><table class="stack"><thead><tr><th>Pedido</th><th>Cliente</th><th>Obra</th><th>Entrega</th><th class="n">Peças</th><th class="n">Peso</th><th>Status</th><th></th></tr></thead><tbody>
  ${S.pedidos.map(p=>`<tr><td><b>#${p.num}</b></td><td>${esc(cli(p.cli).nome)}</td><td>${esc(p.obra)}</td><td>${dtf(p.entrega)}</td><td class="n">${p.pecas.reduce((a,x)=>a+ +x.qtd,0)}</td><td class="n">${nf(pesoPed(p),1)} kg</td><td>${stTag(p.status)}</td>
- <td class="row"><button class="s" data-act="abrirPed" data-id="${p.id}">Abrir</button><button class="s" data-act="romCorte" data-id="${p.id}">Romaneio de corte</button><button class="s" data-act="romPrint" data-id="${p.id}">Lista</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">Cadastre o primeiro pedido.</td></tr>'}</tbody></table></div>`;
+ <td class="row"><button class="s" data-act="abrirPed" data-id="${p.id}">Abrir</button><button class="s" data-act="romCorte" data-id="${p.id}">Romaneio de corte</button><button class="s" data-act="fichas" data-id="${p.id}">Fichas</button><button class="s" data-act="romPrint" data-id="${p.id}">Lista</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">Cadastre o primeiro pedido.</td></tr>'}</tbody></table></div>`;
 
 function telaPedido(p){const ed=['Aberto','Planejado'].includes(p.status);
  return `<div class="row" style="justify-content:space-between"><h3>Pedido #${p.num}</h3><button data-act="fechar">Fechar</button></div>
@@ -313,7 +318,7 @@ V.producao=()=>{const pds=S.pedidos.filter(p=>p.status==='Em produção'||p.stat
  <div class="scroll"><table class="stack"><thead><tr><th>Pos.</th><th>Elemento</th><th>Ø</th><th>Formato</th><th class="n">Corte cm</th><th class="n">Qtd</th><th class="n">kg</th><th>Status</th><th></th></tr></thead><tbody>
  ${p.pecas.map(x=>`<tr><td><b>${esc(x.pos)}</b></td><td>${esc(x.elem)}</td><td>${String(x.bit).replace('.',',')}</td><td>${esc(x.fmt)}</td><td class="n">${nf(compCm(x),1)}</td><td class="n">${x.qtd}</td><td class="n">${nf(pesoPeca(x),1)}</td><td>${stTag(x.st)}</td>
  <td>${x.st!=='Pronto'?`<button class="s" data-act="avanca" data-id="${p.id}" data-pc="${x.id}">→ ${PST[PST.indexOf(x.st)+1]}</button>`:''}</td></tr>`).join('')}</tbody></table></div>
- <p class="row"><button class="s" data-act="romCorte" data-id="${p.id}">Romaneio de corte do operador</button></p>${p.status==='Em produção'?`<p><button class="s" data-act="tudoPronto" data-id="${p.id}">Marcar pedido inteiro como pronto</button></p>`:''}`).join('')||'<p class="muted">Nenhum pedido em produção. Confirme um plano de corte para liberar.</p>'}`};
+ <p class="row"><button class="s" data-act="romCorte" data-id="${p.id}">Romaneio de corte do operador</button><button class="s" data-act="fichas" data-id="${p.id}">Fichas por posição</button></p>${p.status==='Em produção'?`<p><button class="s" data-act="tudoPronto" data-id="${p.id}">Marcar pedido inteiro como pronto</button></p>`:''}`).join('')||'<p class="muted">Nenhum pedido em produção. Confirme um plano de corte para liberar.</p>'}`};
 
 // ----- expedição -----
 V.expedicao=()=>{const pr=S.pedidos.filter(p=>p.status==='Pronto');
@@ -463,6 +468,16 @@ const A={
 };
 
 Object.assign(A,{
+ fichas(e){const p=ped(e.dataset.id),c=cli(p.cli);let os=0;
+  const ord=[...p.pecas].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||String(a.pos).localeCompare(String(b.pos),'pt',{numeric:true}));
+  imprimir(`<div class="row" style="justify-content:space-between;align-items:end;margin-bottom:6px"><h3>ROMANEIO DE PRODUÇÃO E ENTREGA — ${esc(S.cfg.empresa)}</h3><span class="note">Pedido #${p.num} · ${esc(p.obra)} · entrega ${dtf(p.entrega)}</span></div>
+  <div class="fichas">${ord.map(x=>{os++;const cu=compCm(x);return `<div class="ficha"><div class="c1">
+  <div class="hd"><div><span>Posição</span><b>${esc(x.pos)}</b></div><div><span>Bitola</span><b>${String(x.bit).replace('.',',')}</b></div><div><span>Tipo aço</span><b>${x.bit<=6?'CA-60':'CA-50'}</b></div><div><span>Qtde total</span><b>${x.qtd}</b></div><div><span>Comp. unit.</span><b>${nf(cu,(cu%1)?1:0)}</b></div></div>
+  <div class="row" style="gap:6px;flex-wrap:nowrap"><div class="box"><span>Peso</span><b>${nf(pesoPeca(x),3)}</b></div><div class="box" style="flex:1"><span>Cliente</span><b>${esc(c.nome)}</b></div></div>
+  <div class="row" style="justify-content:space-between;align-items:end;flex-wrap:nowrap"><span><b>OBS:</b> ${esc(x.elem)} ${esc(x.pos)} — ${esc(p.obra)}</span><span style="text-align:right;white-space:nowrap">Comp. total<br><b>${nf(cu*x.qtd/100,2)} m</b></span></div></div>
+  <div class="cj">${esc(x.elem)||'—'}</div><div style="display:flex;align-items:center;justify-content:center">${desenho(x,true)}</div>
+  <div class="os"><span>O.S.<br><b>${os}</b></span><span>Pedido<br><b style="font-size:15px">${p.num}</b></span></div></div>`}).join('')}</div>
+  <p class="note" style="margin-top:6px">Uma ficha por posição, ordenada por elemento. Recorte e prenda no feixe. A coluna vertical mostra o elemento (conjunto).</p>`)},
  impLimpar(){IMP=null;render()},
  impDel(e){IMP.linhas=IMP.linhas.filter(l=>l.id!==e.dataset.id);render()},
  impGerar(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
