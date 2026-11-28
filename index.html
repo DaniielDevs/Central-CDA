@@ -160,23 +160,33 @@ function exemplo(){
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.pedidos)S=exemplo();
-const COLS=['cfg','clientes','pedidos','planos','romaneios','mov'];
+if(!S.correcoes)S.correcoes=[];
+const COLS=['cfg','clientes','pedidos','planos','romaneios','mov','correcoes'];
 let sb=null,saveH;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
  if(sb){clearTimeout(saveH);saveH=setTimeout(async()=>{
   const rows=COLS.map(k=>({empresa_id:S.cfg.empresaId,chave:k,dados:k==='cfg'?{...S.cfg,sbKey:''}:S[k],atualizado:new Date().toISOString()}));
   const {error}=await sb.from('cda_dados').upsert(rows,{onConflict:'empresa_id,chave'});
   if(error)toast('Erro ao salvar no Supabase: '+error.message)},600)}}
-function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-async function conectar(){const c=S.cfg;if(!c.sbUrl||!c.sbKey)return;
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Não consegui baixar a biblioteca do Supabase ('+src+'). Verifique a internet ou bloqueador de anúncios.'));document.head.appendChild(s)})}
+let sbErro='';
+const normUrl=u=>{u=String(u||'').trim();const m=u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);if(m)return 'https://'+m[1]+'.supabase.co';if(/^[a-z0-9]{20}$/i.test(u))return 'https://'+u+'.supabase.co';return u.replace(/\/+$/,'').replace(/\/rest\/v1$/,'')};
+function explicaErro(e){const m=String(e&&(e.message||e.msg||e.error_description||e)||'');
+ if(/Invalid API key|JWT|apikey/i.test(m))return 'Chave inválida. Use a anon (aba "Legacy API keys", começa com eyJ...) ou a publishable (sb_publishable_...). '+m;
+ if(/relation .*cda_dados.* does not exist|Could not find the table/i.test(m))return 'A tabela cda_dados não existe neste projeto. Rode o SQL abaixo no SQL Editor deste mesmo projeto. '+m;
+ if(/row-level security|permission denied|violates/i.test(m))return 'O banco recusou por permissão (RLS). Confira se a parte "create policy" do SQL foi executada. '+m;
+ if(/Failed to fetch|NetworkError|Load failed|ERR_NAME|Invalid URL/i.test(m))return 'Não encontrei o servidor. Confira o Project URL: deve ser https://SEU-ID.supabase.co. '+m;
+ return m||'Erro desconhecido'}
+async function conectar(){const c=S.cfg;sbErro='';if(!c.sbUrl||!c.sbKey)return;
  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');
   sb=window.supabase.createClient(c.sbUrl,c.sbKey);
   const {data,error}=await sb.from('cda_dados').select('chave,dados').eq('empresa_id',c.empresaId);
   if(error)throw error;
   if(data&&data.length){for(const r of data){if(r.chave==='cfg')S.cfg={...r.dados,sbUrl:c.sbUrl,sbKey:c.sbKey};else S[r.chave]=r.dados}
+   if(!S.correcoes)S.correcoes=[];
    try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}else save();
   $('#dbst').textContent='Conectado ao Supabase';render()}
- catch(e){sb=null;$('#dbst').textContent='Supabase indisponível — dados no navegador';toast('Não conectou ao Supabase: '+(e.message||e))}}
+ catch(e){sb=null;sbErro=explicaErro(e);$('#dbst').textContent='Supabase indisponível — dados no navegador';toast('Não conectou ao Supabase — veja o motivo em Configurações');if(rota()==='config')render()}}
 
 // ---------- helpers de dados ----------
 const cli=id=>S.clientes.find(c=>c.id===id)||{nome:'—',precoKg:0};
@@ -482,8 +492,13 @@ create policy "prototipo_cda" on cda_dados for all using (true) with check (true
 V.config=()=>{const c=S.cfg;return `<div class="top"><div><h1>Configurações</h1><p class="sub">Dados da empresa, parâmetros de corte e banco de dados</p></div></div>
  <div class="card"><div class="form"><div><label>Empresa</label><input id="cEmp" value="${esc(c.empresa)}"></div><div><label>Barra comercial (m)</label><input id="cBarra" type="number" step="0.5" value="${esc(c.barra)}"></div><div><label>Ponta reaproveitável a partir de (cm)</label><input id="cPonta" type="number" value="${esc(c.ponta)}"></div></div></div>
  <div class="card"><b>Supabase</b><p class="note">Deixe em branco para salvar só no navegador. No GitHub Pages, preencha com o Project URL e a anon key do projeto.</p>
- <div class="form"><div><label>Project URL</label><input id="cUrl" value="${esc(c.sbUrl)}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon key</label><input id="cKey" type="password" value="${esc(c.sbKey)}"></div><div><label>ID da empresa</label><input id="cEid" value="${esc(c.empresaId)}"></div></div>
+ ${sb?'<p class="tag t-ok" style="margin:0 0 10px">Conectado ao Supabase</p>':sbErro?`<p style="margin:0 0 10px;padding:10px;border-radius:6px;background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)"><b>Não conectou:</b> ${esc(sbErro)}</p>`:''}
+ <div class="form"><div><label>Project URL</label><input id="cUrl" autocomplete="off" name="sb-project-url" value="${esc(c.sbUrl)}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="cKey" type="password" autocomplete="new-password" name="sb-anon-key" value="${esc(c.sbKey)}"></div><div><label>ID da empresa</label><input id="cEid" value="${esc(c.empresaId)}"></div></div>
  <p class="note">Rode este SQL uma vez no SQL Editor do Supabase:</p><textarea id="sqlT" rows="10" readonly style="font-family:monospace;font-size:13px">${esc(SQL)}</textarea><p><button class="s" data-act="copiar" data-t="sqlT">Copiar SQL</button></p></div>
+ <div class="card"><b>Aprendizado do leitor</b> <span class="tag">${S.correcoes.length} correções guardadas</span>
+ <p class="note">Toda correção feita na conferência fica guardada. Se o mesmo projeto for importado de novo (outra revisão ou outra folha), a correção é aplicada sozinha. Copie o relatório e envie para virar regra nova do leitor.</p>
+ ${S.correcoes.length?`<div class="scroll" style="max-height:320px;overflow:auto"><table class="stack"><thead><tr><th>Data</th><th>Projeto</th><th>Posição</th><th>Lido</th><th>Correto</th><th></th></tr></thead><tbody>${[...S.correcoes].reverse().map(c=>`<tr><td>${esc(c.data)}</td><td>${esc(c.proj)}<br><span class="note">${esc(c.fonte||'')}</span></td><td>${esc(c.antes.elem)} N${c.pos} ø${String(c.bit).replace('.',',')} C=${c.comp}</td><td>${esc(descForma(c.antes))}</td><td><b>${esc(descForma(c.depois))}</b></td><td><button class="s" data-act="delCorr" data-id="${c.id}">Excluir</button></td></tr>`).join('')}</tbody></table></div>
+ <textarea id="relT" rows="4" readonly style="font-family:monospace;font-size:12px;margin-top:10px">${esc(relatorioCorrecoes())}</textarea><p><button class="s" data-act="copiar" data-t="relT">Copiar relatório</button></p>`:'<p class="muted">Nenhuma correção ainda. Elas aparecem aqui depois que você corrigir uma posição na conferência e criar o pedido.</p>'}</div>
  <p class="row"><button class="p" data-act="salvarCfg">Salvar configurações</button><button data-act="backup">Backup / importar</button><button data-act="reset">Restaurar dados de exemplo</button></p>`};
 
 
@@ -495,15 +510,32 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
-async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],lendo:true};render();
+async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true};render();
  try{for(const f of files){const pags=await lerPdf(f);let n=0,txt=0;
   for(const items of pags){txt+=items.length;const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':'TQS';l.proj=chaveProjeto(f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
  catch(e){IMP.avisos.push('Não consegui abrir o PDF: '+(e.message||e))}
- IMP.lendo=false;IMP.obra=IMP.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,'')).join(' + ');render()}
+ IMP.aplicadas=aplicarCorrecoes(IMP);IMP.lendo=false;IMP.obra=IMP.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,'')).join(' + ');render()}
+// ----- memória de correções (aprendizado) -----
+const chaveProjeto=n=>String(n).replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/i,'').replace(/[_\s-]*REV\.?\s*\d+/ig,'').replace(/[\s-]+/g,'_').toUpperCase();
+const descForma=x=>x?`${fmtNome(x.fmt)} ${[x.a,x.b,x.c].filter(v=>+v).join('/')}${x.elem!=null?' · '+x.elem:''}${x.q!=null?' · qtd '+x.q:''}`:'removida';
+const mesmaPos=(c,l)=>c.proj===l.proj&&c.pos===l.pos&&c.bit===l.bit&&Math.abs(c.comp-l.comp)<=0.5&&c.antes.elem===l.orig.elem;
+function aplicarCorrecoes(I){let n=0;const fora=[];
+ for(const l of I.linhas){const c=[...S.correcoes].reverse().find(c=>mesmaPos(c,l));if(!c)continue;n++;
+  if(!c.depois){fora.push(l.id);continue}
+  Object.assign(l,c.depois);l.corrigido=true;l.ok=true;l.est=false;l.semCota=false;l.semElem=!l.elem||l.elem==='?'}
+ if(fora.length){I.linhas=I.linhas.filter(l=>!fora.includes(l.id))}
+ return n}
+function registrarCorrecoes(I){const agora=new Date().toISOString().slice(0,16).replace('T',' ');let n=0;
+ const grava=(l,depois)=>{S.correcoes=S.correcoes.filter(c=>!mesmaPos(c,l));S.correcoes.push({id:uid(),data:agora,proj:l.proj,arq:l.arq,fonte:l.fonte,pos:l.pos,bit:l.bit,comp:l.comp,antes:l.orig,depois});n++};
+ for(const l of I.linhas)if(l.edit){const d={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q};const o=l.orig;if(JSON.stringify(d)!==JSON.stringify(o))grava(l,d)}
+ for(const l of I.removidas)grava(l,null);
+ return n}
+function relatorioCorrecoes(){return ['V SOFT — relatório de correções do leitor ('+S.correcoes.length+')','data | projeto | leitor | posição | lido | correto',
+ ...S.correcoes.map(c=>[c.data,c.proj,c.fonte,`${c.antes.elem} N${c.pos} ø${String(c.bit).replace('.',',')} C=${c.comp}`,descForma(c.antes),descForma(c.depois)].join(' | '))].join('\n')}
 const kgLinha=l=>l.q*l.comp/100*(KGM[l.bit]||0);
 V.importar=()=>{
  const top=`<div class="top"><div><h1>Importar projeto</h1><p class="sub">Leia a tabela de aço do projeto estrutural em PDF, confira e gere o pedido com o romaneio de corte</p></div>${IMP&&!IMP.lendo?'<button data-act="impLimpar">Novo arquivo</button>':''}</div>`;
@@ -524,6 +556,7 @@ V.importar=()=>{
  <div class="card"><b>Gerar pedido</b><div class="form" style="margin-top:8px"><div><label>Cliente</label><select id="iCli">${S.clientes.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('')}</select></div><div><label>Obra / referência</label><input id="iObra" value="${esc(IMP.obra)}"></div><div><label>Entrega</label><input id="iEnt" type="date" value="${hoje()}"></div></div>
  <p class="row" style="margin-top:10px"><button class="p" data-act="impGerar">Criar pedido com ${ls.length} posições</button><button data-act="clientes">Clientes</button></p>
  <p class="note">Arquivos: ${IMP.arquivos.map(a=>esc(a.nome)+' ('+a.linhas+' posições)').join(', ')}</p></div></div>
+ ${IMP.aplicadas?`<div class="card" style="border-color:var(--acc)"><b>${IMP.aplicadas} correção(ões) de importações anteriores deste projeto aplicada(s).</b> <span class="note">Aparecem com o selo “corrigido antes”.</span></div>`:''}
  ${IMP.avisos.length?`<div class="card">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`:''}
  <h2>Posições lidas — confira e corrija se precisar</h2>
  <div class="scroll"><table><thead><tr><th>Elem.</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th>Desenho</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Qtd</th><th class="n">Corte cm</th><th class="n" title="Comprimento para cobrança (soma das cotas / regra do estribo)">Cobr. cm</th><th class="n">kg</th><th></th><th></th></tr></thead><tbody>
@@ -531,7 +564,7 @@ V.importar=()=>{
  <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${BITS.map(b=>`<option value="${b}" ${b===l.bit?'selected':''}>${String(b).replace('.',',')}</option>`).join('')}</select></td>
  <td><select class="inp-s" style="width:96px;text-align:left" data-imp="${l.id}" data-k="fmt">${['Reta','L','U','Estribo','Grampo','Suspensao'].map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${f==='Suspensao'?'Suspensão':f}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="0.1" data-imp="${l.id}" data-k="${k}" value="${esc(l[k]||'')}"></td>`).join('')}
- <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
+ <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
 // ---------- render / rotas ----------
 function rota(){const h=location.hash.slice(1);return V[h]?h:'painel'}
 function render(){const r=rota();$('#main').innerHTML=V[r]();document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r))}
@@ -579,15 +612,16 @@ const A={
  faturar(e){const p=ped(e.dataset.id);modal(`<h3>Faturar pedido #${p.num}</h3><div class="form" style="margin:12px 0"><div><label>Número da NF</label><input id="fNf"></div></div><p class="row"><button class="p" id="fOk">Faturar</button><button data-act="fechar">Cancelar</button></p>`);
   $('#fOk').onclick=()=>{p.nf=$('#fNf').value.trim();p.fin='Faturado';save();fechar();render()}},
  receber(e){ped(e.dataset.id).fin='Recebido';save();render()},
- salvarCfg(){const c=S.cfg,old=c.sbUrl+c.sbKey+c.empresaId;Object.assign(c,{empresa:$('#cEmp').value.trim()||c.empresa,barra:+$('#cBarra').value||12,ponta:+$('#cPonta').value||100,sbUrl:$('#cUrl').value.trim(),sbKey:$('#cKey').value.trim(),empresaId:$('#cEid').value.trim()||'empresa-demo'});
-  save();render();toast('Configurações salvas');if(old!==c.sbUrl+c.sbKey+c.empresaId){sb=null;$('#dbst').textContent='Dados no navegador';conectar()}},
+ salvarCfg(){const c=S.cfg,old=c.sbUrl+c.sbKey+c.empresaId;Object.assign(c,{empresa:$('#cEmp').value.trim()||c.empresa,barra:+$('#cBarra').value||12,ponta:+$('#cPonta').value||100,sbUrl:normUrl($('#cUrl').value),sbKey:$('#cKey').value.trim().replace(/^["']|["']$/g,''),empresaId:$('#cEid').value.trim()||'empresa-demo'});
+  save();render();toast('Configurações salvas');sb=null;$('#dbst').textContent='Conectando…';conectar().then(()=>{if(!sb&&!sbErro)$('#dbst').textContent='Dados no navegador';render()})},
  copiar(e){const t=$('#'+e.dataset.t);t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copiado'),()=>toast('Selecionado — use Ctrl+C'))}catch(x){toast('Selecionado — use Ctrl+C')}},
  backup(){const d={...S,cfg:{...S.cfg,sbKey:''}};modal(`<div class="row" style="justify-content:space-between"><h3>Backup / importar</h3><button data-act="fechar">Fechar</button></div><p class="note">Copie o texto para guardar o backup, ou cole um backup e clique em Importar.</p><textarea id="bkT" rows="14" style="font-family:monospace;font-size:12px">${esc(JSON.stringify(d))}</textarea><p class="row"><button data-act="copiar" data-t="bkT">Copiar</button><button class="p" id="bkI">Importar</button></p>`);
-  $('#bkI').onclick=()=>{try{const n=JSON.parse($('#bkT').value);if(!n.pedidos)throw 0;n.cfg={...n.cfg,sbKey:S.cfg.sbKey,sbUrl:S.cfg.sbUrl};S=n;save();fechar();render();toast('Backup importado')}catch(x){toast('Texto inválido')}}},
- reset(){confirmar('Substituir todos os dados pelos dados de exemplo?',()=>{const c=S.cfg;S=exemplo();S.cfg={...S.cfg,sbUrl:c.sbUrl,sbKey:c.sbKey,empresaId:c.empresaId};selPlano=null;save();render()})}
+  $('#bkI').onclick=()=>{try{const n=JSON.parse($('#bkT').value);if(!n.pedidos)throw 0;n.cfg={...n.cfg,sbKey:S.cfg.sbKey,sbUrl:S.cfg.sbUrl};if(!n.correcoes)n.correcoes=[];S=n;save();fechar();render();toast('Backup importado')}catch(x){toast('Texto inválido')}}},
+ reset(){confirmar('Substituir todos os dados pelos dados de exemplo?',()=>{const c=S.cfg,cr=S.correcoes||[];S=exemplo();S.correcoes=cr;S.cfg={...S.cfg,sbUrl:c.sbUrl,sbKey:c.sbKey,empresaId:c.empresaId};selPlano=null;save();render()})}
 };
 
 Object.assign(A,{
+ delCorr(e){confirmar('Excluir esta correção guardada? Na próxima importação o leitor volta a ler esta posição sozinho.',()=>{S.correcoes=S.correcoes.filter(c=>c.id!==e.dataset.id);save();render()})},
  fichas(e){const p=ped(e.dataset.id),c=cli(p.cli);let os=0;
   const ord=[...p.pecas].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||String(a.pos).localeCompare(String(b.pos),'pt',{numeric:true}));
   imprimir(`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><div class="row">${logoImg()}<h3>ROMANEIO DE PRODUÇÃO E ENTREGA<br><span class="note">${esc(S.cfg.empresa)}</span></h3></div><span class="note">Pedido #${p.num} · ${esc(p.obra)} · entrega ${dtf(p.entrega)}</span></div>
@@ -599,12 +633,12 @@ Object.assign(A,{
   <div class="os"><span>O.S.<br><b>${os}</b></span><span>Pedido<br><b style="font-size:15px">${p.num}</b></span></div></div>`}).join('')}</div>
   <p class="note" style="margin-top:6px">Uma ficha por posição, ordenada por elemento. Recorte e prenda no feixe. A coluna vertical mostra o elemento (conjunto).</p>`)},
  impLimpar(){IMP=null;render()},
- impDel(e){IMP.linhas=IMP.linhas.filter(l=>l.id!==e.dataset.id);render()},
+ impDel(e){const l=IMP.linhas.find(x=>x.id===e.dataset.id);if(l&&l.orig)IMP.removidas.push(l);IMP.linhas=IMP.linhas.filter(l=>l.id!==e.dataset.id);render()},
  impGerar(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
   const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
   const p={id:uid(),num,cli:$('#iCli').value,obra:$('#iObra').value.trim(),entrega:$('#iEnt').value,status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),
    pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,st:'Aguardando'}))};
-  S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado');location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
+  const nc=registrarCorrecoes(IMP);S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado'+(nc?' · '+nc+' correção(ões) guardada(s) para as próximas importações':''));location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
  romCorte(e){const p=ped(e.dataset.id);const bits=[...new Set(p.pecas.map(x=>x.bit))].sort((a,b)=>b-a);const pl=otimizarPecas(p);
   imprimir(`<div class="row" style="justify-content:space-between;align-items:end"><div>${logoImg()}<h1 style="margin-top:8px">Romaneio de corte</h1><p style="margin:4px 0 0">${esc(S.cfg.empresa)} · Pedido <b>#${p.num}</b> · ${esc(cli(p.cli).nome)} · ${esc(p.obra)}</p></div><div style="text-align:right"><b>Entrega ${dtf(p.entrega)}</b><br><span class="note">Emitido ${dtf(hoje())} · ${nf(pesoPed(p),1)} kg</span></div></div>
   ${bits.map(b=>{const xs0=p.pecas.filter(x=>x.bit===b),gm={};for(const x of xs0){const k=[x.fmt,x.a,x.b,x.c,x.dobE?1:0,compCm(x)].join('|');(gm[k]??={...x,qtd:0,orig:[]}).qtd+= +x.qtd;gm[k].orig.push(x)}
