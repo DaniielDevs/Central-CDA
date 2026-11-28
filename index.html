@@ -174,7 +174,8 @@ const normUrl=u=>{u=String(u||'').trim();const m=u.match(/supabase\.com\/dashboa
 function explicaErro(e){const m=String(e&&(e.message||e.msg||e.error_description||e)||'');
  if(/Invalid API key|JWT|apikey/i.test(m))return 'Chave inválida. Use a anon (aba "Legacy API keys", começa com eyJ...) ou a publishable (sb_publishable_...). '+m;
  if(/relation .*cda_dados.* does not exist|Could not find the table/i.test(m))return 'A tabela cda_dados não existe neste projeto. Rode o SQL abaixo no SQL Editor deste mesmo projeto. '+m;
- if(/row-level security|permission denied|violates/i.test(m))return 'O banco recusou por permissão (RLS). Confira se a parte "create policy" do SQL foi executada. '+m;
+ if(/permission denied for table/i.test(m))return 'A tabela existe, mas não foi liberada para o site. Rode no SQL Editor as duas linhas "grant" do SQL abaixo. '+m;
+ if(/row-level security|violates/i.test(m))return 'O banco recusou por permissão (RLS). Confira se a parte "create policy" do SQL foi executada. '+m;
  if(/Failed to fetch|NetworkError|Load failed|ERR_NAME|Invalid URL/i.test(m))return 'Não encontrei o servidor. Confira o Project URL: deve ser https://SEU-ID.supabase.co. '+m;
  return m||'Erro desconhecido'}
 async function conectar(){const c=S.cfg;sbErro='';if(!c.sbUrl||!c.sbKey)return;
@@ -488,7 +489,11 @@ const SQL=`create table if not exists cda_dados (
 alter table cda_dados enable row level security;
 -- Protótipo: libera a chave anon. Antes de vender o SaaS,
 -- troque por login (Supabase Auth) e política por empresa_id.
-create policy "prototipo_cda" on cda_dados for all using (true) with check (true);`;
+drop policy if exists "prototipo_cda" on cda_dados;
+create policy "prototipo_cda" on cda_dados for all using (true) with check (true);
+-- Projetos novos do Supabase não liberam a tabela para o site sozinhos:
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on table public.cda_dados to anon, authenticated;`;
 V.config=()=>{const c=S.cfg;return `<div class="top"><div><h1>Configurações</h1><p class="sub">Dados da empresa, parâmetros de corte e banco de dados</p></div></div>
  <div class="card"><div class="form"><div><label>Empresa</label><input id="cEmp" value="${esc(c.empresa)}"></div><div><label>Barra comercial (m)</label><input id="cBarra" type="number" step="0.5" value="${esc(c.barra)}"></div><div><label>Ponta reaproveitável a partir de (cm)</label><input id="cPonta" type="number" value="${esc(c.ponta)}"></div></div></div>
  <div class="card"><b>Supabase</b><p class="note">Deixe em branco para salvar só no navegador. No GitHub Pages, preencha com o Project URL e a anon key do projeto.</p>
