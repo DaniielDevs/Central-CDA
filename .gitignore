@@ -10,3 +10,5 @@ desktop.ini
 
 # desenhos sobre pranchas de clientes
 desenhos/
+*.dwg
+*.dxf

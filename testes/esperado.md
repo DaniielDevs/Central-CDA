@@ -29,6 +29,14 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
 - LFP1 (Lajes): N1 ø5 U 10/60/10 qtd 132, N2 Reta 247 qtd 21, N3 ø6,3 314 qtd 54, N4 434 qtd 38
 - Só 1 posição sem cota (LFP1 N2 reta) — normal
 
+## projeto-dwg-rev06.dwg — DWG do AutoCAD 2000 (51 MB), tabelas do Eberick (leitor 2026-11-29h, LibreDWG)
+- Leitura ~20–25 s; 15 tabelas "Elemento" (vigas e pilares) → 361 posições em 44 elementos · 4.735 peças · 4.386 kg
+- Estribos reconhecidos (ex.: V1 N4 ø5 Estribo 14×14 C=64 qtd 49); 17 estribos, 194 U, 83 L, 67 retas
+- Resumo do aço lido: confere ø5, ø6,3, ø16, ø20, ø25; **diverge ø4,2, ø8, ø10, ø12,5** porque ainda NÃO são lidas:
+  a "Tabela de Estacas" (texto livre: 110 estacas Hélice Ø310, "03 Ø 12.5 mm c= 3.00 m", estribos "Ø 5.0 c/15 c = 60")
+  e as lajes L1–L4 (sem tabela)
+- 5 posições em "Outros" com elemento vazio e 2 "revisar" (P23=P24=P27 N19/N20 sem comprimento) — a investigar
+
 ## vigas-lista-de-ferros-r02.pdf — vigas V1…V6, "LISTA DE FERROS" (2026-11-29f)
 - Chamadas em pedaços ("N 1" "3" "Ø" "10" "C=" "698"), às vezes sem C= (vem da lista); cabeçalho em 2 linhas
 - 16 posições em 5 elementos · 162 peças · 164,9 kg · cartão "Confere" · tudo na etapa Vigas

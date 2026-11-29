@@ -963,17 +963,45 @@ V.config=()=>{const c=S.cfg;return `<div class="top"><div><h1>Configurações</h
 let IMP=null;
 async function pdfLib(){if(window._pdfjs)return window._pdfjs;const base='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
  const [lib,wk]=await Promise.all([import(base+'pdf.min.mjs'),import(base+'pdf.worker.min.mjs')]);globalThis.pdfjsWorker=wk;lib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.mjs';return window._pdfjs=lib}
+// ----- projetos do AutoCAD (DWG/DXF) -----
+// Lidos no navegador com a biblioteca LibreDWG (npm @mlightcad/libredwg-web, licença GPL-3.0; autorizada pelo usuário),
+// baixada da CDN só quando alguém importa um DWG/DXF. Os textos viram a mesma lista {s,x,y,w,h,rot} do PDF,
+// então todos os leitores (Eberick, TQS, chamadas, lajes…) valem também para o DWG.
+const LIBREDWG='https://cdn.jsdelivr.net/npm/@mlightcad/libredwg-web@0.9.5/';
+const ehCad=n=>/\.(dwg|dxf)$/i.test(String(n||''));
+async function libDwg(){if(window._libdwg)return window._libdwg;const mod=await import(LIBREDWG+'dist/libredwg-web.js');
+ const lib=await mod.LibreDwg.create(LIBREDWG+'wasm');return window._libdwg={mod,lib}}
+// códigos do AutoCAD: %%c = Ø, %%d = °, %%p = ±; e a formatação do MTEXT ({\f…;\C5;texto}, \P = nova linha)
+const limpaCad=s=>String(s??'').replace(/%%[cC]/g,'Ø').replace(/%%[dD]/g,'°').replace(/%%[pP]/g,'±').replace(/%%[uUoOkK]/g,'')
+ .replace(/\\P/g,' ').replace(/\\[A-Za-z][^;\\{}]*;/g,'').replace(/\\[~]/g,' ').replace(/[{}]/g,'').replace(/\s+/g,' ').trim();
+async function lerCad(file){const {mod,lib}=await libDwg();const tipo=/\.dxf$/i.test(file.name)?mod.Dwg_File_Type.DXF:mod.Dwg_File_Type.DWG;
+ const dwg=lib.dwg_read_data(await file.arrayBuffer(),tipo);if(!dwg)throw new Error('não consegui abrir o arquivo do AutoCAD');
+ let db;try{db=lib.convert(dwg)}finally{try{lib.dwg_free(dwg)}catch(e){}}
+ const b=[];
+ for(const e of db.entities||[]){if(e.isVisible===false)continue;
+  if(e.type==='TEXT'||e.type==='ATTRIB'){const s=limpaCad(e.text);if(s&&e.startPoint)b.push({s,x:e.startPoint.x,y:e.startPoint.y,h:e.textHeight||1,r:e.rotation||0,fx:e.xScale||1})}
+  else if(e.type==='MTEXT'){const s=limpaCad(e.text);const p=e.insertionPoint;if(s&&p)b.push({s,x:p.x,y:p.y-(e.textHeight||1),h:e.textHeight||1,r:e.rotation||0,fx:1})}
+  // cota do AutoCAD: o texto é o digitado (se houver) ou a medida
+  else if(e.type==='DIMENSION'&&e.textPoint&&e.measurement!=null){const t=limpaCad(e.text);const v=+e.measurement;
+   const s=t&&!/<>/.test(t)?t:(Math.abs(v-Math.round(v))<0.05?String(Math.round(v)):v.toFixed(1));b.push({s,x:e.textPoint.x,y:e.textPoint.y,h:0,r:e.textRotation||e.rotationAngle||0,fx:1,cota:true})}}
+ if(!b.length)return [[]];
+ // escala: deixa a letra típica com ~6 pontos, como no PDF (os leitores usam distâncias em "alturas de letra")
+ const hs=b.filter(o=>o.h>0).map(o=>o.h).sort((x,y)=>x-y),hMed=hs[Math.floor(hs.length/2)]||1,k=6/hMed;
+ const it=b.map(o=>{const h=(o.h||hMed)*k;let d=Math.abs(o.r)>2*Math.PI+0.01?o.r:o.r*180/Math.PI;d=((d%360)+540)%360-180;
+  for(const a of [-180,-90,0,90,180])if(Math.abs(d-a)<2.5)d=a;let rot=Math.round(-d);if(rot<=-180)rot+=360;
+  return {s:o.s,x:o.x*k,y:-o.y*k,w:o.s.length*h*0.6*(o.fx||1),h,rot}});
+ return [it]}
 async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const pags=[];
  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-29g';
+const VERSAO_LEITOR='2026-11-29h';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
 async function guardarPdf(f){const path=`${EMP}/projetos/${await hashArq(f)}_${nomeSeguro(f.name)}`;
- const {error}=await sb.storage.from('projetos').upload(path,f,{contentType:'application/pdf',upsert:true});if(error)throw error;return {nome:f.name,path}}
+ const {error}=await sb.storage.from('projetos').upload(path,f,{contentType:ehCad(f.name)?'application/octet-stream':'application/pdf',upsert:true});if(error)throw error;return {nome:f.name,path}}
 async function abrirPdf(path){if(!nuvem())return toast('Entre na conta (nuvem) para abrir o PDF guardado');
  const {data,error}=await sb.storage.from('projetos').createSignedUrl(path,900);if(error)return toast('Não consegui abrir o PDF: '+explicaErro(error));window.open(data.signedUrl,'_blank')}
 const linkPdfs=(refs,nomes)=>(nomes||[]).map(n=>{const r=(refs||[]).find(r=>r&&r.nome===n);return r?`<a href="#" data-act="abrirPdf" data-path="${esc(r.path)}" title="Abrir o PDF guardado na nuvem">📄 ${esc(n)}</a>`:esc(n)}).join(', ');
@@ -1003,7 +1031,7 @@ function cardRevisoes(){
 async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
  // com a nuvem ligada, o PDF já vai sendo guardado enquanto o leitor trabalha
  {const I=IMP;if(nuvem())I.guardando=Promise.all(files.map(f=>guardarPdf(f).then(r=>{I.refs[f.name]=r}).catch(e=>{I.erroGuardar=explicaErro(e)}))).then(()=>{if(IMP===I&&!I.lendo&&rota()==='importar')redesenha()})}
- try{for(const f of files){const pags=await lerPdf(f);let n=0,txt=0;
+ try{for(const f of files){const pags=ehCad(f.name)?await lerCad(f):await lerPdf(f);let n=0,txt=0;
   for(const items0 of pags){txt+=items0.length;const items=[...items0,...juntarChamadas(items0)];const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
    // página sem tabela de aço: lê só as chamadas do desenho
    // sem tabela conhecida: tenta a tabela por seções (lajes); se não houver, lê só as chamadas do desenho
@@ -1073,8 +1101,8 @@ function cardLevantamento(){return `<div class="card"><b>Levantamento de aço</b
  <p class="note">O projeto não tem tabela de aço: o levantamento foi montado pelas chamadas do desenho (quantidade × peças iguais). Qualquer correção nas posições abaixo atualiza os totais.</p></div>`}
 V.importar=()=>{
  const top=`<div class="top"><div><h1>Importar projeto</h1><p class="sub">Leia a tabela de aço do projeto estrutural em PDF, confira e gere o pedido com o romaneio de corte</p></div>${IMP&&!IMP.lendo?'<span class="row"><button data-act="impRevisao" title="O leitor errou algo? Manda o PDF, o que foi lido e as suas correções para revisão">Enviar para revisão</button><button data-act="impLimpar">Novo arquivo</button></span>':''}</div>`;
- if(!IMP||(!IMP.lendo&&!IMP.linhas.length))return top+`<label class="drop" for="impF"><h3>Escolha os PDFs das pranchas</h3><p class="muted">Eberick (tabela por elemento) e TQS/AutoCAD ("Relação do aço" com N · DIAM · QUANT · C.UNIT · C.TOTAL). Pode selecionar várias folhas de uma vez.</p><input id="impF" type="file" accept="application/pdf,.pdf" multiple style="max-width:360px;margin:auto"></label>${IMP&&IMP.avisos.length?`<div class="card" style="margin-top:14px">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}${IMP.files&&IMP.files.length?'<p><button class="p" data-act="impRevisao">Enviar este PDF para revisão do leitor</button></p>':''}</div>`:''}`;
- if(IMP.lendo)return top+'<div class="card"><h3>Lendo o projeto…</h3><p class="muted">Extraindo texto das pranchas.</p></div>';
+ if(!IMP||(!IMP.lendo&&!IMP.linhas.length))return top+`<label class="drop" for="impF"><h3>Escolha os arquivos do projeto: PDF ou AutoCAD (DWG/DXF)</h3><p class="muted">Eberick (tabela por elemento), TQS/AutoCAD ("Relação do aço" com N · DIAM · QUANT · C.UNIT · C.TOTAL), "Lista de ferros" e pranchas sem tabela. Pode selecionar várias folhas de uma vez. DWG grande pode levar alguns segundos.</p><input id="impF" type="file" accept="application/pdf,.pdf,.dwg,.dxf" multiple style="max-width:360px;margin:auto"></label>${IMP&&IMP.avisos.length?`<div class="card" style="margin-top:14px">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}${IMP.files&&IMP.files.length?'<p><button class="p" data-act="impRevisao">Enviar este PDF para revisão do leitor</button></p>':''}</div>`:''}`;
+ if(IMP.lendo)return top+`<div class="card"><h3>Lendo o projeto…</h3><p class="muted">${(IMP.files||[]).some(f=>ehCad(f.name))?'Abrindo o arquivo do AutoCAD — um DWG grande pode levar até um minuto.':'Extraindo texto das pranchas.'}</p></div>`;
  const ls=IMP.linhas,bits=[...new Set(ls.map(l=>l.bit))].sort((a,b)=>a-b);
  const lido=b=>ls.filter(l=>l.bit===b&&l.kg).reduce((a,l)=>a+l.kg,0)*1.1,lidoM=b=>ls.filter(l=>l.bit===b).reduce((a,l)=>a+l.q*(l.compProj||l.comp)/100,0);// confere com o C do projeto
  const temKg=b=>IMP.resumo[b]!=null,temM=b=>IMP.resumoM[b]!=null;
