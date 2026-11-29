@@ -1,0 +1,69 @@
+# V SOFT — planilhamento de projetos estruturais (corte e dobra de aço)
+
+Sistema web de um arquivo só (`index.html`), publicado no GitHub Pages pelo repositório
+**DaniielDevs/Central-CDA** (público). Banco e arquivos no Supabase (projeto "Controle de CDA").
+Toda a conversa com o usuário é em **português do Brasil**, em linguagem simples (ele não é programador).
+
+## Estrutura da pasta
+| Caminho | O que é | Vai para o GitHub? |
+|---|---|---|
+| `index.html` | o sistema inteiro (HTML + CSS + JS) | sim |
+| `config.js` | URL e anon key do Supabase (pública por natureza; quem protege é o login + RLS) | sim |
+| `supabase/*.sql` | SQL do banco (rodar no SQL Editor; pode rodar de novo sem perder dados) | sim |
+| `revisoes/` | pacotes `.json` baixados em Configurações → Revisões do leitor (PDF + leitura + correções) | **NUNCA** |
+| `testes/pdfs/` | PDFs reais de clientes usados para testar o leitor | **NUNCA** |
+| `testes/esperado.md` | o que cada PDF de teste deve dar (regressão) | sim |
+
+O repositório é **público**: nunca commitar PDFs, pacotes de revisão, nomes/e-mails de clientes ou senhas.
+
+## Como funciona (resumo)
+- Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro, Configurações.
+- Dados: `localStorage` + Supabase (tabela `cda_dados`, uma linha por chave: cfg, clientes, pedidos, planos, romaneios, mov, correcoes, orcamentos).
+  Salvamento com versão (`rpc cda_salvar`); conflito → junção em 3 vias por `id` (`junta()`), números repetidos renumerados.
+- Login Supabase Auth; acesso por empresa via `cda_membros (user_id, empresa_id)`. Empresa atual: `empresa-demo`.
+- PDFs guardados no Storage, bucket `projetos`, caminho `{empresa}/projetos/{hash}_{nome}.pdf`.
+- Revisões do leitor: tabela `cda_revisoes` (dados = pacote da leitura, arquivos = refs dos PDFs).
+
+## Leitores de PDF (função `importarArquivos`)
+1. `lerTabelaAco` — tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total).
+2. `lerRelacaoAco` — "Relação do aço" TQS/AutoCAD (AÇO · N · DIAM · QUANT/Q · C.UNIT/UNIT · C.TOTAL).
+   Quantidade por elemento vem das chamadas do desenho (`2 N3 ø10.0 C=520`).
+   - Títulos de desenho: `P1`, `VB32 (20 x 30)`, grupos de iguais `P3=P5=P13=P16`, `B1=...=B16`, `PP1=...=` quebrado em 2 linhas.
+     Chamada vale para UM elemento → quantidade = chamada × nº de elementos do grupo.
+   - Cabeçalho acima da tabela: `VB32 VB34` ou `4xB12 9xB16` (nomes) ou `25 x` (estacas iguais, liga por multiplicador).
+   - Estacas: título "Estaca Strauss … 4 m" + "25 x" → elemento `ESTACA 4M`, ×25.
+   - Lajes: etiqueta `L1/LR1/LFP1` no meio do painel; chamada mais perto dela do que do título → laje.
+   - Títulos lado a lado com décimos de diferença na altura contam como mesma linha.
+3. `lerChamadas` — prancha SEM tabela: só as chamadas × peças iguais (`(21 X)`, `9 BLOCOS NO TOTAL`).
+   O V SOFT monta o levantamento (resumo por bitola, kg, valor) para orçamento.
+
+## Regras de armação ensinadas pelo usuário (não mudar sem ele pedir)
+- **Grampo S** (grampo de pilar, barra curta sem cota, ex. `24 N3 ø5.0 C=24`): largura = largura do estribo do mesmo
+  elemento; duas dobras invertidas a **45°** de **10× a bitola** (ø5 → 5 cm). Corte = A + 2 dobras (10+5+5 = 20),
+  mesmo que o projeto diga outro C (mostra "C proj. 24 → 20"). Desenho em S com as dobras a 45°.
+- **Bloco com estribos em X**: a cinta é o estribo que vai por fora (maior menor-lado). Estribo do bloco mais largo que a
+  cinta está na diagonal: largura = hipotenusa da cinta − **2 ×** bitola da cinta, arredondada ao cm mais próximo
+  (46×46 ø8 → 65,05 − 1,6 = 63,45 → 63). Se diferir do projeto, corrige largura e corte mantendo os ganchos.
+- Estribo: corte = perímetro + 2 ganchos (10φ, mín. 7 cm). Cobrança do estribo: perímetro + acréscimo por bitola
+  (5→10, 6,3→14, 8→14, 10→18). Barras: cobrança pela soma das cotas.
+- Tipo de aço: o do projeto; senão bitolas comerciais CA-50 (6,3/8/10/12,5/16/20/25/32/40) e o resto CA-60.
+- Etapas da obra (ordem): Estacas, Blocos, Sapatas, Vigas baldrames, Pilares, Vigas, Lajes, Escadas, Outros.
+  O cliente fecha orçamento **por etapa**; fechar etapa gera o pedido só dela.
+
+## Fluxo de revisão do leitor (quando o usuário pedir "corrige a revisão")
+1. Ler o pacote em `revisoes/*.json` (campos: `obs`, `linhas[].lidoPeloLeitor` vs valores corrigidos, `removidas`, `pdfs[].base64`).
+2. Salvar o PDF em `testes/pdfs/` com nome neutro (sem nome de cliente), reproduzir a leitura (servidor local + navegador do app, pdf.js igual ao do sistema).
+3. Corrigir o leitor **de forma geral** (regra que sirva para outros projetos), nunca um remendo só para aquele arquivo.
+4. Rodar **todos** os PDFs de `testes/pdfs/` e conferir com `testes/esperado.md` (nada pode piorar). Atualizar o esperado.
+5. Atualizar `VERSAO_LEITOR` no `index.html`, explicar ao usuário em linguagem simples, e pedir aprovação antes de publicar.
+6. Depois de publicado, o usuário marca a revisão como "Resolvida" em Configurações.
+
+## Testes
+Servir a pasta com um servidor local simples e abrir no navegador do app; importar o PDF pelo `#impF`
+(DataTransfer) e ler a tabela de posições. Para testar nuvem sem tocar no banco real, usar um Supabase simulado
+(auth, `cda_dados`, `cda_revisoes`, storage) injetado no lugar do `config.js`.
+
+## Publicação
+Hoje: o usuário sobe `index.html` (e `config.js` quando mudar) em Central-CDA → Add file → Upload files → Commit,
+e aperta Ctrl+F5 no site. Mudanças no banco: rodar o SQL em `supabase/` antes de publicar.
+Nunca publicar sem o usuário aprovar.

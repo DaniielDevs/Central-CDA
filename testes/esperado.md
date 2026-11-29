@@ -1,0 +1,24 @@
+# Resultado esperado do leitor (regressão)
+
+Rodar todos os PDFs de `testes/pdfs/` depois de qualquer mudança no leitor. Nada aqui pode piorar.
+(Leitor de 2026-11-29.)
+
+Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clientes aqui.
+
+## pilares-blocos-sem-tabela.pdf — prancha sem tabela (leitor de chamadas)
+- 10 posições em 4 elementos · 874 peças · ~320 kg de corte · cartão "Conferir" (sem tabela)
+- BLOCO ×9: N1 ø8 Estribo 46×46 qtd 45 C=196; N2 ø8 Estribo 63×36 qtd 18 C=210 (em X · cinta N1 · confere)
+- P1…P23 ×21: N4 ø10 Reta 288 qtd 84; N1 ø5 Estribo 10×26 qtd 609 C=83
+- P24 / P26: N5 ø12,5 Reta 288 qtd 6; N2 ø5 Estribo 10×36 qtd 24 / 29 C=103;
+  N3 ø5 **Grampo S** A=10, corte 20 (C proj. 24 → 20), qtd 24 / 29
+- Etapas: Blocos, Pilares
+
+## fundacao-tqs-7-folhas.pdf — TQS com 7 folhas (estacas, blocos, baldrames, pilares, piscina)
+- 178 posições em 61 elementos · 2.980 peças · 1.372,5 kg de corte · cartão "Confere"
+- Conferência por bitola, todas "confere": ø5 1.724,4 m · ø6,3 337,7 m · ø8 201,9 m · ø10 1.512,5 m · ø12,5 11,8 m
+- Etapas: Estacas 4 pos. ~456 kg · Blocos 9 · Vigas baldrames 116 · Pilares 33 · Vigas 12 · Lajes 4 (nenhuma em Outros)
+- Estacas: ESTACA 4M N1 ø5 C=55 qtd 175, N2 ø10 L 110/40 qtd 100; ESTACA 6M N1 qtd 533, N2 L 240/60 qtd 164
+- Blocos: B7…B12 (×4), B1…B16 (×9), B15…B17 (×2); ex. N6 ø8 Estribo 36×36 qtd 36
+- P15…P17 (×2): N1 Grampo S 18 (C proj. 23), N8 Estribo 8×53 qtd 6, N12 Reta 129 qtd 12
+- LFP1 (Lajes): N1 ø5 U 10/60/10 qtd 132, N2 Reta 247 qtd 21, N3 ø6,3 314 qtd 54, N4 434 qtd 38
+- Só 1 posição sem cota (LFP1 N2 reta) — normal

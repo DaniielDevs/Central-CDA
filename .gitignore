@@ -1,0 +1,9 @@
+# Dados de clientes: NUNCA vão para o GitHub (o repositório é público)
+revisoes/
+testes/pdfs/
+*.pdf
+revisao-*.json
+
+# Lixo do sistema
+Thumbs.db
+desktop.ini

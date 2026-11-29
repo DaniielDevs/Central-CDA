@@ -282,6 +282,7 @@ function loadScript(src){return new Promise((ok,no)=>{const s=document.createEle
 const normUrl=u=>{u=String(u||'').trim();const m=u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);if(m)return 'https://'+m[1]+'.supabase.co';if(/^[a-z0-9]{20}$/i.test(u))return 'https://'+u+'.supabase.co';return u.replace(/\/+$/,'').replace(/\/rest\/v1$/,'')};
 function explicaErro(e){const m=String(e&&(e.message||e.msg||e.error_description||e)||'');
  if(/Invalid API key|JWT|apikey/i.test(m))return 'Chave inválida. Use a anon (aba "Legacy API keys", começa com eyJ...) ou a publishable (sb_publishable_...). '+m;
+ if(/cda_revisoes|Bucket not found|bucket/i.test(m)&&/not|exist|find/i.test(m))return 'A parte nova do banco (revisões e PDFs) ainda não foi criada. Rode de novo o SQL de Configurações → Supabase → 1 no SQL Editor. '+m;
  if(/relation .*cda_dados.* does not exist|Could not find the table/i.test(m))return 'A tabela cda_dados não existe neste projeto. Rode o SQL abaixo no SQL Editor deste mesmo projeto. '+m;
  if(/permission denied for table/i.test(m))return 'A tabela existe, mas não foi liberada para o site. Rode no SQL Editor as duas linhas "grant" do SQL abaixo. '+m;
  if(/row-level security|violates/i.test(m))return 'O banco recusou por permissão (RLS). Confira se a parte "create policy" do SQL foi executada. '+m;
@@ -422,22 +423,33 @@ function lerTabelaAco(items){
 // ---------- leitor tipo "RELAÇÃO DO AÇO" (TQS / AutoCAD): N · DIAM · QUANT · C.UNIT · C.TOTAL ----------
 const RE_CHAMADA=/^(\d+)(?:\s*[xX]\s*(\d+))?\s*N\s*(\d+)\s*[øØφ]\s*([\d.,]+)\s*(?:[cC]\/\s*[\d.,]+\s*)?C\s*=\s*([\d.,]+)/;
 const RE_ELEM=/^(V|VR|VB|VC|VA|VT|VG|P|PR|L|LR|B|BL|S|SP|SAP|C|CT|E|ESC|R|CX|M|PAR|T)[A-Z]{0,2}\s?-?\d+[A-Z]?$/i;
+// nome de elemento: 1 a 4 letras + número (P1, B12, VB32, PP8, VBP1, LFP1); "N1" é posição, não elemento
+const RE_NOME_EL=/^(?!N\d)[A-Z]{1,4}\d{1,3}[A-Z]?$/;
+function nomesTitulo(s){const x=String(s||'').toUpperCase().replace(/\([^)]*\)/g,'').replace(/\s/g,'');if(!/\d/.test(x))return null;
+ const l=x.split('=').filter(Boolean);return l.length&&l.every(n=>RE_NOME_EL.test(n))?l:null}
+function nomeCabTabela(s){const x=String(s||'').toUpperCase().replace(/\s/g,''),m=x.match(/^\d+X([A-Z]{1,4}\d{1,3}[A-Z]?)$/);
+ return m?m[1]:RE_NOME_EL.test(x)?x:null}
 function linhasPorY(lista,tol){const rows=[];for(const o of [...lista].sort((a,b)=>a.y-b.y||a.x-b.x)){const r=rows[rows.length-1];if(r&&Math.abs(r.y-o.y)<tol)r.it.push(o);else rows.push({y:o.y,it:[o]})}return rows}
 function lerRelacaoAco(it){
  const out={linhas:[],resumo:{},avisos:[]};
- const hs=it.filter(o=>o.rot===0&&/^QUANT\.?$/i.test(o.s));
+ // cabeçalho da quantidade: "QUANT" ou, em tabelas menores (estacas), só "Q"
+ const hs=it.filter(o=>o.rot===0&&/^(QUANT\.?|QTDE?\.?|Q\.?)$/i.test(o.s.trim()));
  const tabelas=[];
  for(const hq of hs){const hh=hq.h;
   const cab=it.filter(o=>o.rot===0&&Math.abs(o.y-hq.y)<hh*0.8&&Math.abs(o.x-hq.x)<hh*30);
   const pega=re=>cab.filter(o=>re.test(o.s)).sort((a,b)=>Math.abs(a.x-hq.x)-Math.abs(b.x-hq.x))[0];
-  const cols=[['aco',pega(/^A[ÇC]O$/i)],['pos',pega(/^(N|POS\.?|Nº)$/i)],['bit',pega(/^(DIAM\.?|Ø|BITOLA)$/i)],['q',hq],['comp',pega(/^C\.?\s?UNIT\.?$/i)],['total',pega(/^C\.?\s?TOTAL$/i)]].filter(c=>c[1]);
+  const cols=[['aco',pega(/^A[ÇC]O$/i)],['pos',pega(/^(N|POS\.?|Nº)$/i)],['bit',pega(/^(DIAM\.?|Ø|BITOLA)$/i)],['q',hq],['comp',pega(/^(C\.?\s?)?UNIT\.?$/i)],['total',pega(/^C\.?\s?TOTAL$/i)]].filter(c=>c[1]);
   if(cols.length<5)continue;
   const cx=o=>o.x+o.w/2;
   const xs=cols.map(c=>cx(c[1])),xMin=Math.min(...cols.map(c=>c[1].x))-hh*2,xMax=Math.max(...cols.map(c=>c[1].x+c[1].w))+hh*3;
   const titulo=it.filter(o=>/RELA[ÇC][ÃA]O\s+D[OE]\s+A[ÇC]O/i.test(o.s)&&o.y<hq.y&&o.y>hq.y-hh*25&&Math.abs(cx(o)-cx(hq))<hh*20).sort((a,b)=>b.y-a.y)[0];
-  const elems=titulo?it.filter(o=>o.rot===0&&RE_ELEM.test(o.s)&&o.y>titulo.y&&o.y<hq.y&&o.x>xMin-hh*3&&o.x<xMax+hh*3).map(o=>o.s.replace(/[\s-]/g,'').toUpperCase()):[];
+  // elementos da tabela, escritos acima dela: "VB32 VB34" ou com a quantidade de iguais "4xB12 9xB16 2xB17"
+  const acimaTab=titulo?it.filter(o=>o.rot===0&&o.y>titulo.y&&o.y<hq.y&&o.x>xMin-hh*3&&o.x<xMax+hh*3):[];
+  const elems=acimaTab.map(o=>nomeCabTabela(o.s)).filter(Boolean);
+  // tabela sem nomes mas com a quantidade de peças iguais ("25 x" estacas): liga pelas chamadas do desenho "25 x"
+  const mv=acimaTab.map(o=>o.s.trim().match(/^(\d+)\s*[xX]$/)).find(Boolean),multCab=mv?+mv[1]:0;
   const corpo=it.filter(o=>o.rot===0&&o.y>hq.y+hh*1.6&&o.y<hq.y+hh*400&&o.x>=xMin&&o.x<=xMax);
-  const T={elems,linhas:[]};let aco='';
+  const T={elems,multCab,linhas:[]};let aco='';
   for(const r of linhasPorY(corpo,hh*0.4)){const c={};
    for(const o of r.it){let k=0,d=1e9;cols.forEach((cl,i)=>{const dd=Math.abs(cx(o)-xs[i]);if(dd<d){d=dd;k=i}});c[cols[k][0]]=o.s}
    if(c.aco)aco=c.aco.replace(/\s/g,'').toUpperCase();
@@ -456,16 +468,35 @@ function lerRelacaoAco(it){
  if(!tabelas.length)return out;
  // títulos dos elementos (texto grande) e chamadas "2 N3 ø10.0 C=520"
  const hs2=it.map(o=>o.h).sort((a,b)=>a-b),hMed=hs2[Math.floor(hs2.length/2)]||8;
- const titulos=it.filter(o=>o.rot===0&&RE_ELEM.test(o.s)&&o.h>=hMed*1.5).map(o=>({...o,nome:o.s.replace(/[\s-]/g,'').toUpperCase()}));
+ // títulos dos desenhos (texto grande): "P1", "VB32 (20 x 30)", grupos de iguais "P3=P5=P13=P16" ou
+ // "B1=B2=...=B16", inclusive quebrados em duas linhas ("PP1=PP2=PP3=PP4=PP5=" / "=PP6=PP7=PP8")
+ const brutos=it.filter(o=>o.rot===0&&o.h>=hMed*1.4&&nomesTitulo(o.s)).sort((a,b)=>a.y-b.y),titulos=[];
+ for(const o of brutos){const s=o.s.trim(),t=titulos.find(t=>Math.abs(t.x-o.x)<4&&o.y>t.yFim&&o.y-t.yFim<o.h*2.5&&(/=$/.test(t.txt)||/^=/.test(s)));
+  if(t){t.txt+=s;t.yFim=o.y}else titulos.push({...o,txt:s,yFim:o.y})}
+ for(const t of titulos){t.nomes=nomesTitulo(t.txt)||[];t.mult=t.nomes.length||1;t.nome=t.nomes.length>1?t.nomes[0]+'…'+t.nomes[t.nomes.length-1]:(t.nomes[0]||'')}
+ // título descritivo com quantidade: "Estaca Strauss - Ø 25 cm - 4 m de profundidade" + "25 x" logo abaixo
+ for(const v of it.filter(o=>o.rot===0&&o.h>=hMed*1.4&&/^(\d+)\s*[xX]$/.test(o.s.trim()))){
+  const d=it.filter(o=>o!==v&&o.rot===0&&o.h>=hMed*1.4&&/[A-Za-zÀ-ú]{4,}/.test(o.s)&&Math.abs(o.x-v.x)<v.h*2&&o.y<v.y&&v.y-o.y<v.h*2.5).sort((a,b)=>b.y-a.y)[0];
+  if(!d)continue;const ds=d.s.trim(),prof=(ds.match(/(\d+(?:[.,]\d+)?)\s*m\b/i)||[])[1];
+  const nome=/ESTACA/i.test(ds)?'ESTACA'+(prof?' '+prof.replace('.',',')+'M':''):ds.split(/\s+-|\s{2,}/)[0].toUpperCase().slice(0,14);
+  titulos.push({...d,txt:ds,yFim:v.y,nomes:[nome],nome,mult:+v.s.trim().match(/^(\d+)/)[1]})}
  const chamadas=it.filter(o=>RE_CHAMADA.test(o.s)).map(o=>{const m=o.s.match(RE_CHAMADA);return {o,q:+m[1]*(m[2]?+m[2]:1),pos:+m[3],bit:numBR(m[4]),comp:numBR(m[5])}});
- const elemDe=c=>{const o=c.o;const cand=titulos.filter(t=>t.y<=o.y+2);if(!cand.length)return '';const rowY=Math.max(...cand.map(t=>t.y));
-  const linha=cand.filter(t=>Math.abs(t.y-rowY)<t.h*1.2&&t.x<=o.x+t.h*2).sort((a,b)=>b.x-a.x);return linha[0]?.nome||''};
- for(const c of chamadas){c.elem=elemDe(c);c.forma=formaDaChamada(c,it)}
+ // cada chamada pertence ao título mais próximo acima dela e à esquerda (o desenho fica abaixo do título)
+ // (títulos lado a lado podem diferir décimos na altura: dentro de 80% da letra contam como mesma linha)
+ const titDe=c=>{const o=c.o,tol=o.h*2,cand=titulos.filter(t=>t.y<=o.y+2&&t.x<=o.x+tol);if(!cand.length)return null;
+  const yMax=Math.max(...cand.map(t=>t.y));return cand.filter(t=>yMax-t.y<t.h*0.8).sort((a,b)=>b.x-a.x)[0]};
+ // lajes: a etiqueta (L1, LR1, LFP1) fica no meio do painel, não acima do desenho; a chamada é da laje
+ // quando está mais perto dessa etiqueta do que do título escolhido
+ const rotLaje=it.filter(o=>o.rot===0&&o.h>=hMed*1.2&&/^L[A-Z]{0,3}\d{1,3}[A-Z]?$/.test(o.s.trim().toUpperCase())).map(o=>{const n=o.s.trim().toUpperCase();return {...o,nomes:[n],nome:n,mult:1}});
+ const dist=(a,o)=>Math.hypot(a.x-o.x,a.y-o.y);
+ const titOuLaje=c=>{const t=titDe(c),l=rotLaje.map(r=>({r,d:dist(r,c.o)})).sort((a,b)=>a.d-b.d)[0];return l&&(!t||l.d<dist(t,c.o))?l.r:t};
+ // a chamada vale para UM elemento do grupo: a quantidade total é chamada × número de elementos iguais
+ for(const c of chamadas){c.tit=titOuLaje(c);c.elem=c.tit?c.tit.nome:'';c.mult=c.tit?c.tit.mult:1;c.forma=formaDaChamada(c,it)}
  for(const T of tabelas){
   for(const L of T.linhas){
-   let cs=chamadas.filter(c=>c.pos===L.pos&&c.bit===L.bit&&Math.abs(c.comp-L.comp)<=1&&(!T.elems.length||T.elems.includes(c.elem)));
+   let cs=chamadas.filter(c=>c.pos===L.pos&&c.bit===L.bit&&Math.abs(c.comp-L.comp)<=1&&(T.elems.length?(c.tit&&c.tit.nomes.some(n=>T.elems.includes(n))):T.multCab?c.mult===T.multCab:true));
    const forma=(cs.find(c=>c.forma&&c.forma.fmt==='Estribo')||cs.find(c=>c.forma&&c.forma.ok)||cs.find(c=>c.forma)||{}).forma||{fmt:'Reta',a:L.comp,b:0,c:0,est:true};
-   const porElem={};for(const c of cs)porElem[c.elem||'?']=(porElem[c.elem||'?']||0)+c.q;
+   const porElem={};for(const c of cs)porElem[c.elem||'?']=(porElem[c.elem||'?']||0)+c.q*c.mult;
    let soma=Object.values(porElem).reduce((a,b)=>a+b,0);
    // se as chamadas somam o dobro (chamada no corte e na vista), usa metade
    if(soma===2*L.q)for(const k in porElem)porElem[k]/=2,soma=L.q;
@@ -521,7 +552,7 @@ function formaDaChamada(c,it){const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d
  const folga=Math.max(8,c.bit*0.75);
  if(c.bit<=8&&c.comp<=400){// estribo: retângulo fechado com largura e altura logo acima da chamada
   const hz=it.filter(p=>num(p.s)&&p.y<o.y-h*0.4&&p.y>o.y-h*2.2&&Math.abs(pcx(p)-cx)<h*6);
-  const vt=it.filter(p=>num(p.s)&&p.y<o.y-h*2&&p.y>o.y-h*6&&Math.abs(pcx(p)-cx)<h*8);
+  const vt=it.filter(p=>num(p.s)&&p.y<o.y-h*2&&p.y>o.y-h*7.5&&Math.abs(pcx(p)-cx)<h*8);// altura do estribo (pode ficar até ~7 linhas acima)
   let best=null;for(const a of hz)for(const b of vt){if(a===b)continue;const A=V(a),B=V(b),per=2*(A+B);if(c.comp>=per&&c.comp<=per+30){const d=Math.abs(pcx(a)-cx)+Math.abs(pcx(b)-cx)+Math.abs(a.y-o.y);if(!best||d<best.d)best={d,A,B}}}
   if(best)return {fmt:'Estribo',a:best.A,b:best.B,c:0,ok:true}}
  // corpo: número na linha logo acima/abaixo da chamada (regra 7: pode estar deslocado se a barra é curta)
@@ -553,6 +584,11 @@ function formaDaChamada(c,it){const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d
   const k=c.bit*0.28,dif=2*A+B-c.comp;if(A>B&&dif>=0&&dif<=folga*1.6){const sc=Math.abs(dif-2*k)/k;if(!sim||sc<sim.sc)sim={sc,fmt:'Grampo',a:A,b:B,c:0}}
   for(const f of pq){if(f===a||f===b)continue;const F=V(f);const d2=2*A+2*B+F-c.comp;if(F<B&&B<A&&d2>=0&&d2<=folga*3){const sc=Math.abs(d2-4*k)/k+0.3;if(!sim||sc<sim.sc)sim={sc,fmt:'Suspensao',a:A,b:B,c:F}}}}
  if(sim)return {fmt:sim.fmt,a:sim.a,b:sim.b,c:sim.c,ok:true};
+ // chamada escrita na vertical (ex.: arranque de estaca "4 N2 ø10.0 C=150" com cotas 110 e 40 também na vertical):
+ // duas cotas na mesma direção que somam o C → L (trecho maior + dobra)
+ if(o.rot){const pv=it.filter(p=>p!==o&&p.rot===o.rot&&num(p.s)&&V(p)<c.comp&&Math.hypot(pcx(p)-cx,p.y-o.y)<h*25),dd=p=>Math.hypot(pcx(p)-cx,p.y-o.y);let L=null;
+  for(const a of pv)for(const b of pv){if(a===b)continue;const A=V(a),B=V(b),dif=A+B-c.comp;if(A>=B&&dif>=-1&&dif<=folga){const sc=dif+(dd(a)+dd(b))/h/10;if(!L||sc<L.sc)L={sc,A,B}}}
+  if(L)return {fmt:'L',a:L.A,b:L.B,c:0,dobE:L.B,ok:true}}
  // regra 2: C igual ao corpo de outra barra do mesmo desenho → reta
  if(it.some(p=>p!==o&&p.rot===0&&num(p.s)&&Math.abs(V(p)-c.comp)<=0.5&&Math.abs(p.y-o.y)<h*25&&Math.abs(pcx(p)-cx)<h*80))return {fmt:'Reta',a:c.comp,b:0,c:0,ok:true,regra:'corpo'};
  // sem cota de trecho no desenho: no TQS a barra reta não leva cota (regra 3: medidas de posição não contam)
@@ -593,6 +629,7 @@ V.pedidos=()=>`<div class="top"><div><h1>Pedidos e romaneio</h1><p class="sub">C
 
 function telaPedido(p){const ed=['Aberto','Planejado'].includes(p.status);
  return `<div class="row" style="justify-content:space-between"><h3>Pedido #${p.num}</h3><button data-act="fechar">Fechar</button></div>
+ ${p.arquivos&&p.arquivos.length?`<p class="note" style="margin:6px 0 0">Projeto: ${linkPdfs(p.refs,p.arquivos)}${p.origem&&/Orçamento/.test(p.origem)?' · '+esc(p.origem):''}</p>`:''}
  <div class="form" style="margin:12px 0"><div><label>Cliente</label><select id="pCli">${S.clientes.map(c=>`<option value="${c.id}" ${c.id===p.cli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div>
  <div><label>Obra</label><input id="pObra" value="${esc(p.obra)}"></div><div><label>Entrega</label><input id="pEnt" type="date" value="${esc(p.entrega)}"></div></div>
  ${ed?`<div class="card"><b>Adicionar peça</b><div class="form" style="margin-top:8px">
@@ -727,7 +764,42 @@ begin
   return v;
 end $$;
 revoke all on function cda_salvar(text, text, jsonb, bigint) from public, anon;
-grant execute on function cda_salvar(text, text, jsonb, bigint) to authenticated;`;
+grant execute on function cda_salvar(text, text, jsonb, bigint) to authenticated;
+
+-- revisões do leitor: projetos que o V SOFT leu com erro, com as correções feitas na tela
+create table if not exists cda_revisoes (
+  id uuid primary key default gen_random_uuid(),
+  empresa_id text not null,
+  criado timestamptz default now(),
+  usuario text,
+  arquivo text,
+  obs text,
+  status text not null default 'Aguardando',
+  dados jsonb,
+  arquivos jsonb
+);
+alter table cda_revisoes enable row level security;
+drop policy if exists "revisoes_da_empresa" on cda_revisoes;
+create policy "revisoes_da_empresa" on cda_revisoes for all to authenticated
+  using (empresa_id in (select m.empresa_id from cda_membros m where m.user_id = auth.uid()))
+  with check (empresa_id in (select m.empresa_id from cda_membros m where m.user_id = auth.uid()));
+revoke all on table public.cda_revisoes from anon;
+grant select, insert, update, delete on table public.cda_revisoes to authenticated;
+
+-- PDFs dos projetos guardados no Storage, numa pasta por empresa (empresa_id/...)
+insert into storage.buckets (id, name, public) values ('projetos', 'projetos', false) on conflict (id) do nothing;
+drop policy if exists "projetos_ler" on storage.objects;
+create policy "projetos_ler" on storage.objects for select to authenticated
+  using (bucket_id = 'projetos' and (storage.foldername(name))[1] in (select m.empresa_id from public.cda_membros m where m.user_id = auth.uid()));
+drop policy if exists "projetos_gravar" on storage.objects;
+create policy "projetos_gravar" on storage.objects for insert to authenticated
+  with check (bucket_id = 'projetos' and (storage.foldername(name))[1] in (select m.empresa_id from public.cda_membros m where m.user_id = auth.uid()));
+drop policy if exists "projetos_atualizar" on storage.objects;
+create policy "projetos_atualizar" on storage.objects for update to authenticated
+  using (bucket_id = 'projetos' and (storage.foldername(name))[1] in (select m.empresa_id from public.cda_membros m where m.user_id = auth.uid()));
+drop policy if exists "projetos_apagar" on storage.objects;
+create policy "projetos_apagar" on storage.objects for delete to authenticated
+  using (bucket_id = 'projetos' and (storage.foldername(name))[1] in (select m.empresa_id from public.cda_membros m where m.user_id = auth.uid()));`;
 const SQL_MEMBRO=`-- 1) Crie o usuário em Authentication → Users → Add user
 --    (marque "Auto Confirm User"). 2) Ligue o e-mail à empresa:
 insert into cda_membros (user_id, empresa_id)
@@ -746,6 +818,7 @@ V.config=()=>{const c=S.cfg;return `<div class="top"><div><h1>Configurações</h
  ${nuvem()?'<p class="row" style="margin-top:10px"><button class="s" data-act="sair">Sair da conta</button></p>':''}
  <p class="note" style="margin-top:12px"><b>1.</b> Rode este SQL uma vez no SQL Editor do Supabase (pode rodar de novo sem perder dados):</p><textarea id="sqlT" rows="10" readonly style="font-family:monospace;font-size:13px">${esc(SQL)}</textarea><p><button class="s" data-act="copiar" data-t="sqlT">Copiar SQL</button></p>
  <p class="note"><b>2.</b> Para cada pessoa que vai usar: crie o usuário e ligue o e-mail à empresa. Em Authentication → URL Configuration, coloque o endereço do site em "Site URL" para o "Esqueci a senha" funcionar.</p><textarea id="sqlM" rows="8" readonly style="font-family:monospace;font-size:13px">${esc(SQL_MEMBRO)}</textarea><p><button class="s" data-act="copiar" data-t="sqlM">Copiar SQL</button></p></div>
+ ${cardRevisoes()}
  <div class="card"><b>Aprendizado do leitor</b> <span class="tag">${S.correcoes.length} correções guardadas</span>
  <p class="note">Toda correção feita na conferência fica guardada. Se o mesmo projeto for importado de novo (outra revisão ou outra folha), a correção é aplicada sozinha. Copie o relatório e envie para virar regra nova do leitor.</p>
  ${S.correcoes.length?`<div class="scroll" style="max-height:320px;overflow:auto"><table class="stack"><thead><tr><th>Data</th><th>Projeto</th><th>Posição</th><th>Lido</th><th>Correto</th><th></th></tr></thead><tbody>${[...S.correcoes].reverse().map(c=>`<tr><td>${esc(c.data)}</td><td>${esc(c.proj)}<br><span class="note">${esc(c.fonte||'')}</span></td><td>${esc(c.antes.elem)} N${c.pos} ø${String(c.bit).replace('.',',')} C=${c.comp}</td><td>${esc(descForma(c.antes))}</td><td><b>${esc(descForma(c.depois))}</b></td><td><button class="s" data-act="delCorr" data-id="${c.id}">Excluir</button></td></tr>`).join('')}</tbody></table></div>
@@ -761,7 +834,42 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
-async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true};render();
+// ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
+const VERSAO_LEITOR='2026-11-29';
+const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
+async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
+// o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
+async function guardarPdf(f){const path=`${EMP}/projetos/${await hashArq(f)}_${nomeSeguro(f.name)}`;
+ const {error}=await sb.storage.from('projetos').upload(path,f,{contentType:'application/pdf',upsert:true});if(error)throw error;return {nome:f.name,path}}
+async function abrirPdf(path){if(!nuvem())return toast('Entre na conta (nuvem) para abrir o PDF guardado');
+ const {data,error}=await sb.storage.from('projetos').createSignedUrl(path,900);if(error)return toast('Não consegui abrir o PDF: '+explicaErro(error));window.open(data.signedUrl,'_blank')}
+const linkPdfs=(refs,nomes)=>(nomes||[]).map(n=>{const r=(refs||[]).find(r=>r&&r.nome===n);return r?`<a href="#" data-act="abrirPdf" data-path="${esc(r.path)}" title="Abrir o PDF guardado na nuvem">📄 ${esc(n)}</a>`:esc(n)}).join(', ');
+async function b64(f){const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function baixarJson(obj,nome){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+// ----- revisão do leitor: o que foi lido + o que o operador corrigiu + a observação -----
+const estadoLinha=l=>l.edit?'editado':l.emX?'em X':l.compProj!=null?'C do projeto trocado pela regra':l.corrigido?'corrigido antes':l.semElem?'sem elemento':l.est?'conferir formato':l.semCota?'reta sem cota':l.ok?'ok':'revisar';
+function pacoteRevisao(I,obs){const ls=I.linhas;
+ return {app:'V SOFT',versaoLeitor:VERSAO_LEITOR,data:isoLocal().slice(0,16).replace('T',' '),usuario:USR?.email||'',empresa:EMP||S.cfg.empresa,obs,
+  arquivos:I.arquivos,avisos:I.avisos,
+  resumo:{posicoes:ls.length,pecas:ls.reduce((a,l)=>a+ +l.q,0),kgCorte:Math.round(ls.reduce((a,l)=>a+kgLinha(l),0)*10)/10,editadas:ls.filter(l=>l.edit).length,removidas:I.removidas.length,semElemento:ls.filter(l=>l.semElem).length,aRevisar:ls.filter(l=>!l.ok).length},
+  linhas:ls.map(l=>({elem:l.elem,etapa:l.etapa,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,q:l.q,comp:l.comp,compProj:l.compProj,fonte:l.fonte,arq:l.arq,estado:estadoLinha(l),lidoPeloLeitor:l.orig})),
+  removidas:I.removidas.map(l=>({elem:l.elem,pos:l.pos,bit:l.bit,q:l.q,comp:l.comp,arq:l.arq,lidoPeloLeitor:l.orig}))}}
+let revisoes=null;
+async function carregarRevisoes(){if(!nuvem())return;revisoes=[];
+ const {data,error}=await sb.from('cda_revisoes').select('id,criado,usuario,arquivo,obs,status,arquivos').eq('empresa_id',EMP).order('criado',{ascending:false}).limit(50);
+ revisoes=error?{erro:explicaErro(error)}:data;if(rota()==='config')redesenha()}
+function cardRevisoes(){
+ if(!nuvem())return `<div class="card"><b>Revisões do leitor</b><p class="note">Com a nuvem ligada, os projetos enviados para revisão (botão “Enviar para revisão” na importação) aparecem aqui, com o PDF guardado. Sem a nuvem, o botão baixa um pacote .json.</p></div>`;
+ if(revisoes===null){carregarRevisoes();return `<div class="card"><b>Revisões do leitor</b><p class="muted">Carregando…</p></div>`}
+ if(revisoes.erro)return `<div class="card"><b>Revisões do leitor</b><p style="color:var(--hot)">${esc(revisoes.erro)}</p></div>`;
+ const ag=revisoes.filter(r=>r.status!=='Resolvida').length;
+ return `<div class="card"><b>Revisões do leitor</b> <span class="tag ${ag?'t-w':'t-ok'}">${ag} aguardando</span>
+ <p class="note">Projetos que o leitor errou, enviados pela tela de importação. O PDF fica guardado na nuvem junto com o que foi lido e as correções feitas.</p>
+ ${revisoes.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Arquivo</th><th>Quem enviou</th><th>O que está errado</th><th>Situação</th><th></th></tr></thead><tbody>
+ ${revisoes.map(r=>`<tr><td>${esc(new Date(r.criado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</td><td>${linkPdfs(r.arquivos,(r.arquivos||[]).map(a=>a.nome))||esc(r.arquivo)}</td><td>${esc(r.usuario||'')}</td><td>${esc(r.obs||'—')}</td><td><span class="tag ${r.status==='Resolvida'?'t-ok':'t-w'}">${esc(r.status)}</span></td><td class="row"><button class="s" data-act="baixarRevisao" data-id="${r.id}">Baixar</button><button class="s" data-act="resolverRevisao" data-id="${r.id}">${r.status==='Resolvida'?'Reabrir':'Marcar resolvida'}</button><button class="s" data-act="delRevisao" data-id="${r.id}">Excluir</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhuma revisão enviada.</p>'}</div>`}
+async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
+ // com a nuvem ligada, o PDF já vai sendo guardado enquanto o leitor trabalha
+ {const I=IMP;if(nuvem())I.guardando=Promise.all(files.map(f=>guardarPdf(f).then(r=>{I.refs[f.name]=r}).catch(e=>{I.erroGuardar=explicaErro(e)}))).then(()=>{if(IMP===I&&!I.lendo&&rota()==='importar')redesenha()})}
  try{for(const f of files){const pags=await lerPdf(f);let n=0,txt=0;
   for(const items of pags){txt+=items.length;const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
    // página sem tabela de aço: lê só as chamadas do desenho
@@ -805,9 +913,9 @@ function etapaDe(elem,arq){const e=String(elem||'').toUpperCase().replace(/\s/g,
  if(/^(BLOCO|B\d|BL\d|BC\d)/.test(e))return 'Blocos';
  if(/^(SAPATA|S\d|SP\d|SAP\d)/.test(e))return 'Sapatas';
  if(/^(VB|BALDRAME|VIGABALDRAME)/.test(e)||(/^(V\d|VIGA)/.test(e)&&/BALDRAME/.test(a)))return 'Vigas baldrames';
- if(/^(P\d|PILAR|PR\d|PC\d)/.test(e))return 'Pilares';
- if(/^(V\d|VIGA|VR\d|VA\d|VC\d|VT\d|VG\d)/.test(e))return 'Vigas';
- if(/^(L\d|LAJE|LR\d)/.test(e))return 'Lajes';
+ if(/^(P\d|PILAR|PR\d|PC\d|PP\d)/.test(e))return 'Pilares';// PP = pilar de piscina
+ if(/^(V\d|VIGA|VR\d|VA\d|VC\d|VT\d|VG\d|VP\d)/.test(e))return 'Vigas';// VP = viga de piscina
+ if(/^(L[A-Z]{0,3}\d|LAJE)/.test(e))return 'Lajes';// L1, LR1, LFP1 (laje fundo piscina)
  if(/^(ESC|ESCADA)/.test(e))return 'Escadas';
  for(const [re,et] of [[/ESTACA/,'Estacas'],[/BLOCO/,'Blocos'],[/SAPATA/,'Sapatas'],[/BALDRAME/,'Vigas baldrames'],[/PILAR/,'Pilares'],[/VIGA/,'Vigas'],[/LAJE/,'Lajes'],[/ESCADA/,'Escadas']])if(re.test(a))return et;
  return 'Outros'}
@@ -829,8 +937,8 @@ function cardLevantamento(){return `<div class="card"><b>Levantamento de aço</b
  <p id="impValor" style="margin:12px 0 4px">${valorOrc()}</p>
  <p class="note">O projeto não tem tabela de aço: o levantamento foi montado pelas chamadas do desenho (quantidade × peças iguais). Qualquer correção nas posições abaixo atualiza os totais.</p></div>`}
 V.importar=()=>{
- const top=`<div class="top"><div><h1>Importar projeto</h1><p class="sub">Leia a tabela de aço do projeto estrutural em PDF, confira e gere o pedido com o romaneio de corte</p></div>${IMP&&!IMP.lendo?'<button data-act="impLimpar">Novo arquivo</button>':''}</div>`;
- if(!IMP||(!IMP.lendo&&!IMP.linhas.length))return top+`<label class="drop" for="impF"><h3>Escolha os PDFs das pranchas</h3><p class="muted">Eberick (tabela por elemento) e TQS/AutoCAD ("Relação do aço" com N · DIAM · QUANT · C.UNIT · C.TOTAL). Pode selecionar várias folhas de uma vez.</p><input id="impF" type="file" accept="application/pdf,.pdf" multiple style="max-width:360px;margin:auto"></label>${IMP&&IMP.avisos.length?`<div class="card" style="margin-top:14px">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`:''}`;
+ const top=`<div class="top"><div><h1>Importar projeto</h1><p class="sub">Leia a tabela de aço do projeto estrutural em PDF, confira e gere o pedido com o romaneio de corte</p></div>${IMP&&!IMP.lendo?'<span class="row"><button data-act="impRevisao" title="O leitor errou algo? Manda o PDF, o que foi lido e as suas correções para revisão">Enviar para revisão</button><button data-act="impLimpar">Novo arquivo</button></span>':''}</div>`;
+ if(!IMP||(!IMP.lendo&&!IMP.linhas.length))return top+`<label class="drop" for="impF"><h3>Escolha os PDFs das pranchas</h3><p class="muted">Eberick (tabela por elemento) e TQS/AutoCAD ("Relação do aço" com N · DIAM · QUANT · C.UNIT · C.TOTAL). Pode selecionar várias folhas de uma vez.</p><input id="impF" type="file" accept="application/pdf,.pdf" multiple style="max-width:360px;margin:auto"></label>${IMP&&IMP.avisos.length?`<div class="card" style="margin-top:14px">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}${IMP.files&&IMP.files.length?'<p><button class="p" data-act="impRevisao">Enviar este PDF para revisão do leitor</button></p>':''}</div>`:''}`;
  if(IMP.lendo)return top+'<div class="card"><h3>Lendo o projeto…</h3><p class="muted">Extraindo texto das pranchas.</p></div>';
  const ls=IMP.linhas,bits=[...new Set(ls.map(l=>l.bit))].sort((a,b)=>a-b);
  const lido=b=>ls.filter(l=>l.bit===b&&l.kg).reduce((a,l)=>a+l.kg,0)*1.1,lidoM=b=>ls.filter(l=>l.bit===b).reduce((a,l)=>a+l.q*(l.compProj||l.comp)/100,0);// confere com o C do projeto
@@ -849,7 +957,8 @@ V.importar=()=>{
  <div><label>Obra / referência</label><input id="iObra" value="${esc(IMP.obra)}"></div><div><label>Entrega (se for pedido)</label><input id="iEnt" type="date" value="${esc(IMP.ent||hoje())}"></div></div>
  <p style="margin:10px 0 0"><b>Etapas encontradas:</b> ${ETAPAS.filter(et=>ls.some(l=>l.etapa===et)).map(et=>{const x=ls.filter(l=>l.etapa===et);return `<span class="tag" style="margin:2px">${et} · ${x.length} pos. · ${nf(x.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0))} kg</span>`}).join(' ')}</p>
  <p class="row" style="margin-top:10px"><button class="p" data-act="impOrc">Adicionar ao orçamento (separado por etapa)</button><button data-act="impGerar">Criar pedido direto</button><button data-act="impLev">Imprimir levantamento</button><button data-act="clientes">Clientes</button></p>
- <p class="note">Arquivos: ${IMP.arquivos.map(a=>esc(a.nome)+' ('+a.linhas+' posições)').join(', ')}</p></div></div>
+ <p class="note">Arquivos: ${IMP.arquivos.map(a=>(IMP.refs&&IMP.refs[a.nome]?`<a href="#" data-act="abrirPdf" data-path="${esc(IMP.refs[a.nome].path)}">📄 ${esc(a.nome)}</a>`:esc(a.nome))+' ('+a.linhas+' posições)').join(', ')}
+ ${nuvem()?(IMP.erroGuardar?`<br><span style="color:var(--hot)">PDF não foi guardado na nuvem: ${esc(IMP.erroGuardar)}</span>`:Object.keys(IMP.refs||{}).length>=IMP.arquivos.length?'<br><span class="tag t-ok">PDF guardado na nuvem</span>':'<br>Guardando o PDF na nuvem…'):'<br>Sem nuvem: o PDF fica só neste computador.'}</p></div></div>
  ${IMP.aplicadas?`<div class="card" style="border-color:var(--acc)"><b>${IMP.aplicadas} correção(ões) de importações anteriores deste projeto aplicada(s).</b> <span class="note">Aparecem com o selo “corrigido antes”.</span></div>`:''}
  ${IMP.avisos.length?`<div class="card">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`:''}
  <h2>Posições lidas — confira e corrija se precisar</h2>
@@ -888,7 +997,7 @@ function telaOrc(o){const t=totOrc(o),c=cli(o.cli),ets=ordEtapas(o);
   <summary style="cursor:pointer;list-style:none"><div class="row" style="justify-content:space-between"><div class="row"><h3>${esc(et.nome)}</h3>${tagEtapa(et)}${et.pedido?`<span class="tag">Pedido #${et.pedido}</span>`:''}</div>
   <div class="row"><span>${nf(te.pecas)} peças · <b>${nf(te.kgC,1)} kg</b> · <b>${brl(te.valor)}</b></span><span class="note">${etAbertas.has(et.id)?'▴ fechar':'▾ detalhamento'}</span></div></div></summary>
   <div style="margin-top:12px"><p class="row">${et.status!=='Fechada'?`<button class="s p" data-act="fecharEtapa" data-o="${o.id}" data-id="${et.id}">Cliente fechou esta etapa → gerar pedido</button><button class="s" data-act="perderEtapa" data-o="${o.id}" data-id="${et.id}">${et.status==='Perdida'?'Reabrir etapa':'Marcar como perdida'}</button>`:`<span class="note">Fechada em ${dtf(et.fechadaEm)} · pedido #${et.pedido}</span>`}<button class="s" data-act="printEtapa" data-o="${o.id}" data-id="${et.id}">Imprimir etapa</button>${et.status!=='Fechada'?`<button class="s" data-act="delEtapa" data-o="${o.id}" data-id="${et.id}">Excluir etapa</button>`:''}</p>
-  <p class="note">Lido de: ${esc((et.arquivos||[]).join(', '))}</p>
+  <p class="note">Lido de: ${linkPdfs(et.refs,et.arquivos)}</p>
   <b>Resumo por bitola</b>${tabelaResumo(resumoBits(et.linhas))}
   <h3 style="margin-top:16px">Detalhamento lido do projeto (${et.linhas.length} posições)</h3>${tabelaPos(et.linhas)}</div></details>`}).join('')||'<p class="muted">Nenhuma etapa ainda. Use “Importar mais uma etapa”.</p>'}
  <p class="row" style="margin-top:8px"><button class="s" data-act="delOrc" data-id="${o.id}">Excluir orçamento</button></p>`}
@@ -957,7 +1066,7 @@ const A={
   save();toast('Configurações salvas');
   if(url!==c.sbUrl||key!==c.sbKey){const vai=()=>salvaConexao(url,key);if(SY.emp)confirmar('Trocar a conexão apaga deste navegador os dados da empresa atual (eles continuam no Supabase). Continuar?',vai);else vai()}else render()},
  sair(){const fim=async()=>{try{await sb.auth.signOut()}catch(e){}
-   USR=null;EMP=null;S=vazio();SY={emp:null,ver:{},base:{}};guardaSY();gravaLocal();AUTH='login';authMsg='';estado();location.hash='painel';render()};
+   USR=null;EMP=null;revisoes=null;S=vazio();SY={emp:null,ver:{},base:{}};guardaSY();gravaLocal();AUTH='login';authMsg='';estado();location.hash='painel';render()};
   if(!nuvem())return fim();
   enviar().then(()=>pendente()?confirmar('Há alterações que ainda não chegaram ao Supabase (sem internet?). Se sair agora, elas se perdem. Sair mesmo assim?',fim):confirmar('Sair da conta? Os dados saem deste navegador (continuam guardados no Supabase).',fim))},
  esqueci(){const em=$('#lEm').value.trim();if(!em){authMsg='Digite seu e-mail e clique em "Esqueci a senha".';return render()}
@@ -984,9 +1093,39 @@ Object.assign(A,{
   <div class="os"><span>O.S.<br><b>${os}</b></span><span>Pedido<br><b style="font-size:15px">${p.num}</b></span></div></div>`}).join('')}</div>
   <p class="note" style="margin-top:6px">Uma ficha por posição, ordenada por elemento. Recorte e prenda no feixe. A coluna vertical mostra o elemento (conjunto).</p>`)},
  impLimpar(){IMP=null;impDestino=null;render()},
+ abrirPdf(e){abrirPdf(e.dataset.path)},
+ // ----- revisão do leitor -----
+ impRevisao(){const I=IMP,ls=I.linhas,ed=ls.filter(l=>l.edit).length,rev=ls.filter(l=>!l.ok||l.semElem).length;
+  modal(`<div class="row" style="justify-content:space-between"><h3>Enviar para revisão do leitor</h3><button data-act="fechar">Fechar</button></div>
+  <p class="note">Use quando o V SOFT leu algo errado que deveria ter acertado sozinho. Vai junto: ${nuvem()?'o PDF (já guardado na nuvem)':'o PDF'}, tudo o que o leitor leu e as correções que você fez nesta tela. Com isso o leitor é corrigido para os próximos projetos.</p>
+  <p><b>${esc(I.arquivos.map(a=>a.nome).join(', '))}</b><br><span class="note">${ls.length} posições lidas · ${ed} corrigida(s) por você · ${I.removidas.length} removida(s) · ${rev} marcada(s) para revisar</span></p>
+  <label for="rvObs">O que está errado? (quanto mais detalhe, melhor)</label><textarea id="rvObs" rows="4" placeholder="Ex.: o N3 do P24 é grampo em S; faltou ler a tabela das estacas; a VB12 saiu sem elemento"></textarea>
+  <p id="rvMsg" class="note"></p>
+  <p class="row">${nuvem()?'<button class="p" id="rvEnv">Enviar para revisão</button><button id="rvBx">Só baixar o pacote</button>':'<button class="p" id="rvBx">Baixar pacote de revisão</button>'}<button data-act="fechar">Cancelar</button></p>
+  ${nuvem()?'':'<p class="note">Sem a nuvem ligada, o pacote (PDF + leitura + correções) é baixado como arquivo .json para você enviar.</p>'}`);
+  const baixar=async()=>{$('#rvMsg').textContent='Montando o pacote…';const pac=pacoteRevisao(I,$('#rvObs').value.trim());
+   pac.pdfs=await Promise.all((I.files||[]).map(async f=>({nome:f.name,base64:await b64(f)})));
+   baixarJson(pac,`revisao-${nomeSeguro(I.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'')).join('+'))}-${pac.data.slice(0,10)}.json`);fechar();toast('Pacote de revisão baixado')};
+  $('#rvBx').onclick=baixar;
+  if($('#rvEnv'))$('#rvEnv').onclick=async()=>{const bt=$('#rvEnv');bt.disabled=true;$('#rvMsg').textContent='Enviando…';
+   try{if(I.guardando)await I.guardando;const refs=Object.values(I.refs||{}).filter(Boolean);
+    if(I.files&&I.files.length&&!refs.length)throw new Error(I.erroGuardar||'o PDF não foi guardado na nuvem');
+    const {error}=await sb.from('cda_revisoes').insert({empresa_id:EMP,usuario:USR.email,arquivo:I.arquivos.map(a=>a.nome).join(', '),obs:$('#rvObs').value.trim(),status:'Aguardando',dados:pacoteRevisao(I,$('#rvObs').value.trim()),arquivos:refs});
+    if(error)throw error;revisoes=null;fechar();toast('Enviado para revisão. O PDF e as correções ficaram guardados na nuvem.')}
+   catch(x){bt.disabled=false;const m=$('#rvMsg');m.style.color='var(--hot)';m.textContent='Não consegui enviar: '+explicaErro(x)+' — use "Só baixar o pacote" enquanto isso.'}}},
+ // baixa o pacote completo (com o PDF) para mandar para o Claude revisar o leitor
+ baixarRevisao(e){(async()=>{toast('Montando o pacote com o PDF…');const {data,error}=await sb.from('cda_revisoes').select('*').eq('id',e.dataset.id).single();if(error)return toast(explicaErro(error));
+  const pdfs=[];for(const r of data.arquivos||[]){const d=await sb.storage.from('projetos').download(r.path);if(d.error){toast('PDF não encontrado na nuvem: '+r.nome);continue}pdfs.push({nome:r.nome,base64:await b64(d.data)})}
+  baixarJson({...data.dados,idRevisao:data.id,status:data.status,arquivosNaNuvem:data.arquivos,pdfs},`revisao-${nomeSeguro((data.arquivo||'').replace(/\.pdf/gi,''))}-${String(data.criado).slice(0,10)}.json`);toast('Pacote baixado (PDF + leitura + correções)')})()},
+ resolverRevisao(e){(async()=>{const r=(revisoes||[]).find(x=>x.id===e.dataset.id);const st=r&&r.status==='Resolvida'?'Aguardando':'Resolvida';
+  const {error}=await sb.from('cda_revisoes').update({status:st}).eq('id',e.dataset.id);if(error)return toast(explicaErro(error));revisoes=null;render();toast(st==='Resolvida'?'Revisão marcada como resolvida':'Revisão reaberta')})()},
+ delRevisao(e){confirmar('Excluir esta revisão? (o PDF continua guardado na nuvem)',async()=>{const {error}=await sb.from('cda_revisoes').delete().eq('id',e.dataset.id);if(error)return toast(explicaErro(error));revisoes=null;render()})},
  // ----- orçamentos -----
- impOrc(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
-  const cliId=$('#iCli').value,obra=$('#iObra').value.trim();let o=orc($('#iOrc').value);
+ async impOrc(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
+  const cliId=$('#iCli').value,obra=$('#iObra').value.trim(),oid=$('#iOrc').value;
+  // espera o PDF terminar de subir para a nuvem, para o orçamento já guardar o link
+  if(IMP.guardando){toast('Guardando o PDF na nuvem…');await IMP.guardando}
+  let o=orc(oid);
   if(!o){o={id:uid(),num:Math.max(0,...S.orcamentos.map(x=>+x.num||0))+1,cli:cliId,obra,data:hoje(),precoKg:+cli(cliId).precoKg||0,obs:'',etapas:[]};S.orcamentos.push(o)}
   const arqs=IMP.arquivos.map(a=>a.nome),nomes=[],pulou=[];
   for(const nome of ETAPAS){const ls=IMP.linhas.filter(l=>(l.etapa||'Outros')===nome);if(!ls.length)continue;
@@ -997,6 +1136,7 @@ Object.assign(A,{
    if(!et){et={id:uid(),nome,status:'Em orçamento',criado:isoLocal().slice(0,16),arquivos:[],linhas:[]};o.etapas.push(et)}
    // o mesmo arquivo importado de novo (revisão) substitui as posições dele
    et.linhas=et.linhas.filter(x=>!arqs.includes(x.arq));for(const a of arqs)if(!et.arquivos.includes(a))et.arquivos.push(a);
+   et.refs=et.refs||[];for(const r of Object.values(IMP.refs||{}))if(r&&arqs.includes(r.nome)&&!et.refs.some(x=>x.path===r.path))et.refs.push(r);
    et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,aco:l.aco||'',arq:l.arq,fonte:l.fonte})));
    nomes.push(nome)}
   const nc=registrarCorrecoes(IMP);IMP=null;impDestino=null;save();orcAberto=o.id;etAbertas=new Set();
@@ -1016,7 +1156,7 @@ Object.assign(A,{
   <p class="note">Vai gerar um pedido só com esta etapa, liberado para o plano de corte.</p><div class="form" style="margin:12px 0"><div><label>Entrega</label><input id="fEnt" type="date" value="${hoje()}"></div></div>
   <p class="row"><button class="p" id="fEtOk">Gerar pedido</button><button data-act="fechar">Cancelar</button></p>`);
   $('#fEtOk').onclick=()=>{const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
-   S.pedidos.push({id:uid(),num,cli:o.cli,obra:`${o.obra} — ${et.nome}`,entrega:$('#fEnt').value||hoje(),status:'Aberto',fin:'A faturar',nf:'',precoKg:+o.precoKg||0,orc:o.id,etapa:et.nome,origem:'Orçamento #'+o.num,
+   S.pedidos.push({id:uid(),num,cli:o.cli,obra:`${o.obra} — ${et.nome}`,entrega:$('#fEnt').value||hoje(),status:'Aberto',fin:'A faturar',nf:'',precoKg:+o.precoKg||0,orc:o.id,etapa:et.nome,origem:'Orçamento #'+o.num,arquivos:[...(et.arquivos||[])],refs:[...(et.refs||[])],
     pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando'}))});
    Object.assign(et,{status:'Fechada',pedido:num,fechadaEm:hoje()});save();fechar();render();toast(`${et.nome} fechada · pedido #${num} criado`)}},
  impLev(){const c=cli($('#iCli')?.value||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
@@ -1029,9 +1169,11 @@ Object.assign(A,{
   <h2>Orçamento</h2>${c.precoKg?`<p style="font-size:18px">Peso para cobrança <b>${nf(lv.tot.kgC,1)} kg</b> × <b>${brl(c.precoKg)}/kg</b> = <b style="font-size:24px">${brl(lv.tot.kgC*c.precoKg)}</b></p>`:'<p>Preço por kg do cliente não cadastrado.</p>'}
   <p class="note">Peso para cobrança: soma das cotas de cada barra; estribos pelo perímetro + acréscimo por bitola.${semTab?' Projeto sem tabela de aço: levantamento feito pelo V SOFT a partir das chamadas do desenho (quantidade × peças iguais).':''}</p>`)},
  impDel(e){const l=IMP.linhas.find(x=>x.id===e.dataset.id);if(l&&l.orig)IMP.removidas.push(l);IMP.linhas=IMP.linhas.filter(l=>l.id!==e.dataset.id);render()},
- impGerar(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
+ async impGerar(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
+  const cliId=$('#iCli').value,obra=$('#iObra').value.trim(),ent=$('#iEnt').value;
+  if(IMP.guardando){toast('Guardando o PDF na nuvem…');await IMP.guardando}
   const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
-  const p={id:uid(),num,cli:$('#iCli').value,obra:$('#iObra').value.trim(),entrega:$('#iEnt').value,status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),
+  const p={id:uid(),num,cli:cliId,obra,entrega:ent,status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),arquivos:IMP.arquivos.map(a=>a.nome),refs:Object.values(IMP.refs||{}).filter(Boolean),
    pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando'}))};
   const nc=registrarCorrecoes(IMP);S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado'+(nc?' · '+nc+' correção(ões) guardada(s) para as próximas importações':''));location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
  romCorte(e){const p=ped(e.dataset.id);const bits=[...new Set(p.pecas.map(x=>x.bit))].sort((a,b)=>b-a);const pl=otimizarPecas(p);
