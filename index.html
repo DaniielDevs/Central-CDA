@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#071426);--ink:light-dark(#0B2545,#e8eef6);--mut:light-dark(#64748B,#94a3b8);
 --steel:light-dark(#0B2545,#030d1a);--pan:light-dark(#F3F6F9,#0f2138);--line:light-dark(#dbe3ec,#1f3550);--acc:#FFC928;--accInk:#0B2545;--ok:light-dark(#00873f,#3ddc84);--warn:light-dark(#a86200,#f0b048);--hot:light-dark(#d9480f,#ff7a45)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Montserrat,Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:clamp(30px,4vw,42px)}h2{font-size:24px;margin:28px 0 12px}h3{font-size:19px}
@@ -97,16 +97,25 @@ svg.shape{width:120px;height:60px}
 <a href="#config">Configurações</a>
 <small id="dbst">Dados no navegador</small>
 <button class="tema" id="tema" type="button"></button>
+<button class="tema" id="sair" type="button" data-act="sair" hidden>Sair da conta</button>
 </nav>
 <main id="main"></main>
 </div>
 <div id="modal"><div id="mbox"></div></div>
 <div id="toast"></div>
+<!-- conexão do Supabase publicada junto (opcional; se não existir, o sistema funciona só no navegador) -->
+<script src="config.js"></script>
 <script>
 {
 // ---------- base ----------
-const KGM={5:0.154,6.3:0.245,8:0.395,10:0.617,12.5:0.963,16:1.578,20:2.466,25:3.853,32:6.313};
+const KGM={4.2:0.109,5:0.154,6.3:0.245,8:0.395,10:0.617,12.5:0.963,16:1.578,20:2.466,25:3.853,32:6.313,40:9.865};
 const BITS=Object.keys(KGM).map(Number).sort((a,b)=>a-b);
+// kg/m de qualquer bitola: tabela NBR 7480 ou, fora dela, pela fórmula (π·d²/4 × 7850 kg/m³)
+const kgm=b=>KGM[b]??((+b||0)**2*0.0061654);
+// tipo de aço: o que veio do projeto; senão, bitolas comerciais de CA-50 (NBR 7480) são CA-50 e o resto CA-60
+const BITS_CA50=[6.3,8,10,12.5,16,20,25,32,40];
+const acoDe=x=>{const a=String(x.aco||'').replace(/\s/g,'').toUpperCase().replace(/^CA-?(\d+)$/,'CA-$1');return /^CA-\d+$/.test(a)?a:(BITS_CA50.includes(+x.bit)?'CA-50':'CA-60')};
+const optBits=sel=>[...new Set([...BITS,+sel].filter(Boolean))].sort((a,b)=>a-b).map(b=>`<option value="${b}" ${b===+sel?'selected':''}>${String(b).replace('.',',')}</option>`).join('');
 const FMTS={Reta:'A',L:'A + B','U':'A + B + C',Grampo:'2A + B (perna A, fundo B)',Suspensao:'2A + 2B + C (aba A, altura B, fundo C)',Estribo:'2A + 2B + 2 ganchos (10φ, mín. 7 cm)',Gancho:'A + 2 ganchos 180° (8φ)'};
 const PST=['Aguardando','Cortado','Dobrado','Pronto'];
 const KEY='armapro_cda_v1';
@@ -117,7 +126,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,10);
 const nf=(v,d=0)=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const hoje=()=>new Date().toISOString().slice(0,10);
+// data/hora local (toISOString é UTC: no Brasil, depois das 21h já seria o dia seguinte)
+const isoLocal=(d=new Date())=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString()};
+const hoje=()=>isoLocal().slice(0,10);
 const dtf=d=>d?d.split('-').reverse().join('/'):'';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
 
@@ -129,9 +140,9 @@ const ACR_ESTRIBO={5:10,6.3:14,8:14,10:18};
 function compCobr(p){const a=+p.a||0,b=+p.b||0,c=+p.c||0,C=compCm(p);let s;
  switch(p.fmt){case 'Estribo':return a&&b&&ACR_ESTRIBO[p.bit]!=null?2*(a+b)+ACR_ESTRIBO[p.bit]:C;case 'U':s=a+b+c;break;case 'L':s=a+b;break;case 'Grampo':s=2*a+b;break;case 'Suspensao':s=2*a+2*b+c;break;default:s=C}
  return Math.max(s,C)}
-const pesoCobr=p=>compCobr(p)/100*(+p.qtd||0)*KGM[p.bit];
+const pesoCobr=p=>compCobr(p)/100*(+p.qtd||0)*kgm(p.bit);
 const pesoPedCobr=pd=>pd.pecas.reduce((s,p)=>s+pesoCobr(p),0);
-const pesoPeca=p=>compCm(p)/100*(+p.qtd||0)*KGM[p.bit];
+const pesoPeca=p=>compCm(p)/100*(+p.qtd||0)*kgm(p.bit);
 const pesoPed=pd=>pd.pecas.reduce((s,p)=>s+pesoPeca(p),0);
 
 // ---------- dados de exemplo ----------
@@ -140,7 +151,7 @@ function exemplo(){
  c2={id:uid(),nome:'Edifica Engenharia',doc:'98.765.432/0001-10',precoKg:9.4},
  c3={id:uid(),nome:'Residencial Bela Vista (PF)',doc:'—',precoKg:10.2};
  const pc=(elem,pos,bit,fmt,a,b,c,qtd)=>({id:uid(),elem,pos,bit,fmt,a,b,c,qtd,st:'Aguardando'});
- const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+ const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return isoLocal(x).slice(0,10)};
  return {cfg:{empresa:'V SOFT',barra:12,ponta:100,sbUrl:'',sbKey:'',empresaId:'empresa-demo'},
  clientes:[c1,c2,c3],
  pedidos:[
@@ -162,14 +173,82 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.pedidos)S=exemplo();
 if(!S.correcoes)S.correcoes=[];
 const COLS=['cfg','clientes','pedidos','planos','romaneios','mov','correcoes'];
-let sb=null,saveH;
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
- if(sb){clearTimeout(saveH);saveH=setTimeout(async()=>{
-  const rows=COLS.map(k=>({empresa_id:S.cfg.empresaId,chave:k,dados:k==='cfg'?{...S.cfg,sbKey:''}:S[k],atualizado:new Date().toISOString()}));
-  const {error}=await sb.from('cda_dados').upsert(rows,{onConflict:'empresa_id,chave'});
-  if(error)toast('Erro ao salvar no Supabase: '+error.message)},600)}}
+const SYNC_KEY=KEY+'_sync',CONN_KEY='vsoft_conexao';
+// Nuvem (Supabase): cada usuário entra com e-mail e senha; o banco só entrega os dados das empresas
+// às quais ele está vinculado (tabela cda_membros). Cada chave tem um número de versão: se outra pessoa
+// salvou antes, o envio é recusado, o sistema busca a versão dela, junta com a sua e envia de novo.
+let sb=null,saveH,sbErro='',USR=null,EMP=null,pendRender=false;
+let AUTH='';// '' = sem nuvem (só navegador) | 'carregando' | 'login' | 'senha' (definir nova) | 'semEmpresa' | 'ok'
+let SY={emp:null,ver:{},base:{}};// por chave: versão e cópia (texto) do que veio do banco por último
+try{const x=JSON.parse(localStorage.getItem(SYNC_KEY));if(x&&x.ver&&x.base)SY=x}catch(e){}
+const guardaSY=()=>{try{localStorage.setItem(SYNC_KEY,JSON.stringify(SY))}catch(e){}};
+const nuvem=()=>!!(sb&&USR&&EMP&&AUTH==='ok');
+const js=v=>JSON.stringify(v===undefined?null:v);
+const CFG_LOCAL=['sbUrl','sbKey','empresaId'];// ficam só neste navegador
+const dadosDe=k=>k==='cfg'?Object.fromEntries(Object.entries(S.cfg).filter(([n])=>!CFG_LOCAL.includes(n))):S[k];
+function poeDados(k,v){if(k==='cfg')S.cfg={...exemplo().cfg,...(v||{}),sbUrl:S.cfg.sbUrl,sbKey:S.cfg.sbKey,empresaId:EMP||S.cfg.empresaId};else S[k]=Array.isArray(v)?v:[]}
+function vazio(){return {cfg:{...exemplo().cfg,sbUrl:S.cfg.sbUrl,sbKey:S.cfg.sbKey,empresaId:''},clientes:[],pedidos:[],planos:[],romaneios:[],mov:[],correcoes:[]}}
+function normaliza(){for(const k of COLS)if(k!=='cfg'&&!Array.isArray(S[k]))S[k]=[]}
+const pendente=()=>COLS.some(k=>SY.base[k]==null||js(dadosDe(k))!==SY.base[k]);
+
+// junção em 3 vias: b = última versão comum, m = a deste aparelho, t = a que está no banco.
+// Listas com id juntam item a item (pedido novo dos dois lados fica; quem apagou sem o outro mexer, apaga);
+// objetos juntam campo a campo; se os dois mudaram o mesmo campo, vale o deste aparelho.
+const ehObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const listaId=a=>Array.isArray(a)&&a.every(o=>ehObj(o)&&o.id!=null);
+function junta(b,m,t){const jm=js(m),jt=js(t),jb=js(b);
+ if(jm===jt||jt===jb)return m;if(jm===jb)return t;
+ if(listaId(m)&&listaId(t)&&(b==null||listaId(b))){
+  const B=new Map((b||[]).map(o=>[o.id,o])),M=new Map(m.map(o=>[o.id,o])),T=new Set(t.map(o=>o.id)),out=[];
+  for(const o of t){if(M.has(o.id))out.push(junta(B.get(o.id),M.get(o.id),o));else if(!B.has(o.id)||js(B.get(o.id))!==js(o))out.push(o)}
+  for(const o of m){if(T.has(o.id))continue;if(!B.has(o.id)||js(B.get(o.id))!==js(o))out.push(o)}
+  return out}
+ if(ehObj(m)&&ehObj(t)){const bb=ehObj(b)?b:{},o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const r=junta(bb[k],m[k],t[k]);if(r!==undefined)o[k]=r}return o}
+ return m}
+// dois usuários criaram o pedido/romaneio/plano com o mesmo número: o deste aparelho ganha o próximo livre
+function renumera(k,t,res){if(!['pedidos','romaneios','planos'].includes(k)||!Array.isArray(res))return res;
+ const idsT=new Set((t||[]).map(o=>o.id)),usados=new Set((t||[]).map(o=>o.num));let mx=Math.max(0,...res.map(o=>+o.num||0));
+ for(const o of res){if(idsT.has(o.id))continue;if(usados.has(o.num)){const de=o.num;o.num=++mx;setTimeout(()=>toast(`Número ${de} já usado por outro usuário: ficou ${o.num}`),900)}usados.add(o.num)}
+ return res}
+// recebe a versão do banco e junta com a deste aparelho; devolve true se a tela mudou
+function aplicaRemoto(k,dados,ver){const loc=dadosDe(k),bt=SY.base[k];let res;
+ if(bt==null||js(loc)===bt)res=dados;else res=renumera(k,dados,junta(JSON.parse(bt),loc,dados));
+ poeDados(k,res);SY.base[k]=js(dados);SY.ver[k]=ver;guardaSY();return js(loc)!==js(res)}
+
+let avisoCheio=0,avisoRede=0,enviando=null,denovo=false;
+function gravaLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){
+  // navegador sem espaço (ou bloqueado): avisa em vez de perder dados calado (no máx. 1 aviso a cada 30 s)
+  if(Date.now()-avisoCheio>30000){avisoCheio=Date.now();setTimeout(()=>toast(nuvem()?'O navegador não salvou a cópia local (sem espaço). Os dados seguem indo para o Supabase.':'ATENÇÃO: o navegador está sem espaço e NÃO salvou. Faça um backup em Configurações → Backup.'),0)}}}
+function save(){gravaLocal();if(nuvem()){clearTimeout(saveH);saveH=setTimeout(enviar,600)}}
+function redesenha(){const a=document.activeElement;if($('#modal').classList.contains('on')||(a&&a.closest&&a.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))){pendRender=true;return}render()}
+async function enviar(){if(!nuvem())return;if(enviando){denovo=true;return enviando}
+ // o "await 0" garante que a trava é gravada antes de ser solta (sem ele, se não houvesse nada a enviar, ela ficava presa)
+ enviando=(async()=>{await 0;let juntou=false;
+  try{for(const k of COLS)for(let tent=0;tent<5;tent++){const cur=dadosDe(k),cj=js(cur);if(cj===SY.base[k])break;
+    const {data,error}=await sb.rpc('cda_salvar',{p_empresa:EMP,p_chave:k,p_dados:cur,p_versao:SY.ver[k]||0});
+    if(error)throw error;
+    if(data!=null){SY.ver[k]=+data;SY.base[k]=cj;guardaSY();break}
+    // recusado: alguém salvou antes. Busca a versão dele, junta e tenta de novo
+    const r=await sb.from('cda_dados').select('dados,versao').eq('empresa_id',EMP).eq('chave',k).maybeSingle();if(r.error)throw r.error;
+    if(!r.data){SY.ver[k]=0;continue}
+    if(aplicaRemoto(k,r.data.dados,+r.data.versao))juntou=true}
+   if(juntou){normaliza();gravaLocal();redesenha();toast('Alterações de outro usuário foram juntadas às suas')}
+   if(avisoRede){avisoRede=0;toast('Conexão de volta: tudo enviado ao Supabase')}}
+  catch(e){if(Date.now()-avisoRede>60000){avisoRede=Date.now();const rede=/Failed to fetch|NetworkError|Load failed|ERR_/i.test(String(e&&(e.message||e)));
+   toast(rede?'Sem conexão com o Supabase agora. Está salvo neste navegador e vai sozinho quando a internet voltar.':'Não consegui enviar ao Supabase (está salvo neste navegador): '+explicaErro(e).slice(0,90))}}
+  finally{enviando=null;if(denovo){denovo=false;setTimeout(enviar,300)}}})();
+ return enviando}
+// busca o que os outros salvaram (a cada 30 s, ao voltar para a aba e ao entrar)
+async function receber(){if(!nuvem()||enviando)return;
+ try{const {data,error}=await sb.from('cda_dados').select('chave,versao').eq('empresa_id',EMP);if(error)throw error;
+  const novas=(data||[]).filter(r=>COLS.includes(r.chave)&&+r.versao>(SY.ver[r.chave]||0)).map(r=>r.chave);
+  if(novas.length){const r=await sb.from('cda_dados').select('chave,dados,versao').eq('empresa_id',EMP).in('chave',novas);if(r.error)throw r.error;
+   let mudou=false;for(const x of r.data||[])mudou=aplicaRemoto(x.chave,x.dados,+x.versao)||mudou;
+   if(mudou){normaliza();gravaLocal();redesenha();toast('Atualizado com o que outro usuário salvou')}}
+  if(pendente())enviar()}catch(e){}}
+setInterval(()=>{if(!document.hidden)receber()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)receber()});
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Não consegui baixar a biblioteca do Supabase ('+src+'). Verifique a internet ou bloqueador de anúncios.'));document.head.appendChild(s)})}
-let sbErro='';
 const normUrl=u=>{u=String(u||'').trim();const m=u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);if(m)return 'https://'+m[1]+'.supabase.co';if(/^[a-z0-9]{20}$/i.test(u))return 'https://'+u+'.supabase.co';return u.replace(/\/+$/,'').replace(/\/rest\/v1$/,'')};
 function explicaErro(e){const m=String(e&&(e.message||e.msg||e.error_description||e)||'');
  if(/Invalid API key|JWT|apikey/i.test(m))return 'Chave inválida. Use a anon (aba "Legacy API keys", começa com eyJ...) ou a publishable (sb_publishable_...). '+m;
@@ -178,23 +257,76 @@ function explicaErro(e){const m=String(e&&(e.message||e.msg||e.error_description
  if(/row-level security|violates/i.test(m))return 'O banco recusou por permissão (RLS). Confira se a parte "create policy" do SQL foi executada. '+m;
  if(/Failed to fetch|NetworkError|Load failed|ERR_NAME|Invalid URL/i.test(m))return 'Não encontrei o servidor. Confira o Project URL: deve ser https://SEU-ID.supabase.co. '+m;
  return m||'Erro desconhecido'}
-async function conectar(){const c=S.cfg;sbErro='';if(!c.sbUrl||!c.sbKey)return;
+function explicaLogin(e){const m=String(e&&(e.message||e)||'');
+ if(/Invalid login credentials/i.test(m))return 'E-mail ou senha incorretos.';
+ if(/Email not confirmed/i.test(m))return 'Este e-mail ainda não foi confirmado. No Supabase, em Authentication → Users, confirme o usuário.';
+ if(/Password should be|at least/i.test(m))return 'A senha precisa ter pelo menos 6 caracteres.';
+ if(/rate limit|too many/i.test(m))return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+ return explicaErro(e)}
+// conexão salva neste navegador; se não houver, usa o config.js publicado junto do index.html
+try{const cx=JSON.parse(localStorage.getItem(CONN_KEY));if(cx){S.cfg.sbUrl=cx.url||'';S.cfg.sbKey=cx.key||''}
+ else if(window.SUPABASE_URL&&window.SUPABASE_ANON_KEY){S.cfg.sbUrl=normUrl(window.SUPABASE_URL);S.cfg.sbKey=String(window.SUPABASE_ANON_KEY).trim()}}catch(e){}
+if(S.cfg.sbUrl&&S.cfg.sbKey)AUTH='carregando';// não mostra dados guardados antes de saber quem é o usuário
+let recuperando=/type=recovery/.test(location.hash),authMsg='';
+function estado(){const t=$('#dbst');if(!t)return;
+ t.textContent=nuvem()?`Nuvem · ${USR.email||''} · ${EMP}`:AUTH==='carregando'?'Conectando…':AUTH==='login'||AUTH==='senha'?'Entre para ver os dados':AUTH==='semEmpresa'?'Conta sem empresa vinculada':sbErro?'Supabase indisponível — dados no navegador':'Dados no navegador';
+ $('#sair').hidden=!USR}
+async function conectar(){const c=S.cfg;sbErro='';USR=null;EMP=null;
+ if(!c.sbUrl||!c.sbKey){sb=null;AUTH='';estado();return render()}
+ AUTH='carregando';estado();
  try{if(!window.supabase)await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');
-  sb=window.supabase.createClient(c.sbUrl,c.sbKey);
-  const {data,error}=await sb.from('cda_dados').select('chave,dados').eq('empresa_id',c.empresaId);
-  if(error)throw error;
-  if(data&&data.length){for(const r of data){if(r.chave==='cfg')S.cfg={...r.dados,sbUrl:c.sbUrl,sbKey:c.sbKey};else S[r.chave]=r.dados}
-   if(!S.correcoes)S.correcoes=[];
-   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}else save();
-  $('#dbst').textContent='Conectado ao Supabase';render()}
- catch(e){sb=null;sbErro=explicaErro(e);$('#dbst').textContent='Supabase indisponível — dados no navegador';toast('Não conectou ao Supabase — veja o motivo em Configurações');if(rota()==='config')render()}}
+  if(!sb||sb._cx!==c.sbUrl+'|'+c.sbKey){
+   sb=window.supabase.createClient(c.sbUrl,c.sbKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'vsoft_auth'}});sb._cx=c.sbUrl+'|'+c.sbKey;
+   sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY'){AUTH='senha';estado();render()}
+    else if(ev==='SIGNED_OUT'&&USR){USR=null;EMP=null;AUTH='login';estado();render()}})}
+  const {data:{session},error}=await sb.auth.getSession();if(error)throw error;
+  if(recuperando||AUTH==='senha'){AUTH=session?'senha':'login';estado();return render()}
+  if(!session){AUTH='login';estado();return render()}
+  await entrou(session.user)}
+ catch(e){sb=null;USR=null;EMP=null;AUTH='';sbErro=explicaErro(e);estado();toast('Não conectou ao Supabase — veja o motivo em Configurações');render()}}
+async function entrou(u){USR=u;
+ const {data:mb,error}=await sb.from('cda_membros').select('empresa_id').eq('user_id',u.id).order('empresa_id');if(error)throw error;
+ if(!mb||!mb.length){EMP=null;AUTH='semEmpresa';estado();return render()}
+ EMP=mb[0].empresa_id;
+ const mesmo=SY.emp===EMP;// a cópia deste navegador é desta empresa? se não, não mistura
+ if(!mesmo)SY={emp:EMP,ver:{},base:{}};
+ const {data:rows,error:e2}=await sb.from('cda_dados').select('chave,dados,versao').eq('empresa_id',EMP);if(e2)throw e2;
+ const lista=(rows||[]).filter(r=>COLS.includes(r.chave));
+ if(lista.length){if(!mesmo)S=vazio();for(const r of lista)aplicaRemoto(r.chave,r.dados,+r.versao||1)}
+ // empresa ainda sem dados no banco: o que está neste navegador vira o ponto de partida dela
+ S.cfg.empresaId=EMP;normaliza();AUTH='ok';guardaSY();gravaLocal();estado();render();enviar()}
+function salvaConexao(url,key){url=normUrl(url);key=String(key||'').trim().replace(/^["']|["']$/g,'');
+ if(url!==S.cfg.sbUrl||key!==S.cfg.sbKey){
+  // dados de uma empresa da nuvem não ficam à vista ao trocar de banco ou voltar ao modo só-navegador
+  if(SY.emp){S=vazio();SY={emp:null,ver:{},base:{}};guardaSY()}
+  S.cfg.sbUrl=url;S.cfg.sbKey=key;try{localStorage.setItem(CONN_KEY,JSON.stringify({url,key}))}catch(e){}
+  gravaLocal();sb=null}
+ return conectar()}
+function telaAcesso(){const cab=t=>`<div class="top"><div><h1>${t}</h1><p class="sub">V SOFT · planilhamento de projetos estruturais</p></div></div>`;
+ if(AUTH==='carregando')return cab('Conectando…')+'<p class="muted">Verificando o seu acesso.</p>';
+ const card=h=>`<div class="card" style="max-width:440px">${h}</div>`;
+ const msg=authMsg?`<p style="margin:0 0 10px;padding:10px;border-radius:6px;background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)">${esc(authMsg)}</p>`:'';
+ if(AUTH==='senha')return cab('Criar nova senha')+card(`${msg}<form id="fSenha" class="form" style="grid-template-columns:1fr"><div><label>Nova senha</label><input id="lS1" type="password" autocomplete="new-password" minlength="6" required></div><div><label>Repita a nova senha</label><input id="lS2" type="password" autocomplete="new-password" minlength="6" required></div><div><button class="p" type="submit">Salvar senha e entrar</button></div></form>`);
+ if(AUTH==='semEmpresa')return cab('Conta sem empresa')+card(`<p style="margin-top:0">Você entrou como <b>${esc(USR&&USR.email)}</b>, mas esta conta ainda não está ligada a nenhuma empresa.</p><p class="note">Peça ao administrador do V SOFT para vincular o seu e-mail à empresa.</p><p class="row"><button data-act="sair">Sair</button><button data-act="recarregar">Tentar de novo</button></p>`);
+ return cab('Entrar')+card(`${msg}<form id="fLogin" class="form" style="grid-template-columns:1fr"><div><label>E-mail</label><input id="lEm" type="email" autocomplete="username" required></div><div><label>Senha</label><input id="lPw" type="password" autocomplete="current-password" required></div><div class="row"><button class="p" type="submit">Entrar</button><button type="button" data-act="esqueci">Esqueci a senha</button></div></form>`)
+  +`<p class="note">Banco: ${esc(S.cfg.sbUrl)} · <a href="#" data-act="trocarBanco">trocar conexão</a></p>`}
+document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='fLogin'&&f.id!=='fSenha')return;e.preventDefault();
+ const bt=f.querySelector('[type=submit]');bt.disabled=true;authMsg='';
+ try{if(f.id==='fLogin'){const {data,error}=await sb.auth.signInWithPassword({email:$('#lEm').value.trim(),password:$('#lPw').value});if(error)throw error;await entrou(data.user)}
+  else{const a=$('#lS1').value;if(a!==$('#lS2').value)throw new Error('As duas senhas não são iguais.');
+   const {data,error}=await sb.auth.updateUser({password:a});if(error)throw error;
+   recuperando=false;history.replaceState(null,'',location.pathname+location.search+'#painel');toast('Senha alterada');await entrou(data.user)}}
+ catch(x){authMsg=explicaLogin(x);if(AUTH!=='ok')render();else toast(authMsg)}
+ finally{if(bt.isConnected)bt.disabled=false}});
 
 // ---------- helpers de dados ----------
 const cli=id=>S.clientes.find(c=>c.id===id)||{nome:'—',precoKg:0};
 const ped=id=>S.pedidos.find(p=>p.id===id);
-function saldo(){const o={};for(const b of BITS)o[b]={ent:0,sai:0,val:0};
- for(const m of S.mov){const x=o[m.bit];if(!x)continue;if(m.tipo==='E'){x.ent+=+m.kg;x.val+=m.kg*m.precoKg}else x.sai+=+m.kg}
- for(const b of BITS){const x=o[b];x.saldo=x.ent-x.sai;x.cm=x.ent?x.val/x.ent:0}return o}
+function saldo(){const o={},nv=()=>({ent:0,sai:0,val:0});for(const b of BITS)o[b]=nv();
+ for(const m of S.mov){const x=o[m.bit]??=nv();if(m.tipo==='E'){x.ent+=+m.kg;x.val+=m.kg*m.precoKg}else x.sai+=+m.kg}
+ for(const b in o){const x=o[b];x.saldo=x.ent-x.sai;x.cm=x.ent?x.val/x.ent:0}
+ // bitola sem nenhum movimento: saldo zero (antes quebrava o plano de corte)
+ return new Proxy(o,{get:(t,k)=>t[k]??{ent:0,sai:0,val:0,saldo:0,cm:0}})}
 function custoMedioGeral(){const s=saldo();let k=0,v=0;for(const b of BITS){k+=s[b].ent;v+=s[b].val}return k?v/k:0}
 const stTag=s=>{const m={'Aberto':'','Planejado':'t-w','Em produção':'t-a','Pronto':'t-ok','Expedido':'t-w','Entregue':'t-ok','Aguardando':'','Cortado':'t-w','Dobrado':'t-a','A faturar':'t-w','Faturado':'t-a','Recebido':'t-ok'};return `<span class="tag ${m[s]||''}">${esc(s)}</span>`};
 function shapeSvg(p){const s='stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"';
@@ -203,7 +335,7 @@ function shapeSvg(p){const s='stroke="currentColor" stroke-width="4" fill="none"
 
 // ---------- modal ----------
 function modal(html){$('#mbox').innerHTML=html;$('#modal').classList.add('on');const f=$('#mbox input,#mbox select');if(f)f.focus()}
-function fechar(){$('#modal').classList.remove('on');$('#mbox').innerHTML=''}
+function fechar(){$('#modal').classList.remove('on');$('#mbox').innerHTML='';if(pendRender)render()}
 function confirmar(msg,fn){modal(`<h3>${esc(msg)}</h3><p class="row" style="margin-top:16px"><button class="p" id="cfS">Confirmar</button><button data-act="fechar">Cancelar</button></p>`);$('#cfS').onclick=()=>{fechar();fn()}}
 function imprimir(html){modal(`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><b>Visualização para impressão</b><span class="row"><button class="p" id="btPr">Imprimir</button><button data-act="fechar">Fechar</button></span></div>${html}`);
  $('#btPr').onclick=()=>{try{window.print()}catch(e){toast('Impressão indisponível nesta visualização — abra pelo GitHub Pages')}}}
@@ -377,7 +509,7 @@ const V={};
 V.painel=()=>{const s=saldo(),ab=S.pedidos.filter(p=>!['Entregue'].includes(p.status));
  const kgProd=S.pedidos.filter(p=>p.status==='Em produção').reduce((a,p)=>a+pesoPed(p),0);
  const mes=hoje().slice(0,7);const kgEnt=S.romaneios.filter(r=>r.status==='Entregue'&&(r.entregueEm||'').startsWith(mes)).reduce((a,r)=>a+r.kg,0);
- const aRec=S.pedidos.filter(p=>p.fin==='Faturado').reduce((a,p)=>a+pesoPed(p)*cli(p.cli).precoKg,0);
+ const aRec=S.pedidos.filter(p=>p.fin==='Faturado').reduce((a,p)=>a+pesoPedCobr(p)*cli(p.cli).precoKg,0);
  const maxS=Math.max(1,...BITS.map(b=>s[b].saldo));
  const prox=[...ab].sort((a,b)=>a.entrega.localeCompare(b.entrega)).slice(0,6);
  return `<div class="top"><div><h1>${esc(S.cfg.empresa)}</h1><p class="sub">Visão geral da produção de corte, dobra e armação</p></div><button class="p" data-act="novoPed">Novo pedido</button></div>
@@ -419,7 +551,7 @@ function otimizar(pedIds){const L=S.cfg.barra*100,ponta=+S.cfg.ponta||100,res={}
    if(!bb){bb={livre:L,cortes:[]};barras.push(bb)}bb.cortes.push(it);bb.livre=Math.round((bb.livre-it.len)*10)/10}
   const grupos={};for(const br of barras){const k=br.cortes.map(c=>c.pos+'#'+c.num+':'+c.len).join('|');(grupos[k]??={br,n:0}).n++}
   const usado=its.reduce((a,c)=>a+c.len,0),total=barras.length*L,pontas=barras.reduce((a,x)=>a+(x.livre>=ponta?x.livre:0),0);
-  Object.assign(r,{barras:barras.length,grupos:Object.values(grupos),kgBarras:total/100*KGM[b],kgPecas:usado/100*KGM[b],perda:total?(total-usado-pontas)/total*100:0,pontasCm:pontas,pecas:its.length});delete r.itens}
+  Object.assign(r,{barras:barras.length,grupos:Object.values(grupos),kgBarras:total/100*kgm(b),kgPecas:usado/100*kgm(b),perda:total?(total-usado-pontas)/total*100:0,pontasCm:pontas,pecas:its.length});delete r.itens}
  return res}
 let selPlano=null;
 V.plano=()=>{const ab=S.pedidos.filter(p=>p.status==='Aberto');if(!selPlano)selPlano=new Set(ab.map(p=>p.id));
@@ -463,7 +595,7 @@ V.estoque=()=>{const s=saldo();
  <div class="card"><b>Entrada de aço</b><div class="form" style="margin-top:8px"><div><label>Data</label><input id="eData" type="date" value="${hoje()}"></div><div><label>NF</label><input id="eNf"></div><div><label>Fornecedor</label><input id="eForn"></div>
  <div><label>Bitola (mm)</label><select id="eBit">${BITS.map(b=>`<option value="${b}">${String(b).replace('.',',')}</option>`).join('')}</select></div><div><label>Peso (kg)</label><input id="eKg" type="number" min="0"></div><div><label>R$/kg</label><input id="ePr" type="number" min="0" step="0.01"></div><div><button class="p" data-act="entrada">Lançar</button></div></div></div>
  <div class="scroll"><table><thead><tr><th>Bitola</th><th class="n">kg/m</th><th class="n">Entradas kg</th><th class="n">Saídas kg</th><th class="n">Saldo kg</th><th class="n">Custo médio</th><th class="n">Valor em estoque</th></tr></thead><tbody>
- ${BITS.map(b=>{const x=s[b];return `<tr><td>Ø ${String(b).replace('.',',')} mm</td><td class="n">${nf(KGM[b],3)}</td><td class="n">${nf(x.ent)}</td><td class="n">${nf(x.sai)}</td><td class="n"><b style="color:${x.saldo<0?'var(--hot)':'inherit'}">${nf(x.saldo)}</b></td><td class="n">${brl(x.cm)}</td><td class="n">${brl(x.saldo*x.cm)}</td></tr>`}).join('')}</tbody></table></div>
+ ${BITS.map(b=>{const x=s[b];return `<tr><td>Ø ${String(b).replace('.',',')} mm</td><td class="n">${nf(kgm(b),3)}</td><td class="n">${nf(x.ent)}</td><td class="n">${nf(x.sai)}</td><td class="n"><b style="color:${x.saldo<0?'var(--hot)':'inherit'}">${nf(x.saldo)}</b></td><td class="n">${brl(x.cm)}</td><td class="n">${brl(x.saldo*x.cm)}</td></tr>`}).join('')}</tbody></table></div>
  <h2>Movimentos</h2><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Bitola</th><th class="n">kg</th><th>Documento</th><th class="n">R$/kg</th><th></th></tr></thead><tbody>
  ${[...S.mov].reverse().slice(0,60).map(m=>`<tr><td>${dtf(m.data)}</td><td>${m.tipo==='E'?'<span class="tag t-ok">Entrada</span>':'<span class="tag t-a">Saída</span>'}</td><td>${String(m.bit).replace('.',',')}</td><td class="n">${nf(m.kg)}</td><td>${esc(m.tipo==='E'?(m.nf+' · '+m.forn):m.ref)}</td><td class="n">${m.tipo==='E'?brl(m.precoKg):''}</td><td>${m.tipo==='E'?`<button class="s" data-act="delMov" data-id="${m.id}">Excluir</button>`:''}</td></tr>`).join('')}</tbody></table></div>`};
 
@@ -486,20 +618,67 @@ const SQL=`create table if not exists cda_dados (
   atualizado timestamptz default now(),
   primary key (empresa_id, chave)
 );
+-- versão de cada chave: impede que um usuário apague o que outro acabou de salvar
+alter table cda_dados add column if not exists versao bigint not null default 1;
+
+-- quem pode ver cada empresa (um usuário pode estar em mais de uma)
+create table if not exists cda_membros (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  empresa_id text not null,
+  criado timestamptz default now(),
+  primary key (user_id, empresa_id)
+);
+
+-- segurança: só usuário logado e só os dados das empresas dele
 alter table cda_dados enable row level security;
--- Protótipo: libera a chave anon. Antes de vender o SaaS,
--- troque por login (Supabase Auth) e política por empresa_id.
+alter table cda_membros enable row level security;
 drop policy if exists "prototipo_cda" on cda_dados;
-create policy "prototipo_cda" on cda_dados for all using (true) with check (true);
--- Projetos novos do Supabase não liberam a tabela para o site sozinhos:
-grant usage on schema public to anon, authenticated;
-grant select, insert, update, delete on table public.cda_dados to anon, authenticated;`;
+drop policy if exists "membros_da_empresa" on cda_dados;
+create policy "membros_da_empresa" on cda_dados for all to authenticated
+  using (empresa_id in (select m.empresa_id from cda_membros m where m.user_id = auth.uid()))
+  with check (empresa_id in (select m.empresa_id from cda_membros m where m.user_id = auth.uid()));
+drop policy if exists "ve_o_proprio_vinculo" on cda_membros;
+create policy "ve_o_proprio_vinculo" on cda_membros for select to authenticated
+  using (user_id = auth.uid());
+revoke all on table public.cda_dados from anon;
+revoke all on table public.cda_membros from anon;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on table public.cda_dados to authenticated;
+grant select on table public.cda_membros to authenticated;
+
+-- salvar com conferência de versão: devolve a nova versão, ou null se alguém salvou antes
+create or replace function cda_salvar(p_empresa text, p_chave text, p_dados jsonb, p_versao bigint)
+returns bigint language plpgsql security invoker set search_path = public as $$
+declare v bigint;
+begin
+  insert into cda_dados (empresa_id, chave, dados, versao, atualizado)
+  values (p_empresa, p_chave, p_dados, 1, now())
+  on conflict (empresa_id, chave) do update
+    set dados = excluded.dados, versao = cda_dados.versao + 1, atualizado = now()
+    where cda_dados.versao = p_versao
+  returning versao into v;
+  return v;
+end $$;
+revoke all on function cda_salvar(text, text, jsonb, bigint) from public, anon;
+grant execute on function cda_salvar(text, text, jsonb, bigint) to authenticated;`;
+const SQL_MEMBRO=`-- 1) Crie o usuário em Authentication → Users → Add user
+--    (marque "Auto Confirm User"). 2) Ligue o e-mail à empresa:
+insert into cda_membros (user_id, empresa_id)
+select id, 'ID-DA-EMPRESA' from auth.users where email = 'usuario@empresa.com.br'
+on conflict do nothing;
+
+-- Ver os IDs de empresa que já têm dados:
+select distinct empresa_id from cda_dados;
+-- Tirar o acesso de alguém:
+-- delete from cda_membros where user_id = (select id from auth.users where email = 'usuario@empresa.com.br');`;
 V.config=()=>{const c=S.cfg;return `<div class="top"><div><h1>Configurações</h1><p class="sub">Dados da empresa, parâmetros de corte e banco de dados</p></div></div>
  <div class="card"><div class="form"><div><label>Empresa</label><input id="cEmp" value="${esc(c.empresa)}"></div><div><label>Barra comercial (m)</label><input id="cBarra" type="number" step="0.5" value="${esc(c.barra)}"></div><div><label>Ponta reaproveitável a partir de (cm)</label><input id="cPonta" type="number" value="${esc(c.ponta)}"></div></div></div>
- <div class="card"><b>Supabase</b><p class="note">Deixe em branco para salvar só no navegador. No GitHub Pages, preencha com o Project URL e a anon key do projeto.</p>
- ${sb?'<p class="tag t-ok" style="margin:0 0 10px">Conectado ao Supabase</p>':sbErro?`<p style="margin:0 0 10px;padding:10px;border-radius:6px;background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)"><b>Não conectou:</b> ${esc(sbErro)}</p>`:''}
- <div class="form"><div><label>Project URL</label><input id="cUrl" autocomplete="off" name="sb-project-url" value="${esc(c.sbUrl)}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="cKey" type="password" autocomplete="new-password" name="sb-anon-key" value="${esc(c.sbKey)}"></div><div><label>ID da empresa</label><input id="cEid" value="${esc(c.empresaId)}"></div></div>
- <p class="note">Rode este SQL uma vez no SQL Editor do Supabase:</p><textarea id="sqlT" rows="10" readonly style="font-family:monospace;font-size:13px">${esc(SQL)}</textarea><p><button class="s" data-act="copiar" data-t="sqlT">Copiar SQL</button></p></div>
+ <div class="card"><b>Supabase</b><p class="note">Deixe em branco para salvar só no navegador, sem login. Com o Supabase, cada pessoa entra com e-mail e senha e só vê os dados da própria empresa. No GitHub Pages, o config.js ao lado do index.html já preenche a conexão para todos.</p>
+ ${nuvem()?`<p class="tag t-ok" style="margin:0 0 10px">Conectado · ${esc(USR.email)} · empresa ${esc(EMP)}</p>`:sbErro?`<p style="margin:0 0 10px;padding:10px;border-radius:6px;background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)"><b>Não conectou:</b> ${esc(sbErro)}</p>`:''}
+ <div class="form"><div><label>Project URL</label><input id="cUrl" autocomplete="off" name="sb-project-url" value="${esc(c.sbUrl)}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="cKey" type="password" autocomplete="new-password" name="sb-anon-key" value="${esc(c.sbKey)}"></div></div>
+ ${nuvem()?'<p class="row" style="margin-top:10px"><button class="s" data-act="sair">Sair da conta</button></p>':''}
+ <p class="note" style="margin-top:12px"><b>1.</b> Rode este SQL uma vez no SQL Editor do Supabase (pode rodar de novo sem perder dados):</p><textarea id="sqlT" rows="10" readonly style="font-family:monospace;font-size:13px">${esc(SQL)}</textarea><p><button class="s" data-act="copiar" data-t="sqlT">Copiar SQL</button></p>
+ <p class="note"><b>2.</b> Para cada pessoa que vai usar: crie o usuário e ligue o e-mail à empresa. Em Authentication → URL Configuration, coloque o endereço do site em "Site URL" para o "Esqueci a senha" funcionar.</p><textarea id="sqlM" rows="8" readonly style="font-family:monospace;font-size:13px">${esc(SQL_MEMBRO)}</textarea><p><button class="s" data-act="copiar" data-t="sqlM">Copiar SQL</button></p></div>
  <div class="card"><b>Aprendizado do leitor</b> <span class="tag">${S.correcoes.length} correções guardadas</span>
  <p class="note">Toda correção feita na conferência fica guardada. Se o mesmo projeto for importado de novo (outra revisão ou outra folha), a correção é aplicada sozinha. Copie o relatório e envie para virar regra nova do leitor.</p>
  ${S.correcoes.length?`<div class="scroll" style="max-height:320px;overflow:auto"><table class="stack"><thead><tr><th>Data</th><th>Projeto</th><th>Posição</th><th>Lido</th><th>Correto</th><th></th></tr></thead><tbody>${[...S.correcoes].reverse().map(c=>`<tr><td>${esc(c.data)}</td><td>${esc(c.proj)}<br><span class="note">${esc(c.fonte||'')}</span></td><td>${esc(c.antes.elem)} N${c.pos} ø${String(c.bit).replace('.',',')} C=${c.comp}</td><td>${esc(descForma(c.antes))}</td><td><b>${esc(descForma(c.depois))}</b></td><td><button class="s" data-act="delCorr" data-id="${c.id}">Excluir</button></td></tr>`).join('')}</tbody></table></div>
@@ -534,14 +713,14 @@ function aplicarCorrecoes(I){let n=0;const fora=[];
   Object.assign(l,c.depois);l.corrigido=true;l.ok=true;l.est=false;l.semCota=false;l.semElem=!l.elem||l.elem==='?'}
  if(fora.length){I.linhas=I.linhas.filter(l=>!fora.includes(l.id))}
  return n}
-function registrarCorrecoes(I){const agora=new Date().toISOString().slice(0,16).replace('T',' ');let n=0;
+function registrarCorrecoes(I){const agora=isoLocal().slice(0,16).replace('T',' ');let n=0;
  const grava=(l,depois)=>{S.correcoes=S.correcoes.filter(c=>!mesmaPos(c,l));S.correcoes.push({id:uid(),data:agora,proj:l.proj,arq:l.arq,fonte:l.fonte,pos:l.pos,bit:l.bit,comp:l.comp,antes:l.orig,depois});n++};
  for(const l of I.linhas)if(l.edit){const d={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q};const o=l.orig;if(JSON.stringify(d)!==JSON.stringify(o))grava(l,d)}
  for(const l of I.removidas)grava(l,null);
  return n}
 function relatorioCorrecoes(){return ['V SOFT — relatório de correções do leitor ('+S.correcoes.length+')','data | projeto | leitor | posição | lido | correto',
  ...S.correcoes.map(c=>[c.data,c.proj,c.fonte,`${c.antes.elem} N${c.pos} ø${String(c.bit).replace('.',',')} C=${c.comp}`,descForma(c.antes),descForma(c.depois)].join(' | '))].join('\n')}
-const kgLinha=l=>l.q*l.comp/100*(KGM[l.bit]||0);
+const kgLinha=l=>l.q*l.comp/100*kgm(l.bit);
 V.importar=()=>{
  const top=`<div class="top"><div><h1>Importar projeto</h1><p class="sub">Leia a tabela de aço do projeto estrutural em PDF, confira e gere o pedido com o romaneio de corte</p></div>${IMP&&!IMP.lendo?'<button data-act="impLimpar">Novo arquivo</button>':''}</div>`;
  if(!IMP||(!IMP.lendo&&!IMP.linhas.length))return top+`<label class="drop" for="impF"><h3>Escolha os PDFs das pranchas</h3><p class="muted">Eberick (tabela por elemento) e TQS/AutoCAD ("Relação do aço" com N · DIAM · QUANT · C.UNIT · C.TOTAL). Pode selecionar várias folhas de uma vez.</p><input id="impF" type="file" accept="application/pdf,.pdf" multiple style="max-width:360px;margin:auto"></label>${IMP&&IMP.avisos.length?`<div class="card" style="margin-top:14px">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`:''}`;
@@ -566,13 +745,13 @@ V.importar=()=>{
  <h2>Posições lidas — confira e corrija se precisar</h2>
  <div class="scroll"><table><thead><tr><th>Elem.</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th>Desenho</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Qtd</th><th class="n">Corte cm</th><th class="n" title="Comprimento para cobrança (soma das cotas / regra do estribo)">Cobr. cm</th><th class="n">kg</th><th></th><th></th></tr></thead><tbody>
  ${ls.map(l=>`<tr style="${l.ok?'':'background:color-mix(in srgb,var(--hot) 10%,transparent)'}"><td><input class="inp-s" style="width:64px;text-align:left;font-weight:600" data-imp="${l.id}" data-k="elem" value="${esc(l.elem)}"></td><td>N${l.pos}</td>
- <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${BITS.map(b=>`<option value="${b}" ${b===l.bit?'selected':''}>${String(b).replace('.',',')}</option>`).join('')}</select></td>
+ <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${optBits(l.bit)}</select></td>
  <td><select class="inp-s" style="width:96px;text-align:left" data-imp="${l.id}" data-k="fmt">${['Reta','L','U','Estribo','Grampo','Suspensao'].map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${f==='Suspensao'?'Suspensão':f}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="0.1" data-imp="${l.id}" data-k="${k}" value="${esc(l[k]||'')}"></td>`).join('')}
  <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
 // ---------- render / rotas ----------
 function rota(){const h=location.hash.slice(1);return V[h]?h:'painel'}
-function render(){const r=rota();$('#main').innerHTML=V[r]();document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r))}
+function render(){pendRender=false;const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r))}
 window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 
 function reabrirPed(id){modal(telaPedido(ped(id)))}
@@ -617,21 +796,32 @@ const A={
  faturar(e){const p=ped(e.dataset.id);modal(`<h3>Faturar pedido #${p.num}</h3><div class="form" style="margin:12px 0"><div><label>Número da NF</label><input id="fNf"></div></div><p class="row"><button class="p" id="fOk">Faturar</button><button data-act="fechar">Cancelar</button></p>`);
   $('#fOk').onclick=()=>{p.nf=$('#fNf').value.trim();p.fin='Faturado';save();fechar();render()}},
  receber(e){ped(e.dataset.id).fin='Recebido';save();render()},
- salvarCfg(){const c=S.cfg,old=c.sbUrl+c.sbKey+c.empresaId;Object.assign(c,{empresa:$('#cEmp').value.trim()||c.empresa,barra:+$('#cBarra').value||12,ponta:+$('#cPonta').value||100,sbUrl:normUrl($('#cUrl').value),sbKey:$('#cKey').value.trim().replace(/^["']|["']$/g,''),empresaId:$('#cEid').value.trim()||'empresa-demo'});
-  save();render();toast('Configurações salvas');sb=null;$('#dbst').textContent='Conectando…';conectar().then(()=>{if(!sb&&!sbErro)$('#dbst').textContent='Dados no navegador';render()})},
+ salvarCfg(){const c=S.cfg,url=normUrl($('#cUrl').value),key=$('#cKey').value.trim().replace(/^["']|["']$/g,'');
+  Object.assign(c,{empresa:$('#cEmp').value.trim()||c.empresa,barra:+$('#cBarra').value||12,ponta:+$('#cPonta').value||100});
+  save();toast('Configurações salvas');
+  if(url!==c.sbUrl||key!==c.sbKey){const vai=()=>salvaConexao(url,key);if(SY.emp)confirmar('Trocar a conexão apaga deste navegador os dados da empresa atual (eles continuam no Supabase). Continuar?',vai);else vai()}else render()},
+ sair(){const fim=async()=>{try{await sb.auth.signOut()}catch(e){}
+   USR=null;EMP=null;S=vazio();SY={emp:null,ver:{},base:{}};guardaSY();gravaLocal();AUTH='login';authMsg='';estado();location.hash='painel';render()};
+  if(!nuvem())return fim();
+  enviar().then(()=>pendente()?confirmar('Há alterações que ainda não chegaram ao Supabase (sem internet?). Se sair agora, elas se perdem. Sair mesmo assim?',fim):confirmar('Sair da conta? Os dados saem deste navegador (continuam guardados no Supabase).',fim))},
+ esqueci(){const em=$('#lEm').value.trim();if(!em){authMsg='Digite seu e-mail e clique em "Esqueci a senha".';return render()}
+  sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname}).then(({error})=>{if(error){authMsg=explicaLogin(error);render()}else{authMsg='';toast('Se o e-mail estiver cadastrado, chega um link para criar uma nova senha.')}})},
+ trocarBanco(){modal(`<h3>Conexão com o banco</h3><p class="note">Deixe em branco para usar só este navegador, sem login.${SY.emp?' Trocar a conexão apaga deste navegador os dados da empresa atual (continuam no Supabase).':''}</p><div class="form" style="margin:12px 0"><div><label>Project URL</label><input id="tUrl" value="${esc(S.cfg.sbUrl)}"></div><div><label>Anon / publishable key</label><input id="tKey" type="password" autocomplete="new-password" value="${esc(S.cfg.sbKey)}"></div></div><p class="row"><button class="p" id="tOk">Salvar</button><button data-act="fechar">Cancelar</button></p>`);
+  $('#tOk').onclick=()=>{const u=$('#tUrl').value,k=$('#tKey').value;fechar();salvaConexao(u,k)}},
  copiar(e){const t=$('#'+e.dataset.t);t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copiado'),()=>toast('Selecionado — use Ctrl+C'))}catch(x){toast('Selecionado — use Ctrl+C')}},
  backup(){const d={...S,cfg:{...S.cfg,sbKey:''}};modal(`<div class="row" style="justify-content:space-between"><h3>Backup / importar</h3><button data-act="fechar">Fechar</button></div><p class="note">Copie o texto para guardar o backup, ou cole um backup e clique em Importar.</p><textarea id="bkT" rows="14" style="font-family:monospace;font-size:12px">${esc(JSON.stringify(d))}</textarea><p class="row"><button data-act="copiar" data-t="bkT">Copiar</button><button class="p" id="bkI">Importar</button></p>`);
   $('#bkI').onclick=()=>{try{const n=JSON.parse($('#bkT').value);if(!n.pedidos)throw 0;n.cfg={...n.cfg,sbKey:S.cfg.sbKey,sbUrl:S.cfg.sbUrl};if(!n.correcoes)n.correcoes=[];S=n;save();fechar();render();toast('Backup importado')}catch(x){toast('Texto inválido')}}},
- reset(){confirmar('Substituir todos os dados pelos dados de exemplo?',()=>{const c=S.cfg,cr=S.correcoes||[];S=exemplo();S.correcoes=cr;S.cfg={...S.cfg,sbUrl:c.sbUrl,sbKey:c.sbKey,empresaId:c.empresaId};selPlano=null;save();render()})}
+ reset(){confirmar(nuvem()?'ATENÇÃO: isso substitui os dados da empresa '+EMP+' pelos dados de exemplo para TODOS os usuários. Continuar?':'Substituir todos os dados pelos dados de exemplo?',()=>{const c=S.cfg,cr=S.correcoes||[];S=exemplo();S.correcoes=cr;S.cfg={...S.cfg,sbUrl:c.sbUrl,sbKey:c.sbKey,empresaId:c.empresaId};selPlano=null;save();render()})}
 };
 
 Object.assign(A,{
+ recarregar(){conectar()},
  delCorr(e){confirmar('Excluir esta correção guardada? Na próxima importação o leitor volta a ler esta posição sozinho.',()=>{S.correcoes=S.correcoes.filter(c=>c.id!==e.dataset.id);save();render()})},
  fichas(e){const p=ped(e.dataset.id),c=cli(p.cli);let os=0;
   const ord=[...p.pecas].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||String(a.pos).localeCompare(String(b.pos),'pt',{numeric:true}));
   imprimir(`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><div class="row">${logoImg()}<h3>ROMANEIO DE PRODUÇÃO E ENTREGA<br><span class="note">${esc(S.cfg.empresa)}</span></h3></div><span class="note">Pedido #${p.num} · ${esc(p.obra)} · entrega ${dtf(p.entrega)}</span></div>
   <div class="fichas">${ord.map(x=>{os++;const cu=compCm(x);return `<div class="ficha"><div class="c1">
-  <div class="hd"><div><span>Posição</span><b>${esc(x.pos)}</b></div><div><span>Bitola</span><b>${String(x.bit).replace('.',',')}</b></div><div><span>Tipo aço</span><b>${x.bit<=6?'CA-60':'CA-50'}</b></div><div><span>Qtde total</span><b>${x.qtd}</b></div><div><span>Comp. unit.</span><b>${nf(cu,(cu%1)?1:0)}</b></div></div>
+  <div class="hd"><div><span>Posição</span><b>${esc(x.pos)}</b></div><div><span>Bitola</span><b>${String(x.bit).replace('.',',')}</b></div><div><span>Tipo aço</span><b>${acoDe(x)}</b></div><div><span>Qtde total</span><b>${x.qtd}</b></div><div><span>Comp. unit.</span><b>${nf(cu,(cu%1)?1:0)}</b></div></div>
   <div class="row" style="gap:6px;flex-wrap:nowrap"><div class="box"><span>Peso</span><b>${nf(pesoPeca(x),3)}</b></div><div class="box" style="flex:1"><span>Cliente</span><b>${esc(c.nome)}</b></div></div>
   <div class="row" style="justify-content:space-between;align-items:end;flex-wrap:nowrap"><span><b>OBS:</b> ${esc(x.elem)} ${esc(x.pos)} — ${esc(p.obra)}</span><span style="text-align:right;white-space:nowrap">Comp. total<br><b>${nf(cu*x.qtd/100,2)} m</b></span></div></div>
   <div class="cj">${esc(x.elem)||'—'}</div><div style="display:flex;align-items:center;justify-content:center">${desenho(x,true)}</div>
@@ -642,12 +832,12 @@ Object.assign(A,{
  impGerar(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
   const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
   const p={id:uid(),num,cli:$('#iCli').value,obra:$('#iObra').value.trim(),entrega:$('#iEnt').value,status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),
-   pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,st:'Aguardando'}))};
+   pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando'}))};
   const nc=registrarCorrecoes(IMP);S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado'+(nc?' · '+nc+' correção(ões) guardada(s) para as próximas importações':''));location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
  romCorte(e){const p=ped(e.dataset.id);const bits=[...new Set(p.pecas.map(x=>x.bit))].sort((a,b)=>b-a);const pl=otimizarPecas(p);
   imprimir(`<div class="row" style="justify-content:space-between;align-items:end"><div>${logoImg()}<h1 style="margin-top:8px">Romaneio de corte</h1><p style="margin:4px 0 0">${esc(S.cfg.empresa)} · Pedido <b>#${p.num}</b> · ${esc(cli(p.cli).nome)} · ${esc(p.obra)}</p></div><div style="text-align:right"><b>Entrega ${dtf(p.entrega)}</b><br><span class="note">Emitido ${dtf(hoje())} · ${nf(pesoPed(p),1)} kg</span></div></div>
-  ${bits.map(b=>{const xs0=p.pecas.filter(x=>x.bit===b),gm={};for(const x of xs0){const k=[x.fmt,x.a,x.b,x.c,x.dobE?1:0,compCm(x)].join('|');(gm[k]??={...x,qtd:0,orig:[]}).qtd+= +x.qtd;gm[k].orig.push(x)}
-  const xs=Object.values(gm).sort((a,c)=>compCm(c)-compCm(a));const r=pl[b];return `<h2 style="border-bottom:3px solid var(--ink);padding-bottom:4px">Ø ${String(b).replace('.',',')} mm · ${b<=5?'CA-60':'CA-50'} <span class="note" style="font-family:Inter">${xs.reduce((a,x)=>a+ +x.qtd,0)} peças · ${nf(xs.reduce((a,x)=>a+pesoPeca(x),0),1)} kg · ${r?r.barras+' barras de '+nf(S.cfg.barra)+' m':''}</span></h2>
+  ${bits.map(b=>{const xs0=p.pecas.filter(x=>x.bit===b),gm={};for(const x of xs0){const k=[x.fmt,x.a,x.b,x.c,x.dobE?1:0,compCm(x),acoDe(x)].join('|');(gm[k]??={...x,qtd:0,orig:[]}).qtd+= +x.qtd;gm[k].orig.push(x)}
+  const xs=Object.values(gm).sort((a,c)=>compCm(c)-compCm(a));const r=pl[b];return `<h2 style="border-bottom:3px solid var(--ink);padding-bottom:4px">Ø ${String(b).replace('.',',')} mm · ${[...new Set(xs0.map(acoDe))].sort().join(' / ')} <span class="note" style="font-family:Inter">${xs.reduce((a,x)=>a+ +x.qtd,0)} peças · ${nf(xs.reduce((a,x)=>a+pesoPeca(x),0),1)} kg · ${r?r.barras+' barras de '+nf(S.cfg.barra)+' m':''}</span></h2>
   <table class="rc"><thead><tr><th colspan="2">Elemento / posição</th><th>Formato e cotas (cm)</th><th class="n">Qtd</th><th class="n">Corte (cm)</th><th class="n">kg</th><th>Cortado</th><th>Dobrado</th></tr></thead><tbody>
   ${xs.map(x=>`<tr><td colspan="2">${x.orig.length>1?x.orig.map(o=>`<b>${esc(o.elem)} ${esc(o.pos)}</b> <span class="note">(${o.qtd})</span>`).join('<br>'):`<b>${esc(x.elem)}</b> <span class="pos">${esc(x.pos)}</span>`}</td><td>${desenho(x)}</td><td class="n pos">${x.qtd}</td><td class="n pos">${nf(compCm(x),(compCm(x)%1)?1:0)}</td><td class="n">${nf(pesoPeca(x),1)}</td><td><span class="ck"></span></td><td>${x.fmt==='Reta'?'—':'<span class="ck"></span>'}</td></tr>`).join('')}</tbody></table>`}).join('')}
   <p class="note">Peças iguais (mesma bitola, formato e medidas) aparecem juntas, com a quantidade de cada elemento.</p><p style="margin-top:30px">Operador: ______________________ Conferente: ______________________ Data: ___/___/____</p>`)}
