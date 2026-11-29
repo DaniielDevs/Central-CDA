@@ -542,9 +542,68 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
      if(r.it.some(o=>/PESO\s+TOTAL/i.test(o.s)))break;const b=r.it.find(o=>Math.abs(cx(o)-cx(hB))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*3);
      if(b&&m&&numBR(b.s)&&numBR(m.s))out.resumo[numBR(b.s)]=(out.resumo[numBR(b.s)]||0)+numBR(m.s)}}}
  }
+ distribuirVar(it,out);
  if(out.linhas.length){out.avisos.push('Tabela por seções (ex.: laje com armadura negativa/positiva): as quantidades vieram da tabela. O desenho não traz as dobras, então os formatos entraram como reta — confira as barras com dobra.');
   const nv=out.linhas.filter(l=>l.varia).length;if(nv)out.avisos.push(`${nv} posição(ões) com comprimento variável ("VAR"): entrou a média (total ÷ quantidade). Para o corte, confira as medidas no desenho.`)}
  return out}
+// barras de comprimento variável com a faixa no desenho ("13 N2 Ø 8 C/10 C=VAR … VAR DE 33 A 132"):
+// regra do usuário — distribuição uniforme entre o menor e o maior (passo igual, arredondado ao cm) + a dobra
+// desenhada junto da barra (ex.: 15) em cada uma; vale o desenho, mesmo que o total da tabela seja outro (avisa).
+function distribuirVar(it,out){const r0=it.filter(o=>o.rot===0);const feitas=new Set();
+ for(const o of r0){const m=o.s.trim().match(/(\d+(?:[.,]\d+)?)\s*A\s*(\d+(?:[.,]\d+)?)$/i);if(!m)continue;const h=o.h;
+  const viz=r0.filter(p=>p.y<=o.y+1&&p.y>=o.y-h*5&&p.x>=o.x-h*25&&p.x<=o.x+o.w+h*2).sort((a,b)=>a.y-b.y||a.x-b.x);
+  if(!/VAR/i.test(viz.map(p=>p.s).join(' ')))continue;
+  // a chamada "q Nx Ø b" mais próxima da faixa (na mesma linha ou acima; distância vertical pesa o dobro)
+  let cham=null;for(const p of viz){const t=r0.filter(z=>Math.abs(z.y-p.y)<h*0.6&&z.x>=p.x&&z.x<p.x+h*30).sort((a,b)=>a.x-b.x).map(z=>z.s).join(' ');const c=t.match(/^(\d+)\s*N\s*(\d+)\s*[øØφ]\s*([\d.,]+)/);
+   if(c){const d=Math.abs(p.x-o.x)+Math.abs(o.y-p.y)*2;if(!cham||d<cham.d)cham={p,d,q:+c[1],pos:+c[2],bit:numBR(c[3])}}}
+  if(!cham)continue;const vMin=numBR(m[1]),vMax=numBR(m[2]);if(!(vMax>=vMin))continue;
+  const chave=cham.pos+'|'+cham.bit+'|'+cham.q+'|'+vMin+'|'+vMax;if(feitas.has(chave))continue;feitas.add(chave);
+  // dobra: número pequeno solto perto do começo da chamada ou do fim da faixa, na altura da barra
+  // (não conta o número que é a quantidade de outra chamada, ex.: o "6" de "6 N4")
+  const ehQtd=p=>r0.some(z=>z!==p&&Math.abs(z.y-p.y)<h*0.6&&z.x>p.x&&z.x-p.x<h*3&&/^N\s*\d/.test(z.s.trim()));
+  const dir=o.x+o.w;const dob=r0.filter(p=>/^\d+$/.test(p.s.trim())&&+p.s>=5&&+p.s<=40&&!ehQtd(p)&&p.y>=cham.p.y-h&&p.y<=o.y+h&&(Math.abs(p.x-cham.p.x)<h*8||Math.abs(p.x-dir)<h*8)).map(p=>+p.s.trim()).slice(0,2);
+  const dobra=dob.reduce((a,b)=>a+b,0);
+  // linha da tabela: mesma posição, bitola e quantidade, de preferência a marcada como VAR
+  const cand=out.linhas.filter(l=>l.pos===cham.pos&&l.bit===cham.bit&&l.q===cham.q&&!l.varIdx);const alvo=cand.find(l=>l.varia)||cand[0];if(!alvo)continue;
+  const n=cham.q,passo=n>1?(vMax-vMin)/(n-1):0,totTab=alvo.total,novas=[];
+  // espaçamento da distribuição ("C/10" = uma barra a cada 10 cm)
+  const me=viz.map(p=>p.s).join(' ').match(/C\s*\/\s*(\d+(?:[.,]\d+)?)/i),esp=me?numBR(me[1]):0,grupo=uid();
+  for(let i=0;i<n;i++){const L=Math.round(vMin+i*passo),comp=L+dobra;
+   novas.push({...alvo,q:1,comp,total:comp,fmt:dobra?'L':'Reta',a:L,b:dobra?dob[0]:0,c:0,dobE:dobra?dob[0]:0,varia:false,semCota:false,ok:true,
+    varGrupo:grupo,varIdx:i+1,varN:n,varMin:vMin,varMax:vMax,varEsp:esp,varDob:dob,varTab:totTab,grupoQ:1})}
+  const soma=novas.reduce((a,l)=>a+l.comp,0);
+  out.linhas.splice(out.linhas.indexOf(alvo),1,...novas);
+  out.avisos.push(`${alvo.elem} N${cham.pos} ø${String(cham.bit).replace('.',',')}: ${n} barras distribuídas de ${vMin} a ${vMax}${dobra?` + dobra ${dob.join('+')}`:''} (passo ${nf(passo,2)} cm) = ${nf(soma)} cm` +
+   (Math.abs(soma-totTab)>Math.max(2,totTab*0.01)?` — a tabela do projeto diz ${nf(totTab)} cm; vale o desenho.`:'.'))}}
+// campos da distribuição que acompanham a barra no orçamento e no pedido
+const varCampos=l=>l&&l.varGrupo?{varGrupo:l.varGrupo,varIdx:l.varIdx,varN:l.varN,varMin:l.varMin,varMax:l.varMax,varEsp:l.varEsp,varDob:l.varDob,varTab:l.varTab}:{};
+// agrupa as barras de cada distribuição (na ordem 1..n)
+function gruposVar(ls){const g={};for(const l of ls||[])if(l.varGrupo)(g[l.varGrupo]??=[]).push(l);return Object.values(g).map(x=>x.sort((a,b)=>a.varIdx-b.varIdx))}
+// desenho da distribuição: as barras lado a lado no espaçamento (C/10), cada uma com a sua medida
+function desenhoDist(ls){const n=ls.length,l0=ls[0],esp=+l0.varEsp||0,dob=(l0.varDob||[])[0]||0,pos=String(l0.pos).replace(/^N?/,'N');
+ const dx=Math.max(30,Math.min(54,700/Math.max(1,n-1))),W=90+(n-1)*dx+60,top=44,alt=230,base=top+alt,H=base+96;
+ const Lmax=Math.max(...ls.map(l=>+l.a||+l.comp)),sy=alt/Math.max(1,Lmax),x=i=>70+i*dx;
+ let g='';
+ // borda que as pontas das barras acompanham (o chanfro)
+ g+=`<polyline points="${ls.map((l,i)=>`${x(i)},${base-(+l.a)*sy}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity=".5"/>`;
+ ls.forEach((l,i)=>{const yt=base-(+l.a)*sy;
+  g+=`<line x1="${x(i)}" y1="${base}" x2="${x(i)}" y2="${yt}" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`;
+  if(dob)g+=`<line x1="${x(i)}" y1="${base}" x2="${x(i)+Math.min(dx*0.45,dob*sy+6)}" y2="${base}" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>`;
+  g+=`<text x="${x(i)+4}" y="${yt-6}" font-size="12" font-weight="700" fill="currentColor" transform="rotate(-60 ${x(i)+4} ${yt-6})">${nf(+l.a)}</text>`;
+  g+=`<text x="${x(i)}" y="${base+18}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${i+1}</text>`});
+ // cotas do espaçamento e do total distribuído
+ const yc=base+36,larg=esp*(n-1);
+ g+=`<line x1="${x(0)}" y1="${yc}" x2="${x(n-1)}" y2="${yc}" stroke="currentColor" stroke-width="1"/>`;
+ ls.forEach((l,i)=>{g+=`<line x1="${x(i)}" y1="${yc-5}" x2="${x(i)}" y2="${yc+5}" stroke="currentColor" stroke-width="1"/>`});
+ if(n>1&&esp)g+=`<text x="${(x(0)+x(1))/2}" y="${yc-7}" font-size="11" text-anchor="middle" fill="currentColor">${nf(esp)}</text>`;
+ g+=`<text x="${(x(0)+x(n-1))/2}" y="${yc+22}" font-size="13" font-weight="700" text-anchor="middle" fill="currentColor">${esp?`${n-1} × ${nf(esp)} = ${nf(larg)} cm de distribuição`:`${n} barras`}</text>`;
+ const soma=ls.reduce((a,l)=>a+(+l.comp),0),passo=n>1?((+l0.varMax)-(+l0.varMin))/(n-1):0;
+ return `<div class="card" style="break-inside:avoid"><b>${esc(l0.elem)} · ${pos} ø${String(l0.bit).replace('.',',')} — ${n} barras${esp?` C/${nf(esp)}`:''}, variando de ${nf(l0.varMin)} a ${nf(l0.varMax)}${dob?` + dobra ${nf(dob)}`:''}</b>
+ <p class="note" style="margin:4px 0">Passo de ${nf(passo,2)} cm por barra · corte de cada barra = medida + dobra · total ${nf(soma)} cm (${nf(soma/100,2)} m)${l0.varTab&&Math.abs(soma-l0.varTab)>Math.max(2,l0.varTab*0.01)?` · a tabela do projeto dizia ${nf(l0.varTab)} cm`:''}</p>
+ <div class="scroll"><svg viewBox="0 0 ${W} ${H}" style="width:${Math.min(W,900)}px;max-width:100%;color:var(--ink)" role="img" aria-label="Distribuição das barras">${g}</svg></div>
+ <p class="note" style="margin:0">Barras na ordem da distribuição (1 a ${n}); desenho esquemático. ${dob?'Em amarelo, a dobra de '+nf(dob)+' cm.':''}</p>
+ <table style="margin-top:6px;font-size:13px"><tbody><tr><td class="muted">Barra</td>${ls.map((l,i)=>`<td class="n">${i+1}</td>`).join('')}</tr><tr><td class="muted">Medida</td>${ls.map(l=>`<td class="n">${nf(+l.a)}</td>`).join('')}</tr><tr><td class="muted"><b>Corte</b></td>${ls.map(l=>`<td class="n"><b>${nf(+l.comp)}</b></td>`).join('')}</tr></tbody></table></div>`}
+const desenhosDist=ls=>gruposVar(ls).map(desenhoDist).join('');
 // ---------- leitor só de chamadas (prancha de detalhamento sem tabela de aço) ----------
 // Ex.: pilares "P1=P2=...=P23" com "(21 X)" e chamadas "29 N1 ø5.0 C=83"; blocos com "9 BLOCOS NO TOTAL".
 // Quantidade de cada posição = quantidade da chamada × número de peças iguais do desenho.
@@ -871,7 +930,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-29b';
+const VERSAO_LEITOR='2026-11-29c';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -1005,7 +1064,7 @@ V.importar=()=>{
  <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${optBits(l.bit)}</select></td>
  <td><select class="inp-s" style="width:112px;text-align:left" data-imp="${l.id}" data-k="fmt">${['Reta','L','U','Estribo','Grampo','Suspensao','Gancho','GrampoS'].map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="0.1" data-imp="${l.id}" data-k="${k}" value="${esc(l[k]||'')}"></td>`).join('')}
- <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${nf(l.emX.doProjeto)}, C=${nf(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="O projeto indica C=${nf(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${nf(l.comp,(l.comp%1)?1:0)} cm">C proj. ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.varia?'<span class="tag t-w" title="Comprimento variável no projeto (VAR): entrou a média total ÷ quantidade. Confira as medidas no desenho para o corte.">C variável (média)</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
+ <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.varGrupo?`<a href="#" class="tag t-w" data-act="verDist" data-g="${l.varGrupo}" title="Barra ${l.varIdx} de ${l.varN} da distribuição ${nf(l.varMin)} a ${nf(l.varMax)}${l.varEsp?' a cada '+nf(l.varEsp)+' cm':''} — clique para ver o desenho">VAR ${l.varIdx}/${l.varN} · ver desenho</a>`:l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${nf(l.emX.doProjeto)}, C=${nf(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="O projeto indica C=${nf(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${nf(l.comp,(l.comp%1)?1:0)} cm">C proj. ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.varia?'<span class="tag t-w" title="Comprimento variável no projeto (VAR): entrou a média total ÷ quantidade. Confira as medidas no desenho para o corte.">C variável (média)</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
 // ----- orçamentos por cliente, separados por etapa de obra (o cliente fecha etapa por etapa) -----
 let orcAberto=null,filtroOrcCli='',etAbertas=new Set();
 const orc=id=>S.orcamentos.find(o=>o.id===id);
@@ -1015,9 +1074,10 @@ function totOrc(o){const r={kgC:0,valor:0,fechado:0,aberto:0,perdido:0};
  for(const et of o.etapas){const t=totEtapa(o,et);r.kgC+=t.kgC;r.valor+=t.valor;r[et.status==='Fechada'?'fechado':et.status==='Perdida'?'perdido':'aberto']+=t.valor}return r}
 const ordEtapas=o=>[...o.etapas].sort((a,b)=>ETAPAS.indexOf(a.nome)-ETAPAS.indexOf(b.nome)||String(a.criado).localeCompare(String(b.criado)));
 const tagEtapa=et=>`<span class="tag ${et.status==='Fechada'?'t-ok':et.status==='Perdida'?'t-a':'t-w'}">${esc(et.status)}</span>`;
-function tabelaPos(ls){const ord=[...ls].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos);
+function tabelaPos(ls){const ord=[...ls].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos||(a.varIdx||0)-(b.varIdx||0));
  return `<div class="scroll"><table><thead><tr><th>Elemento</th><th>Pos.</th><th>Ø</th><th>Aço</th><th>Formato e cotas (cm)</th><th class="n">Qtd</th><th class="n">C. unit. (cm)</th><th class="n">C. total (m)</th><th class="n">Peso (kg)</th></tr></thead><tbody>
- ${ord.map(l=>`<tr><td>${esc(l.elem)}</td><td>N${esc(l.pos)}</td><td>${String(l.bit).replace('.',',')}</td><td>${acoDe(l)}</td><td>${desenho(l)}<br><span class="note">${esc(fmtNome(l.fmt))}</span></td><td class="n">${nf(l.q)}</td><td class="n">${nf(l.comp,(l.comp%1)?1:0)}</td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td></tr>`).join('')}</tbody></table></div>`}
+ ${ord.map(l=>`<tr><td>${esc(l.elem)}</td><td>N${esc(l.pos)}${l.varGrupo?`<br><a href="#" class="note" data-act="verDist" data-g="${l.varGrupo}">VAR ${l.varIdx}/${l.varN}</a>`:''}</td><td>${String(l.bit).replace('.',',')}</td><td>${acoDe(l)}</td><td>${desenho(l)}<br><span class="note">${esc(fmtNome(l.fmt))}</span></td><td class="n">${nf(l.q)}</td><td class="n">${nf(l.comp,(l.comp%1)?1:0)}</td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td></tr>`).join('')}</tbody></table></div>
+ ${gruposVar(ls).length?'<h3 style="margin-top:14px">Distribuição das barras variáveis</h3>'+desenhosDist(ls):''}`}
 V.orcamentos=()=>{const o=orcAberto&&orc(orcAberto);if(o)return telaOrc(o);orcAberto=null;
  const lst=S.orcamentos.filter(x=>!filtroOrcCli||x.cli===filtroOrcCli).sort((a,b)=>b.num-a.num);
  const tot=lst.reduce((a,x)=>{const t=totOrc(x);a.v+=t.valor;a.f+=t.fechado;a.ab+=t.aberto;return a},{v:0,f:0,ab:0});
@@ -1132,6 +1192,11 @@ Object.assign(A,{
   <p class="note" style="margin-top:6px">Uma ficha por posição, ordenada por elemento. Recorte e prenda no feixe. A coluna vertical mostra o elemento (conjunto).</p>`)},
  impLimpar(){IMP=null;impDestino=null;render()},
  abrirPdf(e){abrirPdf(e.dataset.path)},
+ // desenho da distribuição das barras variáveis (procura na importação, nos orçamentos e nos pedidos)
+ verDist(e){const g=e.dataset.g,fontes=[IMP?IMP.linhas:[],...S.orcamentos.flatMap(o=>o.etapas.map(et=>et.linhas)),...S.pedidos.map(p=>p.pecas)];
+  const ls=(fontes.find(f=>f.some(l=>l.varGrupo===g))||[]).filter(l=>l.varGrupo===g).sort((a,b)=>a.varIdx-b.varIdx);if(!ls.length)return;
+  modal(`<div class="row" style="justify-content:space-between"><h3>Distribuição das barras variáveis</h3><span class="row"><button class="s" id="dPr">Imprimir</button><button data-act="fechar">Fechar</button></span></div>${desenhoDist(ls)}`);
+  $('#dPr').onclick=()=>imprimir(desenhoDist(ls))},
  // ----- revisão do leitor -----
  impRevisao(){const I=IMP,ls=I.linhas,ed=ls.filter(l=>l.edit).length,rev=ls.filter(l=>!l.ok||l.semElem).length;
   modal(`<div class="row" style="justify-content:space-between"><h3>Enviar para revisão do leitor</h3><button data-act="fechar">Fechar</button></div>
@@ -1175,7 +1240,7 @@ Object.assign(A,{
    // o mesmo arquivo importado de novo (revisão) substitui as posições dele
    et.linhas=et.linhas.filter(x=>!arqs.includes(x.arq));for(const a of arqs)if(!et.arquivos.includes(a))et.arquivos.push(a);
    et.refs=et.refs||[];for(const r of Object.values(IMP.refs||{}))if(r&&arqs.includes(r.nome)&&!et.refs.some(x=>x.path===r.path))et.refs.push(r);
-   et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,aco:l.aco||'',arq:l.arq,fonte:l.fonte})));
+   et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)})));
    nomes.push(nome)}
   const nc=registrarCorrecoes(IMP);IMP=null;impDestino=null;save();orcAberto=o.id;etAbertas=new Set();
   if(location.hash==='#orcamentos')render();else location.hash='orcamentos';
@@ -1195,7 +1260,7 @@ Object.assign(A,{
   <p class="row"><button class="p" id="fEtOk">Gerar pedido</button><button data-act="fechar">Cancelar</button></p>`);
   $('#fEtOk').onclick=()=>{const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
    S.pedidos.push({id:uid(),num,cli:o.cli,obra:`${o.obra} — ${et.nome}`,entrega:$('#fEnt').value||hoje(),status:'Aberto',fin:'A faturar',nf:'',precoKg:+o.precoKg||0,orc:o.id,etapa:et.nome,origem:'Orçamento #'+o.num,arquivos:[...(et.arquivos||[])],refs:[...(et.refs||[])],
-    pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando'}))});
+    pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))});
    Object.assign(et,{status:'Fechada',pedido:num,fechadaEm:hoje()});save();fechar();render();toast(`${et.nome} fechada · pedido #${num} criado`)}},
  impLev(){const c=cli($('#iCli')?.value||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
   const ord=[...IMP.linhas].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos);
@@ -1203,6 +1268,7 @@ Object.assign(A,{
   <p style="margin:4px 0 0">${esc(S.cfg.empresa)} · Obra: <b>${esc(obra)}</b> · Cliente: ${esc(c.nome)}</p></div><div style="text-align:right"><b>${dtf(hoje())}</b><br><span class="note">${esc(IMP.arquivos.map(a=>a.nome).join(', '))}</span></div></div>
   <h2>Relação do aço</h2><table><thead><tr><th>Elemento</th><th>Pos.</th><th>Ø</th><th>Aço</th><th>Formato e cotas (cm)</th><th class="n">Qtd</th><th class="n">C. unit. (cm)</th><th class="n">C. total (m)</th><th class="n">Peso (kg)</th></tr></thead><tbody>
   ${ord.map(l=>`<tr><td>${esc(l.elem)}${l.mult>1?` <span class="note">(${l.qCham} × ${l.mult})</span>`:''}</td><td>N${l.pos}</td><td>${String(l.bit).replace('.',',')}</td><td>${acoDe(l)}</td><td>${desenho(l)}</td><td class="n">${nf(l.q)}</td><td class="n">${nf(l.comp,(l.comp%1)?1:0)}</td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td></tr>`).join('')}</tbody></table>
+  ${gruposVar(IMP.linhas).length?'<h2>Distribuição das barras variáveis</h2>'+desenhosDist(IMP.linhas):''}
   <h2>Resumo por bitola</h2>${tabelaResumo(lv)}
   <h2>Orçamento</h2>${c.precoKg?`<p style="font-size:18px">Peso para cobrança <b>${nf(lv.tot.kgC,1)} kg</b> × <b>${brl(c.precoKg)}/kg</b> = <b style="font-size:24px">${brl(lv.tot.kgC*c.precoKg)}</b></p>`:'<p>Preço por kg do cliente não cadastrado.</p>'}
   <p class="note">Peso para cobrança: soma das cotas de cada barra; estribos pelo perímetro + acréscimo por bitola.${semTab?' Projeto sem tabela de aço: levantamento feito pelo V SOFT a partir das chamadas do desenho (quantidade × peças iguais).':''}</p>`)},
@@ -1212,7 +1278,7 @@ Object.assign(A,{
   if(IMP.guardando){toast('Guardando o PDF na nuvem…');await IMP.guardando}
   const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
   const p={id:uid(),num,cli:cliId,obra,entrega:ent,status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),arquivos:IMP.arquivos.map(a=>a.nome),refs:Object.values(IMP.refs||{}).filter(Boolean),
-   pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando'}))};
+   pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))};
   const nc=registrarCorrecoes(IMP);S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado'+(nc?' · '+nc+' correção(ões) guardada(s) para as próximas importações':''));location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
  romCorte(e){const p=ped(e.dataset.id);const bits=[...new Set(p.pecas.map(x=>x.bit))].sort((a,b)=>b-a);const pl=otimizarPecas(p);
   imprimir(`<div class="row" style="justify-content:space-between;align-items:end"><div>${logoImg()}<h1 style="margin-top:8px">Romaneio de corte</h1><p style="margin:4px 0 0">${esc(S.cfg.empresa)} · Pedido <b>#${p.num}</b> · ${esc(cli(p.cli).nome)} · ${esc(p.obra)}</p></div><div style="text-align:right"><b>Entrega ${dtf(p.entrega)}</b><br><span class="note">Emitido ${dtf(hoje())} · ${nf(pesoPed(p),1)} kg</span></div></div>
@@ -1220,6 +1286,7 @@ Object.assign(A,{
   const xs=Object.values(gm).sort((a,c)=>compCm(c)-compCm(a));const r=pl[b];return `<h2 style="border-bottom:3px solid var(--ink);padding-bottom:4px">Ø ${String(b).replace('.',',')} mm · ${[...new Set(xs0.map(acoDe))].sort().join(' / ')} <span class="note" style="font-family:Inter">${xs.reduce((a,x)=>a+ +x.qtd,0)} peças · ${nf(xs.reduce((a,x)=>a+pesoPeca(x),0),1)} kg · ${r?r.barras+' barras de '+nf(S.cfg.barra)+' m':''}</span></h2>
   <table class="rc"><thead><tr><th colspan="2">Elemento / posição</th><th>Formato e cotas (cm)</th><th class="n">Qtd</th><th class="n">Corte (cm)</th><th class="n">kg</th><th>Cortado</th><th>Dobrado</th></tr></thead><tbody>
   ${xs.map(x=>`<tr><td colspan="2">${x.orig.length>1?x.orig.map(o=>`<b>${esc(o.elem)} ${esc(o.pos)}</b> <span class="note">(${o.qtd})</span>`).join('<br>'):`<b>${esc(x.elem)}</b> <span class="pos">${esc(x.pos)}</span>`}</td><td>${desenho(x)}</td><td class="n pos">${x.qtd}</td><td class="n pos">${nf(compCm(x),(compCm(x)%1)?1:0)}</td><td class="n">${nf(pesoPeca(x),1)}</td><td><span class="ck"></span></td><td>${x.fmt==='Reta'?'—':'<span class="ck"></span>'}</td></tr>`).join('')}</tbody></table>`}).join('')}
+  ${gruposVar(p.pecas).length?'<h2 style="margin-top:18px">Distribuição das barras variáveis</h2><p class="note">Corte cada barra na medida da sua posição na distribuição.</p>'+desenhosDist(p.pecas):''}
   <p class="note">Peças iguais (mesma bitola, formato e medidas) aparecem juntas, com a quantidade de cada elemento.</p><p style="margin-top:30px">Operador: ______________________ Conferente: ______________________ Data: ___/___/____</p>`)}
 });
 const otimizarPecas=p=>otimizar([p.id]);

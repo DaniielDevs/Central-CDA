@@ -25,9 +25,13 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
 
 ## armacao-1-folha-r01.pdf — laje térreo, tabela por seções (leitor lerTabelaSecoes, 2026-11-29b)
 - Colunas AÇO · POS · BIT · QUANT · COMPRIMENTO (UNIT/TOTAL); 4 seções; POS recomeça em cada seção
-- 24 posições em 4 elementos · 611 peças · 534,0 kg · tudo na etapa Lajes
+- 53 linhas em 4 elementos · 611 peças · 537,0 kg · tudo na etapa Lajes
 - Elementos: LAJE TERREO - NEGATIVA PRINCIPAL (8 pos.), NEGATIVA SECUNDARIA (4), POSITIVA PRINCIPAL (6), POSITIVA SECUNDARIA (6)
-- 7 posições "VAR" com a média (ex.: POSITIVA PRINCIPAL N4 ø10 q6 C≈371 = 2226/6)
-- Conferência: ø8 1.184,6 m confere · ø10 100,4 m confere · **ø6,3 17,0 m × 1.461 m diverge** (erro do próprio projeto:
-  o resumo tem ø6,3 que a tabela não detalha) — o "1 a revisar" é esse
+- VAR distribuídas pelo desenho (POSITIVA PRINCIPAL):
+  - N2 ø8 e N6 ø8: 13 barras C/10, 33 a 132 + dobra 15 → cortes 48, 56, 65, 73, 81, 89, 98, 106, 114, 122, 131, 139, 147
+    (= 1.269 cm cada; a tabela dizia 1.417)
+  - N4 ø10: 6 barras C/15, 383 a 585, sem dobra → 383, 423, 464, 504, 545, 585 (= 2.904 cm; a tabela dizia 2.226)
+- 4 posições VAR sem faixa no desenho (POSITIVA SECUNDARIA N2, N3, N5, N6) ficam pela média da tabela
+- Conferência: ø8 confere · **ø6,3 17,0 m × 1.461 m diverge** (erro do projeto: o resumo tem ø6,3 que a tabela não
+  detalha) · **ø10 107,2 m × 100 m diverge** (porque a N4 vale o desenho, e não a tabela) — os "2 a revisar"
 - Formatos entram como reta (o desenho não traz as dobras)

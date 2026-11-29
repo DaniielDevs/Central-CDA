@@ -44,6 +44,11 @@ O repositório é **público**: nunca commitar PDFs, pacotes de revisão, nomes/
 - **Bloco com estribos em X**: a cinta é o estribo que vai por fora (maior menor-lado). Estribo do bloco mais largo que a
   cinta está na diagonal: largura = hipotenusa da cinta − **2 ×** bitola da cinta, arredondada ao cm mais próximo
   (46×46 ø8 → 65,05 − 1,6 = 63,45 → 63). Se diferir do projeto, corrige largura e corte mantendo os ganchos.
+- **Barras variáveis (VAR) com faixa no desenho** ("13 N2 Ø 8 C/10 C=VAR … VAR DE 33 A 132"): distribuição
+  **uniforme** entre a menor e a maior (passo igual, cada medida arredondada ao cm) + a **dobra** desenhada junto da
+  barra (ex.: 15) em cada uma; o espaçamento (C/10) define a largura da distribuição (12 × 10 = 120 cm).
+  **Vale o desenho** mesmo que o total da tabela seja outro (mostra aviso). Cada barra vira uma linha (VAR i/n) e há
+  um desenho da distribuição (conferência, orçamento, levantamento e romaneio de corte). VAR sem faixa → média da tabela.
 - Estribo: corte = perímetro + 2 ganchos (10φ, mín. 7 cm). Cobrança do estribo: perímetro + acréscimo por bitola
   (5→10, 6,3→14, 8→14, 10→18). Barras: cobrança pela soma das cotas.
 - Tipo de aço: o do projeto; senão bitolas comerciais CA-50 (6,3/8/10/12,5/16/20/25/32/40) e o resto CA-60.
