@@ -65,7 +65,7 @@ label{display:block;font-size:13px;color:var(--mut);font-weight:500}
 .orc-top h1{font-size:clamp(30px,3.4vw,40px)}.ferr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ferr select{width:auto;min-width:200px}
 .busca{position:relative;display:block}.busca svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--mut);pointer-events:none}.busca input{padding-left:38px;min-width:300px}
 .tabela-orc{border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 1px 3px #0b25450f}
-.tabela-orc th{background:var(--pan);color:var(--ink);font-weight:600;padding:12px 10px}.tabela-orc td{padding:10px;border-bottom:1px solid var(--line)}
+.tabela-orc{overflow:auto;overscroll-behavior:contain}.tabela-orc th{background:var(--pan);color:var(--ink);font-weight:600;padding:12px 10px;position:sticky;top:0;z-index:2}.tabela-orc td{padding:10px;border-bottom:1px solid var(--line)}
 .tabela-orc tbody tr[data-act]{cursor:pointer}.tabela-orc tbody tr[data-act]:hover td{background:color-mix(in srgb,var(--pan) 70%,transparent)}
 .tabela-orc tr.sel td,.tabela-orc tr.sel:hover td{background:color-mix(in srgb,var(--acc) 26%,transparent)}.tabela-orc tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--acc)}
 .chip{display:inline-block;padding:3px 10px;margin:2px 3px 2px 0;border-radius:99px;background:var(--pan);border:1px solid var(--line);font-size:12px;font-weight:600;white-space:nowrap}
@@ -1277,18 +1277,24 @@ function estudoCorte(ls){const L=(+S.cfg.barra||12)*100,ponta=+S.cfg.ponta||100,
   return {b,pecas:its.length,barras:barras.length,kgBarras:total/100*kgm(b),kgPecas:usado/100*kgm(b),perda:total?(total-usado-pontas)/total*100:0,pontas,emendas:res[b].emendas}})}
 V.orcamentos=()=>{
  const t=buscaOrc.trim().toLowerCase();
- const lst=S.orcamentos.filter(x=>(!filtroOrcCli||x.cli===filtroOrcCli)&&(!t||`#${x.num} ${x.num} ${cli(x.cli).nome} ${x.obra}`.toLowerCase().includes(t))).sort((a,b)=>b.num-a.num);
- if(!lst.some(x=>x.id===orcAberto))orcAberto=lst[0]?.id||null;
+ const lst=S.orcamentos.filter(x=>(!filtroOrcCli||x.cli===filtroOrcCli)&&(!t||`#${x.num} ${x.num} ${cli(x.cli).nome} ${x.obra}`.toLowerCase().includes(t))).sort((a,b)=>a.num-b.num);// crescente: o mais novo fica embaixo
+ if(!lst.some(x=>x.id===orcAberto))orcAberto=lst[lst.length-1]?.id||null;
+ const lsAnt=$('.tabela-orc');rolOrc=lsAnt?lsAnt.scrollTop:0;setTimeout(ajustaListaOrc,0);
  const o=orcAberto&&orc(orcAberto);
  return `<div class="orc-top"><div><h1>Orçamentos</h1><p class="sub">Gerencie os orçamentos e acompanhe as etapas de cada obra</p></div>
  <div class="ferr"><select id="fOrcCli"><option value="">Todos os clientes</option>${S.clientes.map(c=>`<option value="${c.id}" ${c.id===filtroOrcCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select>
  <label class="busca">${ico('busca')}<input id="fOrcBusca" type="search" placeholder="Buscar orçamento, cliente ou obra…" value="${esc(buscaOrc)}" aria-label="Buscar orçamento, cliente ou obra"></label>
  <button class="p novo" data-act="novoOrc">${ico('mais')}Novo orçamento</button></div></div>
- <div class="tabela-orc scroll"><table class="stack"><thead><tr><th>#</th><th>Cliente</th><th>Obra</th><th class="n">Peso</th><th class="n">Valor</th><th>Etapas</th><th class="n">Fechado</th><th class="n">Ações</th></tr></thead><tbody>
- ${lst.map(x=>{const tt=totOrc(x),sel=x.id===orcAberto;return `<tr class="${sel?'sel':''}" data-act="abrirOrc" data-id="${x.id}"><td><b>#${x.num}</b></td><td>${esc(cli(x.cli).nome)}</td><td>${esc(x.obra)}</td><td class="n">${nf(tt.kgC)} kg</td><td class="n">${brl(tt.valor)}</td>
-  <td>${ordEtapas(x).map(et=>`<span class="chip ${situacao(et).c}" title="${esc(situacao(et).t)}">${esc(et.nome)}</span>`).join('')||'—'}</td><td class="n">${brl(tt.fechado)}</td>
-  <td class="n"><button class="abrir ${sel?'sel':''}" data-act="abrirOrc" data-id="${x.id}">Abrir ${ico('seta')}</button></td></tr>`}).join('')||`<tr><td colspan="8" class="muted" style="padding:18px">${S.orcamentos.length?'Nenhum orçamento encontrado com esse filtro.':'Nenhum orçamento ainda. Clique em “Novo orçamento” para montar à mão, ou importe um projeto e use “Adicionar ao orçamento”.'}</td></tr>`}</tbody></table></div>
+ <div class="tabela-orc scroll"><table class="stack"><thead><tr><th>#</th><th>Cliente</th><th>Obra</th><th class="n">Peso</th><th class="n">Valor</th><th class="n">Fechado</th><th class="n">Ações</th></tr></thead><tbody>
+ ${lst.map(x=>{const tt=totOrc(x),sel=x.id===orcAberto;return `<tr class="${sel?'sel':''}" data-act="abrirOrc" data-id="${x.id}"><td><b>#${x.num}</b></td><td>${esc(cli(x.cli).nome)}</td><td>${esc(x.obra)}</td><td class="n">${nf(tt.kgC)} kg</td><td class="n">${brl(tt.valor)}</td><td class="n">${brl(tt.fechado)}</td>
+  <td class="n"><button class="abrir ${sel?'sel':''}" data-act="abrirOrc" data-id="${x.id}">Abrir ${ico('seta')}</button></td></tr>`}).join('')||`<tr><td colspan="7" class="muted" style="padding:18px">${S.orcamentos.length?'Nenhum orçamento encontrado com esse filtro.':'Nenhum orçamento ainda. Clique em “Novo orçamento” para montar à mão, ou importe um projeto e use “Adicionar ao orçamento”.'}</td></tr>`}</tbody></table></div>
  ${o?painelOrc(o):''}`};
+// lista mostra 6 orçamentos de cada vez (o resto pela rolagem) e mantém o selecionado à vista
+let rolOrc=0;
+function ajustaListaOrc(){const c=$('.tabela-orc');if(!c)return;const rs=c.querySelectorAll('tbody tr');
+ c.style.maxHeight=rs.length>6?(rs[5].offsetTop+rs[5].offsetHeight+2)+'px':'';c.scrollTop=rolOrc;// a tela é redesenhada: volta para onde estava
+ const r=c.querySelector('tr.sel'),h=c.querySelector('thead')?.offsetHeight||0;
+ if(r&&(r.offsetTop<c.scrollTop+h||r.offsetTop+r.offsetHeight>c.scrollTop+c.clientHeight))c.scrollTop=r.offsetTop-h-(c.clientHeight-h-r.offsetHeight)/2}
 function painelOrc(o){const ets=ordEtapas(o);if(!ets.some(e=>e.id===etSel))etSel=ets[0]?.id||null;const et=etapaOrc(o,etSel);
  return `<div class="orc-det"><section class="painel"><div class="painel-h">${ico('camadas','i24')}<h3>Etapas do Orçamento #${o.num}</h3>
   <details class="menu3"><summary aria-label="Ações do orçamento">⋯</summary><div class="menu-lista">
