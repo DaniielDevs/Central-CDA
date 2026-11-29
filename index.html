@@ -509,6 +509,42 @@ function lerRelacaoAco(it){
  }
  grampoPorEstribo(out.linhas);blocoEmX(out.linhas);out.tipoResumo='m';
  return out}
+// ---------- leitor de tabela por seções (ex.: lajes "TERREO - ARMADURA NEGATIVA PRINCIPAL") ----------
+// Colunas AÇO · POS · BIT · QUANT · COMPRIMENTO (UNIT / TOTAL), cabeçalho em 2 linhas; a numeração das posições
+// recomeça em cada seção. A quantidade é a da tabela (não depende das chamadas); "--VAR-" = comprimento variável:
+// entra a média (total ÷ quantidade). O resumo (BIT · COMPR m · PESO) serve para conferir por bitola.
+function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
+ for(const hq of it.filter(o=>o.rot===0&&/^(QUANT\.?|QTDE?\.?)$/i.test(o.s.trim()))){const hh=hq.h;
+  const cab=it.filter(o=>o.rot===0&&o.y>=hq.y-hh*0.8&&o.y<=hq.y+hh*2.4&&Math.abs(o.x-hq.x)<hh*30);
+  const pega=re=>cab.filter(o=>re.test(o.s.trim())).sort((a,b)=>Math.abs(a.x-hq.x)-Math.abs(b.x-hq.x))[0];
+  const cPos=pega(/^(POS\.?|N|Nº)$/i),cBit=pega(/^(BIT\.?|BITOLA|DIAM\.?|Ø)$/i),cUn=pega(/^(UNIT\.?|C\.?\s?UNIT\.?|UNIT[ÁA]RIO)$/i),cTot=pega(/^(TOTAL|C\.?\s?TOTAL)$/i);
+  if(!cPos||!cBit||!cUn||!cTot)continue;
+  const cx=o=>o.x+o.w/2,cols=[['pos',cPos],['bit',cBit],['q',hq],['comp',cUn],['total',cTot]];
+  const xMin=Math.min(...cols.map(c=>c[1].x))-hh*2,xMax=Math.max(...cols.map(c=>c[1].x+c[1].w))+hh*3,yIni=Math.max(...cols.map(c=>c[1].y))+hh*1.2;
+  const area=it.filter(o=>o.rot===0&&o.y>yIni&&o.y<hq.y+hh*150&&o.x>xMin-hh*14&&o.x<xMax);
+  let secao='';const ls=[];let fim=null;
+  for(const r of linhasPorY(area,hh*0.5)){const txt=r.it.map(o=>o.s.trim()).join(' ');
+   if(/RESUMO|PESO\s+TOTAL/i.test(txt)){fim=r;break}
+   // linha de seção: só texto, à esquerda das colunas
+   if(!r.it.some(o=>o.x>=xMin)){if(/[A-Za-zÀ-ú]{4,}/.test(txt))secao=txt;continue}
+   const c={};for(const o of r.it.filter(o=>o.x>=xMin)){let k=0,d=1e9;cols.forEach((cl,i)=>{const dd=Math.abs(cx(o)-cx(cl[1]));if(dd<d){d=dd;k=i}});if(d<hh*4)c[cols[k][0]]=o.s.trim()}
+   const pos=parseInt(c.pos),bit=numBR(c.bit),q=parseInt(c.q),total=numBR(c.total);let comp=numBR(c.comp);const varia=!comp&&/VAR/i.test(c.comp||'');
+   if(!pos||!bit||!q||!total)continue;if(varia)comp=Math.round(total/q*10)/10;if(!comp)continue;
+   ls.push({secao,pos,bit,q,comp,total,varia})}
+  if(ls.length<2)continue;
+  for(const l of ls){const s=l.secao.replace(/ARMADURA\s*/i,'').replace(/\s+/g,' ').trim();
+   const elem=/ARMADURA\s+(NEGATIVA|POSITIVA)|LAJE/i.test(l.secao)?'LAJE '+s.replace(/^LAJE\s*/i,''):(s||'?');
+   out.linhas.push({elem:elem.toUpperCase(),pos:l.pos,bit:l.bit,q:l.q,comp:l.comp,total:l.total,kg:0,aco:'',fmt:'Reta',a:l.comp,b:0,c:0,
+    ok:Math.abs(l.q*l.comp-l.total)<=Math.max(2,l.total*0.005)||l.varia,est:false,semCota:true,semElem:elem==='?',varia:l.varia,grupoQ:l.q})}
+  // resumo logo abaixo: BIT · COMPR (m) · PESO
+  if(fim){const hr=it.filter(o=>o.rot===0&&o.y>fim.y&&o.y<fim.y+hh*3&&o.x>xMin-hh*6&&o.x<xMax),hB=hr.find(o=>/^(BIT|DIAM|Ø|BITOLA)\.?$/i.test(o.s.trim())),hC=hr.find(o=>/^C(OMP)?R?\.?|^C\.?\s?TOTAL/i.test(o.s.trim()));
+   if(hB&&hC){for(const r of linhasPorY(it.filter(o=>o.rot===0&&o.y>hB.y+hh*1.6&&o.y<hB.y+hh*20&&o.x>xMin-hh*6&&o.x<xMax),hh*0.5)){
+     if(r.it.some(o=>/PESO\s+TOTAL/i.test(o.s)))break;const b=r.it.find(o=>Math.abs(cx(o)-cx(hB))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*3);
+     if(b&&m&&numBR(b.s)&&numBR(m.s))out.resumo[numBR(b.s)]=(out.resumo[numBR(b.s)]||0)+numBR(m.s)}}}
+ }
+ if(out.linhas.length){out.avisos.push('Tabela por seções (ex.: laje com armadura negativa/positiva): as quantidades vieram da tabela. O desenho não traz as dobras, então os formatos entraram como reta — confira as barras com dobra.');
+  const nv=out.linhas.filter(l=>l.varia).length;if(nv)out.avisos.push(`${nv} posição(ões) com comprimento variável ("VAR"): entrou a média (total ÷ quantidade). Para o corte, confira as medidas no desenho.`)}
+ return out}
 // ---------- leitor só de chamadas (prancha de detalhamento sem tabela de aço) ----------
 // Ex.: pilares "P1=P2=...=P23" com "(21 X)" e chamadas "29 N1 ø5.0 C=83"; blocos com "9 BLOCOS NO TOTAL".
 // Quantidade de cada posição = quantidade da chamada × número de peças iguais do desenho.
@@ -835,7 +871,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-29';
+const VERSAO_LEITOR='2026-11-29b';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -847,7 +883,7 @@ const linkPdfs=(refs,nomes)=>(nomes||[]).map(n=>{const r=(refs||[]).find(r=>r&&r
 async function b64(f){const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 function baixarJson(obj,nome){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 // ----- revisão do leitor: o que foi lido + o que o operador corrigiu + a observação -----
-const estadoLinha=l=>l.edit?'editado':l.emX?'em X':l.compProj!=null?'C do projeto trocado pela regra':l.corrigido?'corrigido antes':l.semElem?'sem elemento':l.est?'conferir formato':l.semCota?'reta sem cota':l.ok?'ok':'revisar';
+const estadoLinha=l=>l.edit?'editado':l.emX?'em X':l.compProj!=null?'C do projeto trocado pela regra':l.corrigido?'corrigido antes':l.semElem?'sem elemento':l.est?'conferir formato':l.varia?'comprimento variável (média)':l.semCota?'reta sem cota':l.ok?'ok':'revisar';
 function pacoteRevisao(I,obs){const ls=I.linhas;
  return {app:'V SOFT',versaoLeitor:VERSAO_LEITOR,data:isoLocal().slice(0,16).replace('T',' '),usuario:USR?.email||'',empresa:EMP||S.cfg.empresa,obs,
   arquivos:I.arquivos,avisos:I.avisos,
@@ -873,8 +909,10 @@ async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resu
  try{for(const f of files){const pags=await lerPdf(f);let n=0,txt=0;
   for(const items of pags){txt+=items.length;const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
    // página sem tabela de aço: lê só as chamadas do desenho
-   const r3=r1.linhas.length||r2.linhas.length?{linhas:[],resumo:{},avisos:[]}:lerChamadas(items);
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,'d']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
+   // sem tabela conhecida: tenta a tabela por seções (lajes); se não houver, lê só as chamadas do desenho
+   let r3={linhas:[],resumo:{},avisos:[]},t3='d';
+   if(!r1.linhas.length&&!r2.linhas.length){const s=lerTabelaSecoes(items);if(s.linhas.length){r3=s;t3='s'}else r3=lerChamadas(items)}
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3]]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
@@ -967,7 +1005,7 @@ V.importar=()=>{
  <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${optBits(l.bit)}</select></td>
  <td><select class="inp-s" style="width:112px;text-align:left" data-imp="${l.id}" data-k="fmt">${['Reta','L','U','Estribo','Grampo','Suspensao','Gancho','GrampoS'].map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="0.1" data-imp="${l.id}" data-k="${k}" value="${esc(l[k]||'')}"></td>`).join('')}
- <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${nf(l.emX.doProjeto)}, C=${nf(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="O projeto indica C=${nf(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${nf(l.comp,(l.comp%1)?1:0)} cm">C proj. ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
+ <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${nf(l.emX.doProjeto)}, C=${nf(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="O projeto indica C=${nf(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${nf(l.comp,(l.comp%1)?1:0)} cm">C proj. ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.varia?'<span class="tag t-w" title="Comprimento variável no projeto (VAR): entrou a média total ÷ quantidade. Confira as medidas no desenho para o corte.">C variável (média)</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
 // ----- orçamentos por cliente, separados por etapa de obra (o cliente fecha etapa por etapa) -----
 let orcAberto=null,filtroOrcCli='',etAbertas=new Set();
 const orc=id=>S.orcamentos.find(o=>o.id===id);

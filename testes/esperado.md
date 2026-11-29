@@ -22,3 +22,12 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
 - P15…P17 (×2): N1 Grampo S 18 (C proj. 23), N8 Estribo 8×53 qtd 6, N12 Reta 129 qtd 12
 - LFP1 (Lajes): N1 ø5 U 10/60/10 qtd 132, N2 Reta 247 qtd 21, N3 ø6,3 314 qtd 54, N4 434 qtd 38
 - Só 1 posição sem cota (LFP1 N2 reta) — normal
+
+## armacao-1-folha-r01.pdf — laje térreo, tabela por seções (leitor lerTabelaSecoes, 2026-11-29b)
+- Colunas AÇO · POS · BIT · QUANT · COMPRIMENTO (UNIT/TOTAL); 4 seções; POS recomeça em cada seção
+- 24 posições em 4 elementos · 611 peças · 534,0 kg · tudo na etapa Lajes
+- Elementos: LAJE TERREO - NEGATIVA PRINCIPAL (8 pos.), NEGATIVA SECUNDARIA (4), POSITIVA PRINCIPAL (6), POSITIVA SECUNDARIA (6)
+- 7 posições "VAR" com a média (ex.: POSITIVA PRINCIPAL N4 ø10 q6 C≈371 = 2226/6)
+- Conferência: ø8 1.184,6 m confere · ø10 100,4 m confere · **ø6,3 17,0 m × 1.461 m diverge** (erro do próprio projeto:
+  o resumo tem ø6,3 que a tabela não detalha) — o "1 a revisar" é esse
+- Formatos entram como reta (o desenho não traz as dobras)
