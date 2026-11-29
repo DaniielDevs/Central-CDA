@@ -19,6 +19,9 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
 (ex.: "projeto-dwg-rev06"), nunca o nome do arquivo/obra/cliente original.
 
 ## Como funciona (resumo)
+- **Medidas na tela: sempre em metros com 2 casas** (55 cm → 0,55; 300 → 3,00), pedido do usuário. Por dentro tudo
+  continua em **cm** (leitores, regras, pesos). Mostrar com `mt(cm)`, campo com `mIn(cm)` e ler o digitado com `deM(m)`
+  (arredonda ao cm).
 - Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro,
   Regras e preços, Configurações.
 - **Regras e preços** (`#regras`, `S.cfg.regras` + `S.cfg.bitolas[bit] = {kgm, aco, cd, arm, acr}`): gancho do estribo
