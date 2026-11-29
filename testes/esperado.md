@@ -1,7 +1,7 @@
 # Resultado esperado do leitor (regressão)
 
 Rodar todos os PDFs de `testes/pdfs/` depois de qualquer mudança no leitor. Nada aqui pode piorar.
-(Leitor de 2026-11-29.)
+(Leitor de 2026-11-29k: regras de gancho/transpasse configuráveis em Regras e preços; com os valores padrão, mesmos resultados.)
 
 Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clientes aqui.
 

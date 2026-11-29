@@ -19,7 +19,15 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
 (ex.: "projeto-dwg-rev06"), nunca o nome do arquivo/obra/cliente original.
 
 ## Como funciona (resumo)
-- Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro, Configurações.
+- Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro,
+  Regras e preços, Configurações.
+- **Regras e preços** (`#regras`, `S.cfg.regras` + `S.cfg.bitolas[bit] = {kgm, aco, cd, arm, acr}`): gancho do estribo
+  (× bitola, mín. cm), transpasse do estribo redondo, dobra do grampo S, peso por metro (vazio = NBR 7480) e preços por kg.
+  Valor = peso de cobrança × (aço + corte e dobra), etapa **Armado** soma também o armado. Não há mais preço R$/kg por
+  orçamento (o do cliente só vale para pedido manual). Pedido gerado da etapa guarda o R$/kg médio.
+- **Orçamento**: item = **elemento** (ESTACA 4M, P1…) com as peças dentro; `et.elems[elem] = {n, desc}` (n = nº de
+  elementos; padrão: `mult` do leitor ou MDC das quantidades). `et.serv` = 'cd' | 'arm' (por etapa). Clicar na etapa abre
+  "Itens da Etapa"; ⋯ do item abre "Detalhes do Item" (rascunho `DR`, edita descrição, quantidade, peças e medidas).
 - Dados: `localStorage` + Supabase (tabela `cda_dados`, uma linha por chave: cfg, clientes, pedidos, planos, romaneios, mov, correcoes, orcamentos).
   Salvamento com versão (`rpc cda_salvar`); conflito → junção em 3 vias por `id` (`junta()`), números repetidos renumerados.
 - Login Supabase Auth; acesso por empresa via `cda_membros (user_id, empresa_id)`. Empresa atual: `empresa-demo`.
@@ -64,8 +72,8 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
   barra (ex.: 15) em cada uma; o espaçamento (C/10) define a largura da distribuição (12 × 10 = 120 cm).
   **Vale o desenho** mesmo que o total da tabela seja outro (mostra aviso). Cada barra vira uma linha (VAR i/n) e há
   um desenho da distribuição (conferência, orçamento, levantamento e romaneio de corte). VAR sem faixa → média da tabela.
-- Estribo: corte = perímetro + 2 ganchos (10φ, mín. 7 cm). Cobrança do estribo: perímetro + acréscimo por bitola
-  (5→10, 6,3→14, 8→14, 10→18). Barras: cobrança pela soma das cotas.
+- Estribo: corte = perímetro + 2 ganchos (padrão 10φ, mín. 7 cm — cada empresa ajusta em Regras e preços, `ganchoE`).
+  Cobrança do estribo: perímetro + acréscimo por bitola (padrão 5→10, 6,3→14, 8→14, 10→18; ajustável). Barras: soma das cotas.
 - Tipo de aço: o do projeto; senão bitolas comerciais CA-50 (6,3/8/10/12,5/16/20/25/32/40) e o resto CA-60.
 - Etapas da obra (ordem): Estacas, Blocos, Sapatas, Vigas baldrames, Pilares, Vigas, Lajes, Escadas, Outros.
   O cliente fecha orçamento **por etapa**; fechar etapa gera o pedido só dela.
