@@ -386,20 +386,34 @@ function lerTabelaAco(items){
   if(cols.length<8){avisos.push('Cabeçalho de tabela incompleto perto de "Elemento"');continue}
   cols.sort((a,b)=>a[1].x-b[1].x);
   const xMax=cols[cols.length-1][1].x+60,yIni=H.y+hh*0.9;
-  const corpo=it.filter(o=>o.rot===0&&o.x>=H.x-5&&o.x+o.w<=xMax&&o.y>yIni&&o.y<H.y+3000).sort((a,b)=>a.y-b.y||a.x-b.x);
+  // nomes de elemento centralizados podem começar antes da coluna "Elemento" (ex.: "P7=P8=P9=P10=P12" no DWG)
+  const corpo=it.filter(o=>o.rot===0&&o.x>=H.x-hh*10&&o.x+o.w<=xMax&&o.y>yIni&&o.y<H.y+3000&&(o.x>=H.x-5||/^[A-Z]{1,4}\s?\d/i.test(o.s))).sort((a,b)=>a.y-b.y||a.x-b.x);
   const rows=[];for(const o of corpo){const r=rows[rows.length-1];if(r&&Math.abs(r.y-o.y)<Math.max(2.5,o.h*0.35))r.it.push(o);else rows.push({y:o.y,it:[o]})}
-  let elem='',noResumo=false;
+  // cada bloco de elemento termina na linha "Total+10%"; um "(x6):" logo depois vale só para esse bloco
+  let elem='',noResumo=false,blocoIni=linhas.length,nomesBloco=[],ultimo=null;
   for(const r of rows){
    const txt=r.it.map(o=>o.s).join(' ');
+   // fim de grupo de elementos iguais: "(x6): 378.6" → as linhas do bloco anterior valem para 6 elementos
+   const mx=txt.match(/^\(\s*x\s*(\d+)\s*\)\s*:?/i);
+   if(mx){if(ultimo){const n=+mx[1],gl=linhas.slice(ultimo.ini,ultimo.fim);
+     if(n>1)for(const l of gl){l.q*=n;l.kg*=n;l.total*=n;l.mult=n}
+     // nome do grupo escrito em várias linhas ("P6=P13=P14=P15" + "P18=P34"): se somam n elementos, é um grupo só
+     const nomes=ultimo.nomes.flatMap(s=>s.split('=')).filter(Boolean);
+     if(nomes.length===n&&ultimo.nomes.length>1){const nome=nomes.join('=');for(const l of gl)l.elem=nome}
+     ultimo=null}
+    continue}
+   if(/Total\+10%/i.test(txt)){ultimo={ini:blocoIni,fim:linhas.length,nomes:nomesBloco};blocoIni=linhas.length;nomesBloco=[];continue}
    const rs=r.it.find(o=>/^Ø\s*[\d.,]+:$/.test(o.s));
    if(rs){noResumo=true;const b=numBR(rs.s.replace(/[Ø:\s]/g,''));const kg=r.it.filter(o=>o!==rs&&o.x>rs.x).reduce((a,o)=>a+(numBR(o.s)||0),0);resumo[b]=(resumo[b]||0)+kg;continue}
    if(noResumo){if(/^Total:/.test(txt))break;continue}
    if(/Total\+10%/i.test(txt))continue;
    const c={};
    for(const o of r.it){const dir=o.x+o.w;let k=cols[0][0];for(const [nm,h] of cols)if(h.x<=dir+1)k=nm;c[k]=c[k]?c[k]+' '+o.s:o.s}
-   if(c.elem)elem=c.elem.replace(/\s+/g,'');
+   if(c.elem){elem=c.elem.replace(/\s+/g,'');nomesBloco.push(elem)}
    if(!c.pos||!c.bit)continue;
    const L={elem,pos:parseInt(c.pos),bit:numBR(c.bit.replace(/[Øø\s]/g,'')),q:parseInt(c.q),dobE:numBR(c.dobE)||0,reta:numBR(c.reta)||0,dobD:numBR(c.dobD)||0,comp:numBR(c.comp)||0,total:numBR(c.total)||0,kg:(numBR(c.kg50)||0)+(numBR(c.kg60)||0),aco:c.kg60?'CA-60':'CA-50'};
+   // comprimento variável ("VAR."): só vem o total → média
+   if(!L.comp&&/VAR/i.test((c.comp||'')+(c.reta||''))&&L.total&&L.q){L.comp=Math.round(L.total/L.q*10)/10;L.reta=L.comp;L.varia=true}
    if(!L.pos||!L.bit||!L.q){avisos.push('Linha ignorada: '+txt);continue}
    linhas.push(L)}
  }
@@ -530,6 +544,21 @@ function lerRelacaoAco(it){
   if(T.linhas.length)for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
  }
  grampoPorEstribo(out.linhas);blocoEmX(out.linhas);out.tipoResumo='m';
+ return out}
+// ---------- estacas descritas em texto ("Tabela de Estacas") ----------
+// "Quantidade de estacas - 110 peças", "Diâmetro - 310 mm", "03 Ø 12.5 mm c= 3.00 m" (barras longitudinais)
+// e "Estribos - Ø 5.0 c/15 c = 60" (estribo a cada 15 cm ao longo da armação: comprimento ÷ 15 + 1 por estaca)
+function lerEstacasTexto(it){const out={linhas:[],resumo:{},avisos:[]};const ss=it.map(o=>o.s.trim());
+ const mq=ss.map(s=>s.match(/Quantidade\s+de\s+estacas\s*[-–:]\s*(\d+)/i)).find(Boolean);if(!mq)return out;const n=+mq[1];
+ const md=ss.map(s=>s.match(/Di[âa]metro\s*[-–:]\s*(\d+)\s*mm/i)).find(Boolean),diam=md?+md[1]:0;
+ const ml=ss.map(s=>s.match(/^(\d+)\s*[øØφ]\s*([\d.,]+)\s*mm\s*c\s*=\s*([\d.,]+)\s*m\b/i)).find(Boolean);
+ const me=ss.map(s=>s.match(/Estribos?\s*[-–:]?\s*[øØφ]\s*([\d.,]+)\s*c\s*\/\s*([\d.,]+)\s*c\s*=\s*([\d.,]+)/i)).find(Boolean);
+ if(!ml&&!me)return out;const elem='ESTACA'+(diam?' Ø'+diam:'');let Lcm=0;
+ if(ml){const qp=+ml[1],bit=numBR(ml[2]);Lcm=Math.round(numBR(ml[3])*100);
+  out.linhas.push({elem,pos:1,bit,q:qp*n,comp:Lcm,total:Lcm*qp*n,kg:0,aco:'',fmt:'Reta',a:Lcm,b:0,c:0,ok:true,qCham:qp,mult:n})}
+ if(me){const bit=numBR(me[1]),esp=numBR(me[2]),comp=numBR(me[3]),qp=Lcm&&esp?Math.floor(Lcm/esp)+1:0;
+  if(qp)out.linhas.push({elem,pos:2,bit,q:qp*n,comp,total:comp*qp*n,kg:0,aco:'',fmt:'Reta',a:comp,b:0,c:0,ok:true,est:true,qCham:qp,mult:n})}
+ if(out.linhas.length)out.avisos.push(`Estacas lidas do texto do projeto: ${n} estacas${diam?' Ø'+diam+' mm':''}`+(ml?` · ${ml[1]} barras Ø${ml[2]} de ${Lcm} cm`:'')+(me&&Lcm?` · estribos Ø${me[1]} c/${me[2]} de ${me[3]} cm (${Math.floor(Lcm/numBR(me[2]))+1} por estaca, ao longo de ${Lcm} cm) — confira o formato do estribo (circular)`:''));
  return out}
 // ---------- leitor de tabela por seções (ex.: lajes "TERREO - ARMADURA NEGATIVA PRINCIPAL") ----------
 // Colunas AÇO · POS · BIT · QUANT · COMPRIMENTO (UNIT / TOTAL), cabeçalho em 2 linhas; a numeração das posições
@@ -998,7 +1027,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-29h';
+const VERSAO_LEITOR='2026-11-29i';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -1052,7 +1081,8 @@ async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resu
    // sem tabela conhecida: tenta a tabela por seções (lajes); se não houver, lê só as chamadas do desenho
    let r3={linhas:[],resumo:{},avisos:[]},t3='d';
    if(!r1.linhas.length&&!r2.linhas.length){const s=lerTabelaSecoes(items);if(s.linhas.length){r3=s;t3='s'}else r3=lerChamadas(items)}
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3]]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
+   const r4=lerEstacasTexto(items);// estacas em texto livre (somam aos outros leitores)
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3],[r4,'e']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':tipo==='e'?'Texto das estacas':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}

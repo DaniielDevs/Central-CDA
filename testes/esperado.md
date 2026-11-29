@@ -30,12 +30,13 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
 - Só 1 posição sem cota (LFP1 N2 reta) — normal
 
 ## projeto-dwg-rev06.dwg — DWG do AutoCAD 2000 (51 MB), tabelas do Eberick (leitor 2026-11-29h, LibreDWG)
-- Leitura ~20–25 s; 15 tabelas "Elemento" (vigas e pilares) → 361 posições em 44 elementos · 4.735 peças · 4.386 kg
-- Estribos reconhecidos (ex.: V1 N4 ø5 Estribo 14×14 C=64 qtd 49); 17 estribos, 194 U, 83 L, 67 retas
-- Resumo do aço lido: confere ø5, ø6,3, ø16, ø20, ø25; **diverge ø4,2, ø8, ø10, ø12,5** porque ainda NÃO são lidas:
-  a "Tabela de Estacas" (texto livre: 110 estacas Hélice Ø310, "03 Ø 12.5 mm c= 3.00 m", estribos "Ø 5.0 c/15 c = 60")
-  e as lajes L1–L4 (sem tabela)
-- 5 posições em "Outros" com elemento vazio e 2 "revisar" (P23=P24=P27 N19/N20 sem comprimento) — a investigar
+- Leitura ~20–25 s · desde 2026-11-29i: **363 posições em 45 elementos · 8.210 peças · 6.626,8 kg · "Confere"**
+- 15 tabelas "Elemento" conferem uma a uma com o próprio resumo; conferência geral confere nas 9 bitolas (ø4,2 a ø25)
+- Tabela de pilares com grupos de iguais: "(x5):" / "(x6):" após o "Total+10%" multiplicam SÓ o bloco anterior;
+  nome do grupo em várias linhas soma os elementos (ex.: P6=P13=P14=P15 + P18=P34 = 6 → ×6)
+- P23=P24=P27 N19/N20 ø10 "VAR." → média (q42 C190, q48 C175)
+- Estacas do texto: ESTACA Ø310 N1 ø12,5 Reta 300 q330 (3 × 110) · N2 ø5 60 cm q2310 (21 × 110, "conferir formato")
+- Lajes L1–L4 não têm armação detalhada neste DWG (só os nomes)
 
 ## vigas-lista-de-ferros-r02.pdf — vigas V1…V6, "LISTA DE FERROS" (2026-11-29f)
 - Chamadas em pedaços ("N 1" "3" "Ø" "10" "C=" "698"), às vezes sem C= (vem da lista); cabeçalho em 2 linhas

@@ -26,6 +26,9 @@ O repositório é **público**: nunca commitar PDFs, pacotes de revisão, nomes/
 
 ## Leitores de PDF (função `importarArquivos`)
 1. `lerTabelaAco` — tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total).
+   Grupos de iguais: "(x6):" logo após o "Total+10%" multiplica só o bloco anterior (q, kg, total); nome do grupo em
+   várias linhas é juntado se somar os N elementos. "VAR." → comprimento = total ÷ quantidade.
+   `lerEstacasTexto` — "Quantidade de estacas - 110 peças" + "03 Ø 12.5 mm c= 3.00 m" + "Estribos - Ø 5.0 c/15 c = 60".
 2. `lerRelacaoAco` — "Relação do aço" TQS/AutoCAD (AÇO · N · DIAM · QUANT/Q · C.UNIT/UNIT · C.TOTAL).
    Quantidade por elemento vem das chamadas do desenho (`2 N3 ø10.0 C=520`).
    - Títulos de desenho: `P1`, `VB32 (20 x 30)`, grupos de iguais `P3=P5=P13=P16`, `B1=...=B16`, `PP1=...=` quebrado em 2 linhas.
