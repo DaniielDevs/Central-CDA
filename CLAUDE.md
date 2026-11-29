@@ -26,7 +26,9 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
   Valor = peso de cobrança × (aço + corte e dobra), etapa **Armado** soma também o armado. Não há mais preço R$/kg por
   orçamento (o do cliente só vale para pedido manual). Pedido gerado da etapa guarda o R$/kg médio.
 - **Orçamento**: item = **elemento** (ESTACA 4M, P1…) com as peças dentro; `et.elems[elem] = {n, desc}` (n = nº de
-  elementos; padrão: `mult` do leitor ou MDC das quantidades). `et.serv` = 'cd' | 'arm' (por etapa). Clicar na etapa abre
+  elementos; padrão: `l.mult` que o leitor grava em toda linha — 25 x, (x6), 110 peças, 1 = único; orçamento antigo
+  sem `mult` → `completarNElem` relê o arquivo guardado na nuvem uma vez por etapa (`et.multOk`); sem arquivo → MDC).
+  Na tela do item a quantidade de cada peça é **por elemento**; o total (q) só aparece na ordem de corte. `et.serv` = 'cd' | 'arm' (por etapa). Clicar na etapa abre
   "Itens da Etapa"; ⋯ do item abre "Detalhes do Item" (rascunho `DR`, edita descrição, quantidade, peças e medidas).
 - Dados: `localStorage` + Supabase (tabela `cda_dados`, uma linha por chave: cfg, clientes, pedidos, planos, romaneios, mov, correcoes, orcamentos).
   Salvamento com versão (`rpc cda_salvar`); conflito → junção em 3 vias por `id` (`junta()`), números repetidos renumerados.

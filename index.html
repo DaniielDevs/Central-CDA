@@ -631,7 +631,7 @@ function lerRelacaoAco(it){
   for(const L of T.linhas){
    let cs=chamadas.filter(c=>c.pos===L.pos&&c.bit===L.bit&&Math.abs(c.comp-L.comp)<=1&&(T.elems.length?(c.tit&&c.tit.nomes.some(n=>T.elems.includes(n))):T.multCab?c.mult===T.multCab:true));
    const forma=(cs.find(c=>c.forma&&c.forma.fmt==='Estribo')||cs.find(c=>c.forma&&c.forma.ok)||cs.find(c=>c.forma)||{}).forma||{fmt:'Reta',a:L.comp,b:0,c:0,est:true};
-   const porElem={};for(const c of cs)porElem[c.elem||'?']=(porElem[c.elem||'?']||0)+c.q*c.mult;
+   const porElem={},multEl={};for(const c of cs){porElem[c.elem||'?']=(porElem[c.elem||'?']||0)+c.q*c.mult;multEl[c.elem||'?']=c.mult}// nº de elementos iguais (vai para o orçamento)
    let soma=Object.values(porElem).reduce((a,b)=>a+b,0);
    // se as chamadas somam o dobro (chamada no corte e na vista), usa metade
    if(soma===2*L.q)for(const k in porElem)porElem[k]/=2,soma=L.q;
@@ -639,7 +639,7 @@ function lerRelacaoAco(it){
    if(soma!==L.q){const falta=L.q-soma;if(falta>0)partes.push(['?',falta]);else{partes.length=0;partes.push([Object.keys(porElem).join('/')||'?',L.q])}}
    if(!partes.length)partes.push(['?',L.q]);
    for(const [elem,q] of partes)out.linhas.push({elem,pos:L.pos,bit:L.bit,q,comp:L.comp,total:L.comp*q,kg:0,aco:L.aco,fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,
-     ok:Math.abs(L.q*L.comp-L.total)<=Math.max(2,L.total*0.005)&&elem!=='?'&&!forma.est,est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',grupoQ:L.q})}
+     ok:Math.abs(L.q*L.comp-L.total)<=Math.max(2,L.total*0.005)&&elem!=='?'&&!forma.est,est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',grupoQ:L.q,mult:multEl[elem]||1})}
   // o resumo só conta quando a tabela foi lida (senão o mesmo resumo entra por dois leitores)
   if(T.linhas.length)for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
  }
@@ -1143,7 +1143,7 @@ async function lerCad(file){const {mod,lib}=await libDwg();const tipo=/\.dxf$/i.
   return {s:o.s,x:o.x*k,y:-o.y*k,w:o.s.length*h*0.6*(o.fx||1),h,rot}});
  return [it]}
 // porta de teste: os leitores ficam acessíveis no console para conferir PDFs/DWGs (não altera nada)
-window.VSOFT_TESTE={lerCad:f=>lerCad(f),lerPdf:f=>lerPdf(f),lerTabelaAco:i=>lerTabelaAco(i),lerRelacaoAco:i=>lerRelacaoAco(i),lerChamadas:i=>lerChamadas(i),lerTabelaSecoes:i=>lerTabelaSecoes(i),juntarChamadas:i=>juntarChamadas(i)};
+window.VSOFT_TESTE={lerCad:f=>lerCad(f),lerPdf:f=>lerPdf(f),lerTabelaAco:i=>lerTabelaAco(i),lerRelacaoAco:i=>lerRelacaoAco(i),lerChamadas:i=>lerChamadas(i),lerTabelaSecoes:i=>lerTabelaSecoes(i),juntarChamadas:i=>juntarChamadas(i),lerLinhasArq:f=>lerLinhasArq(f),completarNElem:b=>completarNElem(b),dados:()=>S};
 async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const pags=[];
  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
@@ -1357,6 +1357,7 @@ V.orcamentos=()=>{
  const t=buscaOrc.trim().toLowerCase();
  const lst=S.orcamentos.filter(x=>(!filtroOrcCli||x.cli===filtroOrcCli)&&(!t||`#${x.num} ${x.num} ${cli(x.cli).nome} ${x.obra}`.toLowerCase().includes(t))).sort((a,b)=>a.num-b.num);// crescente: o mais novo fica embaixo
  if(!lst.some(x=>x.id===orcAberto))orcAberto=lst[lst.length-1]?.id||null;
+ if(nuvem()&&!completando)setTimeout(()=>completarNElem(),800);
  const lsAnt=$('.tabela-orc');rolOrc=lsAnt?lsAnt.scrollTop:0;setTimeout(ajustaListaOrc,0);
  const o=orcAberto&&orc(orcAberto);
  return `<div class="orc-top"><div><h1>Orçamentos</h1><p class="sub">Gerencie os orçamentos e acompanhe as etapas de cada obra</p></div>
@@ -1386,13 +1387,33 @@ const mdc=(a,b)=>{a=Math.abs(Math.round(a));b=Math.abs(Math.round(b));while(b){[
 // ----- item do orçamento = ELEMENTO (ESTACA 4M, P1, V2…): as peças (N1, N2…) ficam dentro -----
 // nº de elementos: o que o leitor guardou (mult) ou o maior divisor comum das quantidades (25 estacas: 175 e 100 → 25);
 // o usuário corrige na tela do item. Dados do item ficam em et.elems[elem] = {n, desc}.
-function nElemPadrao(ls){const ms=[...new Set(ls.map(l=>+l.mult||0))];if(ms.length===1&&ms[0]>0&&ls.every(l=>l.q%ms[0]===0))return ms[0];
- return ls.reduce((g,l)=>mdc(g,+l.q||0),0)||1}
+function nElemPadrao(ls,elem){const ms=ls.map(l=>+l.mult||0).filter(m=>m>0),m=ms.length?Math.max(...ms):0;
+ if(m&&ls.every(l=>l.q%m===0))return m;// nº de elementos que o leitor achou no projeto (25 x, (x6), 110 peças; 1 = elemento único)
+ const nomes=String(elem||'').split('=').filter(s=>s.trim()).length;if(nomes>1&&ls.every(l=>l.q%nomes===0))return nomes;// P3=P5=P13 → 3
+ if(m===1)return 1;
+ return ls.reduce((g,l)=>mdc(g,+l.q||0),0)||1}// orçamento antigo sem essa informação e sem o arquivo: estimativa
+// orçamentos antigos (antes de guardar o nº de elementos): relê o projeto guardado na nuvem, uma vez por etapa
+async function lerLinhasArq(f){const pags=ehCad(f.name)?await lerCad(f):await lerPdf(f),out=[];
+ for(const items0 of pags){const items=[...items0,...juntarChamadas(items0)],r1=lerTabelaAco(items),r2=lerRelacaoAco(items);let r3={linhas:[]};
+  if(!r1.linhas.length&&!r2.linhas.length){const s=lerTabelaSecoes(items);r3=s.linhas.length?s:lerChamadas(items)}
+  out.push(...r1.linhas,...r2.linhas,...r3.linhas,...lerEstacasTexto(items).linhas)}
+ return out}
+let completando=false;
+async function completarNElem(baixar=r=>baixarGuardado(r.path)){if(completando)return 0;completando=true;let n=0;
+ try{for(const o of S.orcamentos)for(const et of o.etapas){if(et.multOk||!(et.refs||[]).length||et.linhas.every(l=>+l.mult>0))continue;
+   const mp={},ch=(e,p,b)=>`${String(e).trim().toUpperCase()}|${+p}|${+b}`;let leu=false;
+   for(const r of et.refs){try{const ls=await lerLinhasArq(new File([await baixar(r)],r.nome));leu=true;for(const l of ls)mp[ch(l.elem,l.pos,l.bit)]=+l.mult||1}catch(e){console.warn('nº de elementos: não li',r.nome,e)}}
+   if(!leu)continue;
+   for(const l of et.linhas)if(!(+l.mult>0)){const m=mp[ch(l.elem,l.pos,l.bit)];if(m){l.mult=m;n++}}
+   et.multOk=true;save()}}
+ finally{completando=false}
+ if(n){if(rota()==='orcamentos')redesenha();toast(`Quantidade de elementos corrigida pelos projetos guardados (${n} posições)`)}
+ return n}
 const tipoPeca=f=>['Estribo','Circular'].includes(f)?{t:'Estribo',c:'est'}:['Grampo','GrampoS','Gancho'].includes(f)?{t:'Grampo',c:'gra'}:f==='Suspensao'?{t:'Suspensão',c:'gra'}:{t:'Longitudinal',c:'lon'};
 const descPeca=l=>l.dsc||(l.fmt==='Reta'?'Barra reta':l.fmt==='Circular'?'Estribo circular':l.fmt==='Estribo'?`Estribo ${nf(l.a)}×${nf(l.b)}`:fmtNome(l.fmt)+(l.fmt==='L'||l.fmt==='U'?' (barra dobrada)':''));
 function elemsEt(et){const m=new Map();for(const l of ordLinhas(et.linhas)){if(!m.has(l.elem))m.set(l.elem,[]);m.get(l.elem).push(l)}
  const sv=et.serv||'cd',meta=et.elems||{};let i=0;
- return [...m].map(([elem,ls])=>{const md=meta[elem]||{},n=+md.n>0?+md.n:nElemPadrao(ls);
+ return [...m].map(([elem,ls])=>{const md=meta[elem]||{},n=+md.n>0?+md.n:nElemPadrao(ls,elem);
   const kg=ls.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0),valor=ls.reduce((a,l)=>a+valorLinha(l,sv),0);
   const bits=[...new Set(ls.map(l=>+l.bit))].sort((a,b)=>a-b);
   return {num:++i,elem,ls,n,kg,valor,desc:md.desc||elem,resumo:ls.map(l=>`N${l.pos} Ø${bitTxt(l.bit)}`).slice(0,3).join(' · ')+(ls.length>3?` · +${ls.length-3}`:''),bits}})}
@@ -1421,6 +1442,10 @@ let DR=null;
 function pecaNova(et,ls){const pos=Math.max(0,...et.linhas.map(x=>+x.pos||0),...ls.map(x=>+x.pos||0))+1,u=ls[ls.length-1];
  return {id:uid(),pos,bit:u?u.bit:10,fmt:'Reta',a:0,b:0,c:0,comp:0,qe:1,aco:'',arq:'',fonte:'manual',_m:true}}
 const corteDR=l=>+l.a>0?r1(compCm({...l,comp:0})):0;
+// medidas que cada formato usa (barra reta só tem A; estribo A e B; U e suspensão A, B e C…)
+const MEDS={Reta:'a',L:'ab',U:'abc',Estribo:'ab',Circular:'ab',Grampo:'ab',Suspensao:'abc',Gancho:'a',GrampoS:'a'};
+const medDe=f=>MEDS[f]||'abc';
+const nomeMed=(f,m)=>({Circular:{a:'diâmetro',b:'transpasse'},Estribo:{a:'largura',b:'altura'},Grampo:{a:'perna',b:'fundo'},Suspensao:{a:'aba',b:'altura',c:'fundo'},GrampoS:{a:'largura'}}[f]||{})[m]||m.toUpperCase();
 const celCorte=l=>`<b>${nf(l.comp,(l.comp%1)?1:0)}</b>${l.compProj!=null?`<br><span class="note">proj. ${nf(l.compProj)}</span>`:''}`;
 // muda um campo do rascunho; medidas/bitola/formato recalculam o corte pela regra do formato
 function mudaDR(t){const v=t.value;
@@ -1429,14 +1454,15 @@ function mudaDR(t){const v=t.value;
  else if(t.id==='deN')DR.n=v;
  else if(t.dataset.dp!=null){const l=DR.ls[+t.dataset.dp],k=t.dataset.k;if(!l)return;
   if(k==='pos')l.pos=+v.replace(/\D/g,'')||l.pos;else if(k==='dsc')l.dsc=v.trim()||undefined;else if(k==='fmt')l.fmt=v;else l[k]=+String(v).replace(',','.')||0;
-  if(k==='fmt'&&v==='Circular'&&!(+l.b>0))l.b=traspC(l.bit);
+  if(k==='fmt'){for(const m of ['b','c'])if(!medDe(v).includes(m))l[m]=0;if(v==='Circular'&&!(+l.b>0))l.b=traspC(l.bit)}
   if(['bit','fmt','a','b','c'].includes(k)){l.comp=corteDR(l);delete l.compProj}
-  l._m=true}
+  l._m=true;
+  if(k==='fmt'){const p=$('#modal').scrollTop;telaElem();$('#modal').scrollTop=p;const f=$(`#dp-${t.dataset.dp}-fmt`);if(f)f.focus();return}}// mostra só as medidas do novo formato
  atualizaElem()}
 function atualizaElem(){if(!DR)return;const et=etapaOrc(orc(DR.o),DR.et);if(!et)return;const sv=et.serv||'cd',n=Math.max(1,Math.round(+DR.n)||1);let kg=0,valor=0,porEl=0,tot=0;
  DR.ls.forEach((d,i)=>{const l={...d,q:Math.round((+d.qe||0)*n)},k=pesoCobr({...l,qtd:l.q});kg+=k;valor+=valorLinha(l,sv);porEl+=+d.qe||0;tot+=l.q;
   const s=(id,h)=>{const x=$('#'+id);if(x)x.innerHTML=h},tp=tipoPeca(l.fmt);
-  s('dc-'+i,celCorte(l));s('dq-'+i,nf(l.q)+' un');s('dk-'+i,nf(k,2));s('dt-'+i,`<span class="tp ${tp.c}">${tp.t}</span>`)});
+  s('dc-'+i,celCorte(l));s('dk-'+i,nf(pesoCobr({...l,qtd:+d.qe||0}),2));s('dt-'+i,`<span class="tp ${tp.c}">${tp.t}</span>`)});
  const s=(id,h)=>{const x=$('#'+id);if(x)x.innerHTML=h};
  s('deVU',brl(valor/n));s('deVT',brl(valor));s('tPorEl',nf(porEl,(porEl%1)?2:0)+' un');s('tTot',nf(tot)+' un');s('tKg',nf(kg,2)+' kg');s('tVal',brl(valor))}
 function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar();const ed=et.status!=='Fechada',sv=et.serv||'cd',dis=ed?'':' disabled';
@@ -1444,11 +1470,11 @@ function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar(
  const kg=ls.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0),valor=ls.reduce((a,l)=>a+valorLinha(l,sv),0),porEl=ls.reduce((a,l)=>a+(+l.qe||0),0),tot=ls.reduce((a,l)=>a+l.q,0);
  const nome=DR.desc||DR.elem||'Novo item',inp=(i,k,v,w='',t='number')=>`<input id="dp-${i}-${k}" class="inp-s" type="${t}" ${t==='number'?'min="0" step="0.1"':''} data-dp="${i}" data-k="${k}" value="${v===0||v==null?'':esc(v)}" style="${w}"${dis}>`;
  let corpo;
- if(DR.aba==='pecas')corpo=`<div class="scroll"><table class="pecas-el"><thead><tr><th>Pos.</th><th>Descrição da peça</th><th>Ø (mm)</th><th>Formato</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Corte (cm)</th><th class="n">Quant. por elemento</th><th class="n">Quant. total</th><th class="n">Peso (kg)</th><th>Tipo</th>${ed?'<th></th>':''}</tr></thead><tbody>
+ if(DR.aba==='pecas')corpo=`<div class="scroll"><table class="pecas-el"><thead><tr><th>Pos.</th><th>Descrição da peça</th><th>Ø (mm)</th><th>Formato</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Corte (cm)</th><th class="n" title="Quantidade desta peça em UM elemento (o total vai para a ordem de corte)">Quantidade</th><th class="n" title="Peso desta peça em UM elemento">Peso (kg)</th><th>Tipo</th>${ed?'<th></th>':''}</tr></thead><tbody>
   ${ls.map((l,i)=>{const tp=tipoPeca(l.fmt);return `<tr><td>${inp(i,'pos','N'+l.pos,'width:58px','text')}</td><td>${inp(i,'dsc',l.dsc||'','min-width:150px;text-align:left','text').replace('value=""',`value="" placeholder="${esc(descPeca(l))}"`)}</td>
    <td><select class="inp-s" id="dp-${i}-bit" data-dp="${i}" data-k="bit"${dis}>${optBits(l.bit)}</select></td><td><select class="inp-s" id="dp-${i}-fmt" data-dp="${i}" data-k="fmt" style="width:120px;text-align:left"${dis}>${Object.keys(FMTS).map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></td>
-   <td class="n">${inp(i,'a',l.a,'width:64px')}</td><td class="n">${inp(i,'b',l.b,'width:64px')}</td><td class="n">${inp(i,'c',l.c,'width:64px')}</td>
-   <td class="n" id="dc-${i}">${celCorte(l)}</td><td class="n">${inp(i,'qe',l.qe,'width:74px')}</td><td class="n" id="dq-${i}">${nf(l.q)} un</td><td class="n" id="dk-${i}">${nf(pesoCobr({...l,qtd:l.q}),2)}</td>
+   ${['a','b','c'].map(m=>`<td class="n">${medDe(l.fmt).includes(m)?inp(i,m,l[m],'width:64px').replace('value=',`title="${esc(nomeMed(l.fmt,m))}" placeholder="${esc(nomeMed(l.fmt,m))}" value=`):''}</td>`).join('')}
+   <td class="n" id="dc-${i}">${celCorte(l)}</td><td class="n">${inp(i,'qe',l.qe,'width:74px')}</td><td class="n" id="dk-${i}">${nf(pesoCobr({...l,qtd:+l.qe||0}),2)}</td>
    <td id="dt-${i}"><span class="tp ${tp.c}">${tp.t}</span></td>${ed?`<td><button class="s" data-act="delPecaEl" data-i="${i}" aria-label="Excluir peça N${esc(l.pos)}" title="Excluir peça">×</button></td>`:''}</tr>`}).join('')||`<tr><td colspan="13" class="muted" style="padding:14px">Nenhuma peça.</td></tr>`}</tbody></table></div>
   ${ed?`<p style="margin:10px 0 0"><button class="s" data-act="addPecaEl">${ico('mais')}Adicionar peça</button> <span class="note">Mudou medida, bitola ou formato → o corte é recalculado pela regra do formato (${esc(FMTS.Estribo)}).</span></p>`:''}`;
  else if(DR.aba==='resumo'){const rb={};for(const l of ls){const x=rb[l.bit]??={pc:0,kg:0,v:0};x.pc+=l.q;x.kg+=pesoCobr({...l,qtd:l.q});x.v+=valorLinha(l,sv)}
@@ -1463,9 +1489,6 @@ function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar(
   <div>${ico('etiqueta')}<span>Valor Unit.<b class="g" id="deVU">${brl(valor/n)}</b></span></div><div>${ico('valor')}<span>Valor Total<b class="g" id="deVT">${brl(valor)}</b></span></div></div>
  <div class="abas" role="tablist">${ab.map(([k,t,i])=>`<button role="tab" aria-selected="${DR.aba===k}" class="${DR.aba===k?'on':''}" data-act="abaElem" data-k="${k}">${ico(i)}${t}</button>`).join('')}</div>
  <div class="mx-corpo">${corpo}</div>
- <h3 class="tot-h">${ico('camadas')}Totais do Item</h3>
- <div class="tot-el"><div class="tot-g"><div><span>Posições</span><b>${nf(ls.length)}</b></div><div><span>Peças por elemento</span><b id="tPorEl">${nf(porEl,(porEl%1)?2:0)} un</b></div><div><span>Peças no total</span><b id="tTot">${nf(tot)} un</b></div><div><span>Peso total</span><b id="tKg">${nf(kg,2)} kg</b></div></div>
-  <div class="tot-v">${ico('valor')}<span>Valor do Item<b id="tVal">${brl(valor)}</b></span></div></div>
  <p class="row" style="margin-top:16px">${ed?`<button class="p" data-act="salvarElem">${DR.novo?'Adicionar item':'Salvar alterações'}</button>${DR.novo?'':'<button data-act="delElem">Excluir item</button>'}`:'<span class="note">Etapa fechada (já virou pedido): só consulta.</span>'}<button data-act="voltarEtapa">Voltar aos itens</button></p></div>`,'larga')}
 function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),ed=et.status!=='Fechada';
  const abas=[['resumo','Resumo','resumo'],['itens','Itens','lista'],['materiais','Materiais','materiais'],['estudos','Estudos','estudos']];
@@ -1634,7 +1657,7 @@ Object.assign(A,{
    // o mesmo arquivo importado de novo (revisão) substitui as posições dele
    et.linhas=et.linhas.filter(x=>!arqs.includes(x.arq));for(const a of arqs)if(!et.arquivos.includes(a))et.arquivos.push(a);
    et.refs=et.refs||[];for(const r of Object.values(IMP.refs||{}))if(r&&arqs.includes(r.nome)&&!et.refs.some(x=>x.path===r.path))et.refs.push(r);
-   et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,...(+l.mult>1?{mult:+l.mult}:{}),aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)})));
+   et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,mult:+l.mult||1,aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)})));
    nomes.push(nome)}
   const nc=registrarCorrecoes(IMP);IMP=null;impDestino=null;save();orcAberto=o.id;etAbertas=new Set();
   if(location.hash==='#orcamentos')render();else location.hash='orcamentos';
