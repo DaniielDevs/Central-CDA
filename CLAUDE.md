@@ -15,6 +15,8 @@ Toda a conversa com o usuário é em **português do Brasil**, em linguagem simp
 | `testes/esperado.md` | o que cada PDF de teste deve dar (regressão) | sim |
 
 O repositório é **público**: nunca commitar PDFs, pacotes de revisão, nomes/e-mails de clientes ou senhas.
+Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: use os nomes neutros dos arquivos de teste
+(ex.: "projeto-dwg-rev06"), nunca o nome do arquivo/obra/cliente original.
 
 ## Como funciona (resumo)
 - Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro, Configurações.
