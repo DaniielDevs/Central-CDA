@@ -1402,11 +1402,23 @@ async function lerLinhasArq(f){const pags=ehCad(f.name)?await lerCad(f):await le
   if(!r1.linhas.length&&!r2.linhas.length){const s=lerTabelaSecoes(items);r3=s.linhas.length?s:lerChamadas(items)}
   out.push(...r1.linhas,...r2.linhas,...r3.linhas,...lerEstacasTexto(items).linhas)}
  return out}
-let completando=false;
-async function completarNElem(baixar=r=>baixarGuardado(r.path)){if(completando)return 0;completando=true;let n=0;
- try{for(const o of S.orcamentos)for(const et of o.etapas){if(et.multOk||!(et.refs||[]).length||et.linhas.every(l=>+l.mult>0))continue;
-   const mp={},ch=(e,p,b)=>`${String(e).trim().toUpperCase()}|${+p}|${+b}`;let leu=false;
-   for(const r of et.refs){try{const ls=await lerLinhasArq(new File([await baixar(r)],r.nome));leu=true;for(const l of ls)mp[ch(l.elem,l.pos,l.bit)]=+l.mult||1}catch(e){console.warn('nº de elementos: não li',r.nome,e)}}
+// Cada arquivo é lido UMA vez (cache) e nunca de novo na mesma sessão se falhar. PDF: automático.
+// DWG/DXF (pesado, a tela para enquanto lê): só depois de o usuário confirmar.
+let completando=false,dwgPerguntado=false,dwgOk=false;const tentados=new Set(),cacheArq={};
+const pendNElem=()=>{const ps=[];for(const o of S.orcamentos)for(const et of o.etapas)if(!et.multOk&&(et.refs||[]).length&&!et.linhas.every(l=>+l.mult>0))ps.push({o,et});return ps};
+async function completarNElem(baixar=r=>baixarGuardado(r.path)){if(completando)return 0;
+ const ps=pendNElem().filter(({et})=>et.refs.some(r=>!tentados.has(r.path)||cacheArq[r.path]));if(!ps.length)return 0;
+ const temCad=ps.some(({et})=>et.refs.some(r=>ehCad(r.nome)&&!tentados.has(r.path)));
+ if(temCad&&!dwgOk){if(!dwgPerguntado&&!$('#modal').classList.contains('on')){dwgPerguntado=true;const nums=[...new Set(ps.filter(({et})=>et.refs.some(r=>ehCad(r.nome))).map(({o})=>'#'+o.num))].join(', ');
+   modal(`<h3>Corrigir a quantidade de elementos</h3><p>Os orçamentos ${nums} vieram de um arquivo do AutoCAD (DWG) antes de o sistema guardar quantos elementos iguais o projeto tem (ex.: 110 estacas).</p>
+   <p class="note">Para corrigir, o sistema relê o DWG guardado na nuvem uma única vez. Um DWG grande leva até 1 minuto e a tela fica parada enquanto isso.</p>
+   <p class="row" style="margin-top:14px"><button class="p" id="dwgSim">Corrigir agora</button><button data-act="fechar">Depois</button></p>`);
+   $('#dwgSim').onclick=()=>{dwgOk=true;fechar();toast('Relendo o projeto do AutoCAD… aguarde');setTimeout(()=>completarNElem(baixar),400)}}}
+ completando=true;let n=0;const ch=(e,p,b)=>`${String(e).trim().toUpperCase()}|${+p}|${+b}`;
+ try{for(const {et} of ps){const refs=et.refs.filter(r=>dwgOk||!ehCad(r.nome));if(!refs.length)continue;const mp={};let leu=false;
+   for(const r of refs){if(!(r.path in cacheArq)){if(tentados.has(r.path))continue;tentados.add(r.path);await new Promise(x=>setTimeout(x,50));
+     try{cacheArq[r.path]=await lerLinhasArq(new File([await baixar(r)],r.nome))}catch(e){cacheArq[r.path]=null;console.warn('nº de elementos: não li',r.nome,e)}}
+    const ls=cacheArq[r.path];if(ls){leu=true;for(const l of ls)mp[ch(l.elem,l.pos,l.bit)]=+l.mult||1}}
    if(!leu)continue;
    for(const l of et.linhas)if(!(+l.mult>0)){const m=mp[ch(l.elem,l.pos,l.bit)];if(m){l.mult=m;n++}}
    et.multOk=true;save()}}
