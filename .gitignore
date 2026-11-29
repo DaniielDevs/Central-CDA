@@ -7,3 +7,6 @@ revisao-*.json
 # Lixo do sistema
 Thumbs.db
 desktop.ini
+
+# desenhos sobre pranchas de clientes
+desenhos/

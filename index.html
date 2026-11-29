@@ -646,7 +646,7 @@ function lerChamadas(it){const out={linhas:[],resumo:{},avisos:[]};
 function formaDaChamada(c,it){const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d+)?$/.test(s),V=p=>numBR(p.s),pcx=p=>p.x+p.w/2;
  const folga=Math.max(8,c.bit*0.75);
  if(c.bit<=8&&c.comp<=400){// estribo: retângulo fechado com largura e altura logo acima da chamada
-  const hz=it.filter(p=>num(p.s)&&p.y<o.y-h*0.4&&p.y>o.y-h*2.2&&Math.abs(pcx(p)-cx)<h*6);
+  const hz=it.filter(p=>num(p.s)&&p.y<o.y-h*0.4&&p.y>o.y-h*2.6&&Math.abs(pcx(p)-cx)<h*6);// largura (ex.: estribo quadrado 11×11 da estaca, cota um pouco mais alta)
   const vt=it.filter(p=>num(p.s)&&p.y<o.y-h*2&&p.y>o.y-h*7.5&&Math.abs(pcx(p)-cx)<h*8);// altura do estribo (pode ficar até ~7 linhas acima)
   let best=null;for(const a of hz)for(const b of vt){if(a===b)continue;const A=V(a),B=V(b),per=2*(A+B);if(c.comp>=per&&c.comp<=per+30){const d=Math.abs(pcx(a)-cx)+Math.abs(pcx(b)-cx)+Math.abs(a.y-o.y);if(!best||d<best.d)best={d,A,B}}}
   if(best)return {fmt:'Estribo',a:best.A,b:best.B,c:0,ok:true}}
@@ -930,7 +930,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-29c';
+const VERSAO_LEITOR='2026-11-29d';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
