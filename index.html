@@ -15,7 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#071426);--ink:light-dark(#0B2545,#e8eef6);--mut:light-dark(#64748B,#94a3b8);
 --steel:light-dark(#0B2545,#030d1a);--pan:light-dark(#F3F6F9,#0f2138);--line:light-dark(#dbe3ec,#1f3550);--acc:#FFC928;--accInk:#0B2545;--ok:light-dark(#00873f,#3ddc84);--warn:light-dark(#a86200,#f0b048);--hot:light-dark(#d9480f,#ff7a45)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}summary::-webkit-details-marker{display:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Montserrat,Arial,sans-serif;font-weight:700;line-height:1.05;margin:0}
 h1{font-size:clamp(30px,4vw,42px)}h2{font-size:24px;margin:28px 0 12px}h3{font-size:19px}
@@ -88,6 +88,7 @@ svg.shape{width:120px;height:60px}
 <div class="logo"><svg viewBox="0 0 640 456" aria-hidden="true"><path fill="#fff" d="M0 0H175Q195 0 210 20L310 200L210 395Z"/><path fill="#FFC928" d="M455 0H635L390 430Q378 452 355 452H245Q225 452 222 420L425 25Q440 0 455 0Z"/></svg><div>V SOFT<small>Planilhamento de projetos estruturais</small></div></div>
 <a href="#painel">Painel</a>
 <a href="#importar">Importar projeto</a>
+<a href="#orcamentos">Orçamentos</a>
 <a href="#pedidos">Pedidos e romaneio</a>
 <a href="#plano">Plano de corte</a>
 <a href="#producao">Produção</a>
@@ -170,6 +171,8 @@ const pesoCobr=p=>compCobr(p)/100*(+p.qtd||0)*kgm(p.bit);
 const pesoPedCobr=pd=>pd.pecas.reduce((s,p)=>s+pesoCobr(p),0);
 const pesoPeca=p=>compCm(p)/100*(+p.qtd||0)*kgm(p.bit);
 const pesoPed=pd=>pd.pecas.reduce((s,p)=>s+pesoPeca(p),0);
+// pedido vindo de orçamento usa o preço negociado nele; os outros, o preço do cadastro do cliente
+const precoPed=p=>p.precoKg!=null?+p.precoKg:+(S.clientes.find(c=>c.id===p.cli)||{}).precoKg||0;
 
 // ---------- dados de exemplo ----------
 function exemplo(){
@@ -189,7 +192,7 @@ function exemplo(){
    pc('Viga V5','N4',8,'Estribo',20,50,0,70)]},
   {id:uid(),num:1003,cli:c3.id,obra:'Casa Lote 14',entrega:d(2),status:'Aberto',fin:'A faturar',nf:'',pecas:[
    pc('Baldrame','N1',8,'Reta',600,0,0,24),pc('Baldrame','N2',5,'Estribo',10,25,0,150),pc('Laje','N3',6.3,'Gancho',380,0,0,50)]}],
- planos:[],romaneios:[],
+ planos:[],romaneios:[],orcamentos:[],
  mov:[5,6.3,8,10,12.5,16,20].map((b,i)=>({id:uid(),data:hoje(),tipo:'E',bit:b,kg:[800,1200,1500,2500,1800,1200,900][i],nf:'NF 45'+(10+i),forn:'Distribuidora Aço Forte',precoKg:[6.1,5.9,5.7,5.5,5.4,5.4,5.5][i],ref:'Entrada'}))};
 }
 
@@ -198,7 +201,8 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.pedidos)S=exemplo();
 if(!S.correcoes)S.correcoes=[];
-const COLS=['cfg','clientes','pedidos','planos','romaneios','mov','correcoes'];
+if(!S.orcamentos)S.orcamentos=[];
+const COLS=['cfg','clientes','pedidos','planos','romaneios','mov','correcoes','orcamentos'];
 const SYNC_KEY=KEY+'_sync',CONN_KEY='vsoft_conexao';
 // Nuvem (Supabase): cada usuário entra com e-mail e senha; o banco só entrega os dados das empresas
 // às quais ele está vinculado (tabela cda_membros). Cada chave tem um número de versão: se outra pessoa
@@ -213,7 +217,7 @@ const js=v=>JSON.stringify(v===undefined?null:v);
 const CFG_LOCAL=['sbUrl','sbKey','empresaId'];// ficam só neste navegador
 const dadosDe=k=>k==='cfg'?Object.fromEntries(Object.entries(S.cfg).filter(([n])=>!CFG_LOCAL.includes(n))):S[k];
 function poeDados(k,v){if(k==='cfg')S.cfg={...exemplo().cfg,...(v||{}),sbUrl:S.cfg.sbUrl,sbKey:S.cfg.sbKey,empresaId:EMP||S.cfg.empresaId};else S[k]=Array.isArray(v)?v:[]}
-function vazio(){return {cfg:{...exemplo().cfg,sbUrl:S.cfg.sbUrl,sbKey:S.cfg.sbKey,empresaId:''},clientes:[],pedidos:[],planos:[],romaneios:[],mov:[],correcoes:[]}}
+function vazio(){return {cfg:{...exemplo().cfg,sbUrl:S.cfg.sbUrl,sbKey:S.cfg.sbKey,empresaId:''},clientes:[],pedidos:[],planos:[],romaneios:[],mov:[],correcoes:[],orcamentos:[]}}
 function normaliza(){for(const k of COLS)if(k!=='cfg'&&!Array.isArray(S[k]))S[k]=[]}
 const pendente=()=>COLS.some(k=>SY.base[k]==null||js(dadosDe(k))!==SY.base[k]);
 
@@ -232,7 +236,7 @@ function junta(b,m,t){const jm=js(m),jt=js(t),jb=js(b);
  if(ehObj(m)&&ehObj(t)){const bb=ehObj(b)?b:{},o={};for(const k of new Set([...Object.keys(t),...Object.keys(m)])){const r=junta(bb[k],m[k],t[k]);if(r!==undefined)o[k]=r}return o}
  return m}
 // dois usuários criaram o pedido/romaneio/plano com o mesmo número: o deste aparelho ganha o próximo livre
-function renumera(k,t,res){if(!['pedidos','romaneios','planos'].includes(k)||!Array.isArray(res))return res;
+function renumera(k,t,res){if(!['pedidos','romaneios','planos','orcamentos'].includes(k)||!Array.isArray(res))return res;
  const idsT=new Set((t||[]).map(o=>o.id)),usados=new Set((t||[]).map(o=>o.num));let mx=Math.max(0,...res.map(o=>+o.num||0));
  for(const o of res){if(idsT.has(o.id))continue;if(usados.has(o.num)){const de=o.num;o.num=++mx;setTimeout(()=>toast(`Número ${de} já usado por outro usuário: ficou ${o.num}`),900)}usados.add(o.num)}
  return res}
@@ -356,7 +360,7 @@ function saldo(){const o={},nv=()=>({ent:0,sai:0,val:0});for(const b of BITS)o[b
 function custoMedioGeral(){const s=saldo();let k=0,v=0;for(const b of BITS){k+=s[b].ent;v+=s[b].val}return k?v/k:0}
 const stTag=s=>{const m={'Aberto':'','Planejado':'t-w','Em produção':'t-a','Pronto':'t-ok','Expedido':'t-w','Entregue':'t-ok','Aguardando':'','Cortado':'t-w','Dobrado':'t-a','A faturar':'t-w','Faturado':'t-a','Recebido':'t-ok'};return `<span class="tag ${m[s]||''}">${esc(s)}</span>`};
 function shapeSvg(p){const s='stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"';
- const m={Reta:`<path ${s} d="M8 30H112"/>`,L:`<path ${s} d="M8 50H100V10"/>`,U:`<path ${s} d="M14 10V50H106V10"/>`,Estribo:`<path ${s} d="M30 8H90V52H30Z M30 8l12 12 M38 8l12 12"/>`,Gancho:`<path ${s} d="M20 20a8 8 0 1 0 0 16H100a8 8 0 1 0 0-16"/>`,GrampoS:`<path ${s} d="M24 8V30H96V52"/>`};
+ const m={Reta:`<path ${s} d="M8 30H112"/>`,L:`<path ${s} d="M8 50H100V10"/>`,U:`<path ${s} d="M14 10V50H106V10"/>`,Estribo:`<path ${s} d="M30 8H90V52H30Z M30 8l12 12 M38 8l12 12"/>`,Gancho:`<path ${s} d="M20 20a8 8 0 1 0 0 16H100a8 8 0 1 0 0-16"/>`,GrampoS:`<path ${s} d="M40 14L24 30H96L80 46"/>`};
  return `<svg class="shape" viewBox="0 0 120 60" aria-label="${esc(p.fmt)}">${m[p.fmt]||m.Reta}</svg>`}
 
 // ---------- modal ----------
@@ -561,7 +565,8 @@ function desenho(p,let){let li=0;const f=v=>(let?'abcdef'[li++]+' ':'')+nf(v,(+v
  case 'L':g=p.dobE&&!p.dobD?`<path ${L} d="M40 12V52H170"/>`+t(34,36,f(p.b),'end')+t(105,46,f(p.a)):`<path ${L} d="M14 52H140V12"/>`+t(77,46,f(p.a))+t(146,36,f(p.b),'start');break;
  case 'Estribo':g=`<rect x="70" y="14" width="56" height="42" rx="3" ${L}/><path ${L} d="M76 14l10 12M86 14l8 10"/>`+(let?t(64,40,f(p.b),'end')+t(98,70,f(p.a))+t(132,40,f(p.b),'start')+t(98,10,f(p.a)):t(98,70,f(p.a))+t(64,40,f(p.b),'end'));break;
  case 'Gancho':g=`<path ${L} d="M22 30a8 8 0 1 0 0 16H168a8 8 0 1 0 0-16"/>`+t(95,26,f(p.a));break;
- case 'GrampoS':{const d=dobraS(p.bit);g=`<path ${L} d="M45 10V36H145V62"/>`+t(39,26,f(d),'end')+t(95,31,f(p.a))+t(151,56,f(d),'start');break}
+ // dobras invertidas a 45°, voltando sobre a barra (como no desenho do projeto)
+ case 'GrampoS':{const d=dobraS(p.bit);g=`<path ${L} d="M76 16L56 36H134L114 56"/>`+t(62,18,f(d),'end')+t(95,31,f(p.a))+t(128,64,f(d),'start');break}
  case 'Grampo':g=`<path ${L} d="M160 14H52Q40 14 40 26V40Q40 52 52 52H160"/>`+t(100,10,f(p.a))+t(34,37,f(p.b),'end')+(let?t(100,68,f(p.a)):'');break;
  case 'Suspensao':g=`<path ${L} d="M6 16H70V50Q70 58 78 58H106Q114 58 114 50V16H184"/>`+t(38,12,f(p.a))+t(64,40,f(p.b),'end')+t(92,72,f(p.c))+(let?t(120,40,f(p.b),'start')+t(150,12,f(p.a)):'');break;
  default:g=`<path ${L} d="M10 40H180"/>`+t(95,30,f(p.a))}
@@ -571,7 +576,7 @@ const V={};
 V.painel=()=>{const s=saldo(),ab=S.pedidos.filter(p=>!['Entregue'].includes(p.status));
  const kgProd=S.pedidos.filter(p=>p.status==='Em produção').reduce((a,p)=>a+pesoPed(p),0);
  const mes=hoje().slice(0,7);const kgEnt=S.romaneios.filter(r=>r.status==='Entregue'&&(r.entregueEm||'').startsWith(mes)).reduce((a,r)=>a+r.kg,0);
- const aRec=S.pedidos.filter(p=>p.fin==='Faturado').reduce((a,p)=>a+pesoPedCobr(p)*cli(p.cli).precoKg,0);
+ const aRec=S.pedidos.filter(p=>p.fin==='Faturado').reduce((a,p)=>a+pesoPedCobr(p)*precoPed(p),0);
  const maxS=Math.max(1,...BITS.map(b=>s[b].saldo));
  const prox=[...ab].sort((a,b)=>a.entrega.localeCompare(b.entrega)).slice(0,6);
  return `<div class="top"><div><h1>${esc(S.cfg.empresa)}</h1><p class="sub">Visão geral da produção de corte, dobra e armação</p></div><button class="p" data-act="novoPed">Novo pedido</button></div>
@@ -662,7 +667,7 @@ V.estoque=()=>{const s=saldo();
  ${[...S.mov].reverse().slice(0,60).map(m=>`<tr><td>${dtf(m.data)}</td><td>${m.tipo==='E'?'<span class="tag t-ok">Entrada</span>':'<span class="tag t-a">Saída</span>'}</td><td>${String(m.bit).replace('.',',')}</td><td class="n">${nf(m.kg)}</td><td>${esc(m.tipo==='E'?(m.nf+' · '+m.forn):m.ref)}</td><td class="n">${m.tipo==='E'?brl(m.precoKg):''}</td><td>${m.tipo==='E'?`<button class="s" data-act="delMov" data-id="${m.id}">Excluir</button>`:''}</td></tr>`).join('')}</tbody></table></div>`};
 
 // ----- financeiro -----
-V.financeiro=()=>{const cm=custoMedioGeral();const ls=S.pedidos.map(p=>{const kg=pesoPedCobr(p),pr=cli(p.cli).precoKg,val=kg*pr,custo=kg*cm;return {p,kg,pr,val,custo}});
+V.financeiro=()=>{const cm=custoMedioGeral();const ls=S.pedidos.map(p=>{const kg=pesoPedCobr(p),pr=precoPed(p),val=kg*pr,custo=kg*cm;return {p,kg,pr,val,custo}});
  const sum=f=>ls.filter(f).reduce((a,x)=>a+x.val,0);
  return `<div class="top"><div><h1>Financeiro</h1><p class="sub">Faturamento por pedido (peso de cobrança × preço/kg do cliente) e margem sobre o custo médio do aço (${brl(cm)}/kg)</p></div></div>
  <div class="kpis"><div class="kpi"><b>${brl(sum(x=>x.p.fin==='A faturar'))}</b><span>a faturar</span></div><div class="kpi"><b>${brl(sum(x=>x.p.fin==='Faturado'))}</b><span>faturado a receber</span></div><div class="kpi"><b>${brl(sum(x=>x.p.fin==='Recebido'))}</b><span>recebido</span></div>
@@ -761,12 +766,17 @@ async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resu
   for(const items of pags){txt+=items.length;const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
    // página sem tabela de aço: lê só as chamadas do desenho
    const r3=r1.linhas.length||r2.linhas.length?{linhas:[],resumo:{},avisos:[]}:lerChamadas(items);
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,'d']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':'Desenho';l.proj=chaveProjeto(f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,'d']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
  catch(e){IMP.avisos.push('Não consegui abrir o PDF: '+(e.message||e))}
- IMP.aplicadas=aplicarCorrecoes(IMP);IMP.lendo=false;IMP.obra=IMP.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,'')).join(' + ');render()}
+ IMP.aplicadas=aplicarCorrecoes(IMP);for(const l of IMP.linhas)l.etapa=etapaDe(l.elem,l.arq);
+ IMP.lendo=false;IMP.obra=IMP.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,'')).join(' + ');
+ // veio do botão "Importar etapa" de um orçamento: já aponta para ele
+ if(impDestino)Object.assign(IMP,{cli:impDestino.cli,orc:impDestino.orc,obra:impDestino.obra});
+ render()}
+let impDestino=null;
 // ----- memória de correções (aprendizado) -----
 const chaveProjeto=n=>String(n).replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/i,'').replace(/[_\s-]*REV\.?\s*\d+/ig,'').replace(/[\s-]+/g,'_').toUpperCase();
 const descForma=x=>x?`${fmtNome(x.fmt)} ${[x.a,x.b,x.c].filter(v=>+v).join('/')}${x.elem!=null?' · '+x.elem:''}${x.q!=null?' · qtd '+x.q:''}`:'removida';
@@ -787,10 +797,25 @@ function registrarCorrecoes(I){const agora=isoLocal().slice(0,16).replace('T',' 
 function relatorioCorrecoes(){return ['V SOFT — relatório de correções do leitor ('+S.correcoes.length+')','data | projeto | leitor | posição | lido | correto',
  ...S.correcoes.map(c=>[c.data,c.proj,c.fonte,`${c.antes.elem} N${c.pos} ø${String(c.bit).replace('.',',')} C=${c.comp}`,descForma(c.antes),descForma(c.depois)].join(' | '))].join('\n')}
 const kgLinha=l=>l.q*l.comp/100*kgm(l.bit);
+// ----- etapas da obra (ordem de execução) -----
+const ETAPAS=['Estacas','Blocos','Sapatas','Vigas baldrames','Pilares','Vigas','Lajes','Escadas','Outros'];
+// pelo nome do elemento (P1 → Pilares, B1/BLOCO → Blocos…); se não der, pelo nome do arquivo
+function etapaDe(elem,arq){const e=String(elem||'').toUpperCase().replace(/\s/g,''),a=String(arq||'').toUpperCase();
+ if(/^(ESTACA|EST\d|E\d)/.test(e))return 'Estacas';
+ if(/^(BLOCO|B\d|BL\d|BC\d)/.test(e))return 'Blocos';
+ if(/^(SAPATA|S\d|SP\d|SAP\d)/.test(e))return 'Sapatas';
+ if(/^(VB|BALDRAME|VIGABALDRAME)/.test(e)||(/^(V\d|VIGA)/.test(e)&&/BALDRAME/.test(a)))return 'Vigas baldrames';
+ if(/^(P\d|PILAR|PR\d|PC\d)/.test(e))return 'Pilares';
+ if(/^(V\d|VIGA|VR\d|VA\d|VC\d|VT\d|VG\d)/.test(e))return 'Vigas';
+ if(/^(L\d|LAJE|LR\d)/.test(e))return 'Lajes';
+ if(/^(ESC|ESCADA)/.test(e))return 'Escadas';
+ for(const [re,et] of [[/ESTACA/,'Estacas'],[/BLOCO/,'Blocos'],[/SAPATA/,'Sapatas'],[/BALDRAME/,'Vigas baldrames'],[/PILAR/,'Pilares'],[/VIGA/,'Vigas'],[/LAJE/,'Lajes'],[/ESCADA/,'Escadas']])if(re.test(a))return et;
+ return 'Outros'}
 // ----- levantamento de aço (para orçamento): feito pelo V SOFT a partir das posições lidas -----
 const impCli=()=>IMP&&IMP.cli&&S.clientes.some(c=>c.id===IMP.cli)?IMP.cli:S.clientes[0]?.id;
-function levantamento(){const o={};
- for(const l of IMP.linhas){const x=o[l.bit]??={m:0,kg:0,kgC:0,pecas:0,aco:new Set()};x.m+=l.q*l.comp/100;x.kg+=kgLinha(l);x.kgC+=pesoCobr({...l,qtd:l.q});x.pecas+=+l.q;x.aco.add(acoDe(l))}
+const levantamento=()=>resumoBits(IMP.linhas);
+function resumoBits(linhas){const o={};
+ for(const l of linhas){const x=o[l.bit]??={m:0,kg:0,kgC:0,pecas:0,aco:new Set()};x.m+=l.q*l.comp/100;x.kg+=kgLinha(l);x.kgC+=pesoCobr({...l,qtd:l.q});x.pecas+=+l.q;x.aco.add(acoDe(l))}
  const bits=Object.keys(o).map(Number).sort((a,b)=>a-b);
  const tot=bits.reduce((a,b)=>({m:a.m+o[b].m,kg:a.kg+o[b].kg,kgC:a.kgC+o[b].kgC,pecas:a.pecas+o[b].pecas}),{m:0,kg:0,kgC:0,pecas:0});
  return {o,bits,tot}}
@@ -819,22 +844,71 @@ V.importar=()=>{
  <div class="grid2" style="margin-top:16px">${semTab?cardLevantamento():`<div class="card"><b>Conferência por bitola</b><table style="margin-top:8px"><thead><tr><th>Bitola</th><th class="n">Lido</th><th class="n">Resumo do projeto</th><th></th></tr></thead><tbody>
  ${bits.map(b=>`<tr><td>Ø ${String(b).replace('.',',')}</td><td class="n">${temM(b)?nf(lidoM(b),1)+' m':nf(lido(b),1)+' kg'}</td><td class="n">${temM(b)?nf(IMP.resumoM[b],1)+' m':temKg(b)?nf(IMP.resumo[b],1)+' kg (+10%)':'—'}</td><td>${okB(b)===null?'<span class="tag">sem resumo</span>':okB(b)?'<span class="tag t-ok">confere</span>':'<span class="tag t-a">diverge</span>'}</td></tr>`).join('')}</tbody></table>
  <p class="note">Cada linha também é conferida: quantidade × comprimento tem que dar o total da tabela. No TQS, a quantidade de cada elemento vem das chamadas do desenho (ex.: 2 N11 ø10.0 C=520) e precisa somar a quantidade da tabela.</p></div>`}
- <div class="card"><b>Gerar pedido</b><div class="form" style="margin-top:8px"><div><label>Cliente</label><select id="iCli">${S.clientes.map(c=>`<option value="${c.id}" ${c.id===impCli()?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div><div><label>Obra / referência</label><input id="iObra" value="${esc(IMP.obra)}"></div><div><label>Entrega</label><input id="iEnt" type="date" value="${esc(IMP.ent||hoje())}"></div></div>
- <p class="row" style="margin-top:10px"><button class="p" data-act="impGerar">Criar pedido com ${ls.length} posições</button><button data-act="impLev">Imprimir levantamento / orçamento</button><button data-act="clientes">Clientes</button></p>
+ <div class="card"><b>Orçamento ou pedido</b><div class="form" style="margin-top:8px"><div><label>Cliente</label><select id="iCli">${S.clientes.map(c=>`<option value="${c.id}" ${c.id===impCli()?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div>
+ <div><label>Orçamento</label><select id="iOrc"><option value="">Novo orçamento</option>${S.orcamentos.filter(o=>o.cli===impCli()).sort((a,b)=>b.num-a.num).map(o=>`<option value="${o.id}" ${o.id===IMP.orc?'selected':''}>#${o.num} · ${esc(o.obra)}</option>`).join('')}</select></div>
+ <div><label>Obra / referência</label><input id="iObra" value="${esc(IMP.obra)}"></div><div><label>Entrega (se for pedido)</label><input id="iEnt" type="date" value="${esc(IMP.ent||hoje())}"></div></div>
+ <p style="margin:10px 0 0"><b>Etapas encontradas:</b> ${ETAPAS.filter(et=>ls.some(l=>l.etapa===et)).map(et=>{const x=ls.filter(l=>l.etapa===et);return `<span class="tag" style="margin:2px">${et} · ${x.length} pos. · ${nf(x.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0))} kg</span>`}).join(' ')}</p>
+ <p class="row" style="margin-top:10px"><button class="p" data-act="impOrc">Adicionar ao orçamento (separado por etapa)</button><button data-act="impGerar">Criar pedido direto</button><button data-act="impLev">Imprimir levantamento</button><button data-act="clientes">Clientes</button></p>
  <p class="note">Arquivos: ${IMP.arquivos.map(a=>esc(a.nome)+' ('+a.linhas+' posições)').join(', ')}</p></div></div>
  ${IMP.aplicadas?`<div class="card" style="border-color:var(--acc)"><b>${IMP.aplicadas} correção(ões) de importações anteriores deste projeto aplicada(s).</b> <span class="note">Aparecem com o selo “corrigido antes”.</span></div>`:''}
  ${IMP.avisos.length?`<div class="card">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`:''}
  <h2>Posições lidas — confira e corrija se precisar</h2>
- <div class="scroll"><table><thead><tr><th>Elem.</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th>Desenho</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Qtd</th><th class="n">Corte cm</th><th class="n" title="Comprimento para cobrança (soma das cotas / regra do estribo)">Cobr. cm</th><th class="n">kg</th><th></th><th></th></tr></thead><tbody>
- ${ls.map(l=>`<tr style="${l.ok?'':'background:color-mix(in srgb,var(--hot) 10%,transparent)'}"><td><input class="inp-s" style="width:64px;text-align:left;font-weight:600" data-imp="${l.id}" data-k="elem" value="${esc(l.elem)}"></td><td>N${l.pos}</td>
+ <div class="scroll"><table><thead><tr><th>Elem.</th><th>Etapa</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th>Desenho</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Qtd</th><th class="n">Corte cm</th><th class="n" title="Comprimento para cobrança (soma das cotas / regra do estribo)">Cobr. cm</th><th class="n">kg</th><th></th><th></th></tr></thead><tbody>
+ ${ls.map(l=>`<tr style="${l.ok?'':'background:color-mix(in srgb,var(--hot) 10%,transparent)'}"><td><input class="inp-s" style="width:64px;text-align:left;font-weight:600" data-imp="${l.id}" data-k="elem" value="${esc(l.elem)}"></td><td><select class="inp-s" style="width:118px;text-align:left" data-imp="${l.id}" data-k="etapa">${ETAPAS.map(et=>`<option ${et===l.etapa?'selected':''}>${et}</option>`).join('')}</select></td><td>N${l.pos}</td>
  <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${optBits(l.bit)}</select></td>
  <td><select class="inp-s" style="width:112px;text-align:left" data-imp="${l.id}" data-k="fmt">${['Reta','L','U','Estribo','Grampo','Suspensao','Gancho','GrampoS'].map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="0.1" data-imp="${l.id}" data-k="${k}" value="${esc(l[k]||'')}"></td>`).join('')}
  <td class="n">${nf(compCobr({...l,qtd:l.q}),(compCobr({...l,qtd:l.q})%1)?1:0)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${nf(l.emX.doProjeto)}, C=${nf(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="O projeto indica C=${nf(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${nf(l.comp,(l.comp%1)?1:0)} cm">C proj. ${nf(l.compProj)} → ${nf(l.comp,(l.comp%1)?1:0)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
+// ----- orçamentos por cliente, separados por etapa de obra (o cliente fecha etapa por etapa) -----
+let orcAberto=null,filtroOrcCli='',etAbertas=new Set();
+const orc=id=>S.orcamentos.find(o=>o.id===id);
+const etapaOrc=(o,id)=>o&&o.etapas.find(e=>e.id===id);
+function totEtapa(o,et){let kg=0,kgC=0,pecas=0;for(const l of et.linhas){kg+=kgLinha(l);kgC+=pesoCobr({...l,qtd:l.q});pecas+= +l.q}return {kg,kgC,pecas,valor:kgC*(+o.precoKg||0)}}
+function totOrc(o){const r={kgC:0,valor:0,fechado:0,aberto:0,perdido:0};
+ for(const et of o.etapas){const t=totEtapa(o,et);r.kgC+=t.kgC;r.valor+=t.valor;r[et.status==='Fechada'?'fechado':et.status==='Perdida'?'perdido':'aberto']+=t.valor}return r}
+const ordEtapas=o=>[...o.etapas].sort((a,b)=>ETAPAS.indexOf(a.nome)-ETAPAS.indexOf(b.nome)||String(a.criado).localeCompare(String(b.criado)));
+const tagEtapa=et=>`<span class="tag ${et.status==='Fechada'?'t-ok':et.status==='Perdida'?'t-a':'t-w'}">${esc(et.status)}</span>`;
+function tabelaPos(ls){const ord=[...ls].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos);
+ return `<div class="scroll"><table><thead><tr><th>Elemento</th><th>Pos.</th><th>Ø</th><th>Aço</th><th>Formato e cotas (cm)</th><th class="n">Qtd</th><th class="n">C. unit. (cm)</th><th class="n">C. total (m)</th><th class="n">Peso (kg)</th></tr></thead><tbody>
+ ${ord.map(l=>`<tr><td>${esc(l.elem)}</td><td>N${esc(l.pos)}</td><td>${String(l.bit).replace('.',',')}</td><td>${acoDe(l)}</td><td>${desenho(l)}<br><span class="note">${esc(fmtNome(l.fmt))}</span></td><td class="n">${nf(l.q)}</td><td class="n">${nf(l.comp,(l.comp%1)?1:0)}</td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td></tr>`).join('')}</tbody></table></div>`}
+V.orcamentos=()=>{const o=orcAberto&&orc(orcAberto);if(o)return telaOrc(o);orcAberto=null;
+ const lst=S.orcamentos.filter(x=>!filtroOrcCli||x.cli===filtroOrcCli).sort((a,b)=>b.num-a.num);
+ const tot=lst.reduce((a,x)=>{const t=totOrc(x);a.v+=t.valor;a.f+=t.fechado;a.ab+=t.aberto;return a},{v:0,f:0,ab:0});
+ return `<div class="top"><div><h1>Orçamentos</h1><p class="sub">Por cliente e por etapa de obra — o cliente fecha etapa por etapa</p></div><span class="row"><select id="fOrcCli" style="width:auto"><option value="">Todos os clientes</option>${S.clientes.map(c=>`<option value="${c.id}" ${c.id===filtroOrcCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select><a class="btn p" href="#importar" style="text-decoration:none;display:inline-flex;align-items:center">Importar projeto</a></span></div>
+ <div class="kpis"><div class="kpi"><b>${lst.length}</b><span>orçamentos${filtroOrcCli?' deste cliente':''}</span></div><div class="kpi"><b>${brl(tot.ab)}</b><span>em aberto (etapas não fechadas)</span></div><div class="kpi"><b>${brl(tot.f)}</b><span>etapas fechadas</span></div><div class="kpi"><b>${tot.v?nf(tot.f/tot.v*100):0}%</b><span>do valor orçado já fechado</span></div></div>
+ <div class="scroll" style="margin-top:16px"><table class="stack"><thead><tr><th>Orçamento</th><th>Cliente</th><th>Obra</th><th>Etapas</th><th class="n">Peso</th><th class="n">Valor</th><th class="n">Fechado</th><th></th></tr></thead><tbody>
+ ${lst.map(x=>{const t=totOrc(x);return `<tr><td><b>#${x.num}</b><br><span class="note">${dtf(x.data)}</span></td><td>${esc(cli(x.cli).nome)}</td><td>${esc(x.obra)}</td><td>${ordEtapas(x).map(et=>`<span class="tag ${et.status==='Fechada'?'t-ok':et.status==='Perdida'?'t-a':''}" style="margin:2px" title="${esc(et.status)}">${esc(et.nome)}</span>`).join(' ')||'—'}</td><td class="n">${nf(t.kgC)} kg</td><td class="n">${brl(t.valor)}</td><td class="n">${brl(t.fechado)}</td><td><button class="s" data-act="abrirOrc" data-id="${x.id}">Abrir</button></td></tr>`}).join('')||'<tr><td colspan="8" class="muted">Nenhum orçamento ainda. Importe um projeto e clique em “Adicionar ao orçamento”.</td></tr>'}</tbody></table></div>`};
+function telaOrc(o){const t=totOrc(o),c=cli(o.cli),ets=ordEtapas(o);
+ return `<p style="margin:0 0 6px"><a href="#orcamentos" data-act="voltarOrc">← Todos os orçamentos</a></p>
+ <div class="top"><div><h1>Orçamento #${o.num}</h1><p class="sub">${esc(c.nome)} · ${esc(o.obra)} · criado em ${dtf(o.data)}</p></div><span class="row"><button data-act="printOrc" data-id="${o.id}">Imprimir orçamento</button><button class="p" data-act="addEtapaImp" data-id="${o.id}">Importar mais uma etapa</button></span></div>
+ <div class="card"><div class="form"><div><label>Obra</label><input id="oObra" value="${esc(o.obra)}"></div><div><label>Preço R$/kg deste orçamento</label><input id="oPr" type="number" step="0.01" value="${esc(o.precoKg)}"></div><div style="grid-column:span 2"><label>Observações (saem na impressão)</label><input id="oObs" value="${esc(o.obs||'')}"></div></div></div>
+ <div class="kpis"><div class="kpi"><b>${ets.length}</b><span>etapas · ${ets.filter(e=>e.status==='Fechada').length} fechada(s)</span></div><div class="kpi"><b>${nf(t.kgC)} kg</b><span>peso de cobrança</span></div><div class="kpi"><b>${brl(t.valor)}</b><span>valor total orçado</span></div><div class="kpi"><b>${brl(t.fechado)}</b><span>fechado · ${brl(t.aberto)} em aberto</span></div></div>
+ <h2>Etapas da obra</h2>
+ ${ets.map(et=>{const te=totEtapa(o,et);return `<details class="card etapa" data-et="${et.id}" ${etAbertas.has(et.id)?'open':''}>
+  <summary style="cursor:pointer;list-style:none"><div class="row" style="justify-content:space-between"><div class="row"><h3>${esc(et.nome)}</h3>${tagEtapa(et)}${et.pedido?`<span class="tag">Pedido #${et.pedido}</span>`:''}</div>
+  <div class="row"><span>${nf(te.pecas)} peças · <b>${nf(te.kgC,1)} kg</b> · <b>${brl(te.valor)}</b></span><span class="note">${etAbertas.has(et.id)?'▴ fechar':'▾ detalhamento'}</span></div></div></summary>
+  <div style="margin-top:12px"><p class="row">${et.status!=='Fechada'?`<button class="s p" data-act="fecharEtapa" data-o="${o.id}" data-id="${et.id}">Cliente fechou esta etapa → gerar pedido</button><button class="s" data-act="perderEtapa" data-o="${o.id}" data-id="${et.id}">${et.status==='Perdida'?'Reabrir etapa':'Marcar como perdida'}</button>`:`<span class="note">Fechada em ${dtf(et.fechadaEm)} · pedido #${et.pedido}</span>`}<button class="s" data-act="printEtapa" data-o="${o.id}" data-id="${et.id}">Imprimir etapa</button>${et.status!=='Fechada'?`<button class="s" data-act="delEtapa" data-o="${o.id}" data-id="${et.id}">Excluir etapa</button>`:''}</p>
+  <p class="note">Lido de: ${esc((et.arquivos||[]).join(', '))}</p>
+  <b>Resumo por bitola</b>${tabelaResumo(resumoBits(et.linhas))}
+  <h3 style="margin-top:16px">Detalhamento lido do projeto (${et.linhas.length} posições)</h3>${tabelaPos(et.linhas)}</div></details>`}).join('')||'<p class="muted">Nenhuma etapa ainda. Use “Importar mais uma etapa”.</p>'}
+ <p class="row" style="margin-top:8px"><button class="s" data-act="delOrc" data-id="${o.id}">Excluir orçamento</button></p>`}
+function printOrc(o,ets){const c=cli(o.cli);let tKg=0,tV=0;const tot=ets.map(et=>{const te=totEtapa(o,et);tKg+=te.kgC;tV+=te.valor;return te});
+ imprimir(`<div class="row" style="justify-content:space-between;align-items:end"><div>${logoImg()}<h1 style="margin-top:8px">Orçamento #${o.num}${ets.length===1?' · '+esc(ets[0].nome):''}</h1>
+ <p style="margin:4px 0 0">${esc(S.cfg.empresa)} · Cliente: <b>${esc(c.nome)}</b> · Obra: <b>${esc(o.obra)}</b></p></div><div style="text-align:right"><b>${dtf(hoje())}</b><br><span class="note">Preço: ${brl(o.precoKg)}/kg</span></div></div>
+ <h2>Resumo por etapa da obra</h2><table><thead><tr><th>Etapa</th><th>Situação</th><th class="n">Peças</th><th class="n">Peso cobrança</th><th class="n">Valor</th></tr></thead><tbody>
+ ${ets.map((et,i)=>`<tr><td><b>${esc(et.nome)}</b></td><td>${esc(et.status)}</td><td class="n">${nf(tot[i].pecas)}</td><td class="n">${nf(tot[i].kgC,1)} kg</td><td class="n">${brl(tot[i].valor)}</td></tr>`).join('')}</tbody>
+ <tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(tKg,1)} kg</b></td><td class="n"><b style="font-size:18px">${brl(tV)}</b></td></tr></tfoot></table>
+ <p>Valores para aço cortado e dobrado a ${brl(o.precoKg)}/kg.${ets.length>1?' Cada etapa pode ser fechada separadamente.':''}</p>${o.obs?`<p><b>Obs.:</b> ${esc(o.obs)}</p>`:''}
+ ${ets.map((et,i)=>`<div style="break-before:${i?'page':'auto'}"><h2 style="border-bottom:3px solid var(--ink);padding-bottom:4px;margin-top:22px">${esc(et.nome)} <span class="note" style="font-family:Inter">${nf(tot[i].pecas)} peças · ${nf(tot[i].kgC,1)} kg · ${brl(tot[i].valor)}</span></h2>
+ ${tabelaPos(et.linhas)}<b>Resumo por bitola</b>${tabelaResumo(resumoBits(et.linhas))}</div>`).join('')}
+ <p class="note">Peso para cobrança: soma das cotas de cada barra; estribos pelo perímetro + acréscimo por bitola.</p>`)}
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('etapa')){d.open?etAbertas.add(d.dataset.et):etAbertas.delete(d.dataset.et);const s=d.querySelector('summary .note');if(s)s.textContent=d.open?'▴ fechar':'▾ detalhamento'}},true);
 // ---------- render / rotas ----------
 function rota(){const h=location.hash.slice(1);return V[h]?h:'painel'}
 function render(){pendRender=false;const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r))}
 window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+// clicar em "Orçamentos" no menu sempre volta para a lista
+$('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')==='#orcamentos'){orcAberto=null;if(location.hash==='#orcamentos')render()}});
 
 function reabrirPed(id){modal(telaPedido(ped(id)))}
 const A={
@@ -909,7 +983,42 @@ Object.assign(A,{
   <div class="cj">${esc(x.elem)||'—'}</div><div style="display:flex;align-items:center;justify-content:center">${desenho(x,true)}</div>
   <div class="os"><span>O.S.<br><b>${os}</b></span><span>Pedido<br><b style="font-size:15px">${p.num}</b></span></div></div>`}).join('')}</div>
   <p class="note" style="margin-top:6px">Uma ficha por posição, ordenada por elemento. Recorte e prenda no feixe. A coluna vertical mostra o elemento (conjunto).</p>`)},
- impLimpar(){IMP=null;render()},
+ impLimpar(){IMP=null;impDestino=null;render()},
+ // ----- orçamentos -----
+ impOrc(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
+  const cliId=$('#iCli').value,obra=$('#iObra').value.trim();let o=orc($('#iOrc').value);
+  if(!o){o={id:uid(),num:Math.max(0,...S.orcamentos.map(x=>+x.num||0))+1,cli:cliId,obra,data:hoje(),precoKg:+cli(cliId).precoKg||0,obs:'',etapas:[]};S.orcamentos.push(o)}
+  const arqs=IMP.arquivos.map(a=>a.nome),nomes=[],pulou=[];
+  for(const nome of ETAPAS){const ls=IMP.linhas.filter(l=>(l.etapa||'Outros')===nome);if(!ls.length)continue;
+   // mesmo arquivo de uma etapa já fechada: não duplica (só um arquivo novo/revisado vira etapa nova)
+   if(o.etapas.some(e=>e.nome===nome&&e.status==='Fechada'&&arqs.some(a=>(e.arquivos||[]).includes(a)))){pulou.push(nome);continue}
+   // etapa já fechada não muda: o que chegar depois vira uma etapa nova (aditivo)
+   let et=o.etapas.find(e=>e.nome===nome&&e.status!=='Fechada');
+   if(!et){et={id:uid(),nome,status:'Em orçamento',criado:isoLocal().slice(0,16),arquivos:[],linhas:[]};o.etapas.push(et)}
+   // o mesmo arquivo importado de novo (revisão) substitui as posições dele
+   et.linhas=et.linhas.filter(x=>!arqs.includes(x.arq));for(const a of arqs)if(!et.arquivos.includes(a))et.arquivos.push(a);
+   et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,aco:l.aco||'',arq:l.arq,fonte:l.fonte})));
+   nomes.push(nome)}
+  const nc=registrarCorrecoes(IMP);IMP=null;impDestino=null;save();orcAberto=o.id;etAbertas=new Set();
+  if(location.hash==='#orcamentos')render();else location.hash='orcamentos';
+  toast(`Orçamento #${o.num}: ${nomes.join(', ')||'nada novo'}`+(pulou.length?` · ${pulou.join(', ')} já fechada(s) com este arquivo, não duplicada(s)`:'')+(nc?` · ${nc} correção(ões) guardada(s)`:''))},
+ abrirOrc(e){orcAberto=e.dataset.id;etAbertas=new Set();render();scrollTo(0,0)},
+ voltarOrc(){orcAberto=null;if(location.hash!=='#orcamentos')location.hash='orcamentos';else render()},
+ addEtapaImp(e){const o=orc(e.dataset.id);IMP=null;impDestino={cli:o.cli,orc:o.id,obra:o.obra};location.hash='importar';toast('Escolha o PDF da etapa: ele vai para o orçamento #'+o.num)},
+ printOrc(e){const o=orc(e.dataset.id),ets=ordEtapas(o).filter(et=>et.status!=='Perdida');if(!ets.length)return toast('Nenhuma etapa para imprimir');printOrc(o,ets)},
+ printEtapa(e){const o=orc(e.dataset.o);printOrc(o,[etapaOrc(o,e.dataset.id)])},
+ perderEtapa(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.id);et.status=et.status==='Perdida'?'Em orçamento':'Perdida';save();render()},
+ delEtapa(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.id);confirmar(`Excluir a etapa ${et.nome} deste orçamento?`,()=>{o.etapas=o.etapas.filter(x=>x.id!==et.id);save();render()})},
+ delOrc(e){const o=orc(e.dataset.id);if(o.etapas.some(et=>et.status==='Fechada'))return toast('Este orçamento tem etapas fechadas (com pedido): não pode ser excluído');
+  confirmar(`Excluir o orçamento #${o.num} inteiro?`,()=>{S.orcamentos=S.orcamentos.filter(x=>x.id!==o.id);orcAberto=null;save();render()})},
+ fecharEtapa(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.id),te=totEtapa(o,et);
+  modal(`<h3>Cliente fechou: ${esc(et.nome)}</h3><p>${esc(cli(o.cli).nome)} · ${esc(o.obra)}<br>${nf(te.pecas)} peças · ${nf(te.kgC,1)} kg · <b>${brl(te.valor)}</b></p>
+  <p class="note">Vai gerar um pedido só com esta etapa, liberado para o plano de corte.</p><div class="form" style="margin:12px 0"><div><label>Entrega</label><input id="fEnt" type="date" value="${hoje()}"></div></div>
+  <p class="row"><button class="p" id="fEtOk">Gerar pedido</button><button data-act="fechar">Cancelar</button></p>`);
+  $('#fEtOk').onclick=()=>{const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
+   S.pedidos.push({id:uid(),num,cli:o.cli,obra:`${o.obra} — ${et.nome}`,entrega:$('#fEnt').value||hoje(),status:'Aberto',fin:'A faturar',nf:'',precoKg:+o.precoKg||0,orc:o.id,etapa:et.nome,origem:'Orçamento #'+o.num,
+    pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando'}))});
+   Object.assign(et,{status:'Fechada',pedido:num,fechadaEm:hoje()});save();fechar();render();toast(`${et.nome} fechada · pedido #${num} criado`)}},
  impLev(){const c=cli($('#iCli')?.value||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
   const ord=[...IMP.linhas].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos);
   imprimir(`<div class="row" style="justify-content:space-between;align-items:end"><div>${logoImg()}<h1 style="margin-top:8px">Levantamento de aço</h1>
@@ -942,13 +1051,20 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')fechar()});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='fProd'){filtroProd=t.value;render()}
  if(t.id==='impF'&&t.files.length)importarArquivos([...t.files]);
- if(t.dataset.imp){const l=IMP.linhas.find(x=>x.id===t.dataset.imp);const k=t.dataset.k;l[k]=k==='fmt'||k==='elem'?t.value.trim():(+t.value||0);if(k==='elem')l.semElem=!l[k]||l[k]==='?';if(k==='q')l.q=Math.round(l.q);
+ if(t.dataset.imp&&t.dataset.k==='etapa'){const l=IMP.linhas.find(x=>x.id===t.dataset.imp);l.etapa=t.value;l.etapaManual=true;render();return}
+ if(t.dataset.imp){const l=IMP.linhas.find(x=>x.id===t.dataset.imp);const k=t.dataset.k;l[k]=k==='fmt'||k==='elem'?t.value.trim():(+t.value||0);if(k==='elem'){l.semElem=!l[k]||l[k]==='?';if(!l.etapaManual)l.etapa=etapaDe(l.elem,l.arq)}if(k==='q')l.q=Math.round(l.q);
   // grampo em S: o corte segue a regra (largura + 2 dobras de 10φ) quando muda formato, largura ou bitola
   if(l.fmt==='GrampoS'&&['fmt','a','bit'].includes(k)){if(l.compProj==null)l.compProj=l.comp;l.comp=Math.round((+l.a+2*dobraS(l.bit))*10)/10;if(l.comp===l.compProj)l.compProj=undefined}
   l.ok=true;l.edit=true;render()}
  if(t.id==='nFmt')$('#fmtHelp').textContent='Comprimento de corte: '+FMTS[t.value];
  // dados do pedido da importação ficam guardados (a tela é redesenhada a cada correção de posição)
- if(IMP&&t.id==='iCli'){IMP.cli=t.value;const v=$('#impValor');if(v)v.innerHTML=valorOrc()}
+ if(IMP&&t.id==='iCli'){IMP.cli=t.value;IMP.orc='';render()}// atualiza valor e a lista de orçamentos do cliente
+ if(IMP&&t.id==='iOrc'){IMP.orc=t.value;const o=S.orcamentos.find(x=>x.id===t.value);if(o){IMP.obra=o.obra;$('#iObra').value=o.obra}}
+ if(t.id==='fOrcCli'){filtroOrcCli=t.value;render()}
+ // dados do orçamento aberto salvam ao sair do campo
+ if(orcAberto&&['oPr','oObra','oObs'].includes(t.id)){const o=S.orcamentos.find(x=>x.id===orcAberto);if(!o)return;
+  if(t.id==='oPr')o.precoKg=+t.value||0;else if(t.id==='oObra')o.obra=t.value.trim();else o.obs=t.value.trim();
+  save();if(t.id==='oPr')render();toast('Orçamento salvo')}
  if(IMP&&t.id==='iObra')IMP.obra=t.value;
  if(IMP&&t.id==='iEnt')IMP.ent=t.value;
  if(t.dataset.cpr){const c=S.clientes.find(x=>x.id===t.dataset.cpr);c.precoKg=+t.value||0;save();render();toast('Preço atualizado')}});
