@@ -60,6 +60,8 @@ label{display:block;font-size:13px;color:var(--mut);font-weight:500}
 .meter{height:10px;background:var(--pan);border-radius:5px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
 /* ----- tela de orçamentos ----- */
 .orc-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.ferr .novo{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.ferr .novo svg{width:18px;height:18px}
+.add-item{margin:0 20px 8px;padding:14px;border:1px dashed var(--line);border-radius:12px}
 .orc-top h1{font-size:clamp(30px,3.4vw,40px)}.ferr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ferr select{width:auto;min-width:200px}
 .busca{position:relative;display:block}.busca svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--mut);pointer-events:none}.busca input{padding-left:38px;min-width:300px}
 .tabela-orc{border:1px solid var(--line);border-radius:12px;background:var(--bg);box-shadow:0 1px 3px #0b25450f}
@@ -1260,7 +1262,7 @@ const ICO={
  relogio:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
  resumo:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',lista:'<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
  materiais:'<path d="M12 3l8 4v10l-8 4-8-4V7l8-4z"/><path d="M4 7l8 4 8-4M12 11v10"/>',estudos:'<path d="M9 3h6M10 3v6l-6 11h16L14 9V3"/>',
- seta:'<path d="M5 12h14M13 6l6 6-6 6"/>',chev:'<path d="M9 6l6 6-6 6"/>'};
+ seta:'<path d="M5 12h14M13 6l6 6-6 6"/>',mais:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 6l6 6-6 6"/>'};
 const ico=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]||ICO.Outros}</svg>`;
 const PREF={Estacas:'E',Blocos:'B',Sapatas:'S','Vigas baldrames':'VB',Pilares:'P',Vigas:'V',Lajes:'L',Escadas:'ES',Outros:'O'};
 const situacao=et=>et.status==='Fechada'?{t:'Fechada',c:'ok'}:et.status==='Perdida'?{t:'Perdida',c:'perd'}:{t:'Em aberto',c:'ab'};
@@ -1280,30 +1282,40 @@ V.orcamentos=()=>{
  const o=orcAberto&&orc(orcAberto);
  return `<div class="orc-top"><div><h1>Orçamentos</h1><p class="sub">Gerencie os orçamentos e acompanhe as etapas de cada obra</p></div>
  <div class="ferr"><select id="fOrcCli"><option value="">Todos os clientes</option>${S.clientes.map(c=>`<option value="${c.id}" ${c.id===filtroOrcCli?'selected':''}>${esc(c.nome)}</option>`).join('')}</select>
- <label class="busca">${ico('busca')}<input id="fOrcBusca" type="search" placeholder="Buscar orçamento, cliente ou obra…" value="${esc(buscaOrc)}" aria-label="Buscar orçamento, cliente ou obra"></label></div></div>
+ <label class="busca">${ico('busca')}<input id="fOrcBusca" type="search" placeholder="Buscar orçamento, cliente ou obra…" value="${esc(buscaOrc)}" aria-label="Buscar orçamento, cliente ou obra"></label>
+ <button class="p novo" data-act="novoOrc">${ico('mais')}Novo orçamento</button></div></div>
  <div class="tabela-orc scroll"><table class="stack"><thead><tr><th>#</th><th>Cliente</th><th>Obra</th><th class="n">Peso</th><th class="n">Valor</th><th>Etapas</th><th class="n">Fechado</th><th class="n">Ações</th></tr></thead><tbody>
  ${lst.map(x=>{const tt=totOrc(x),sel=x.id===orcAberto;return `<tr class="${sel?'sel':''}" data-act="abrirOrc" data-id="${x.id}"><td><b>#${x.num}</b></td><td>${esc(cli(x.cli).nome)}</td><td>${esc(x.obra)}</td><td class="n">${nf(tt.kgC)} kg</td><td class="n">${brl(tt.valor)}</td>
   <td>${ordEtapas(x).map(et=>`<span class="chip ${situacao(et).c}" title="${esc(situacao(et).t)}">${esc(et.nome)}</span>`).join('')||'—'}</td><td class="n">${brl(tt.fechado)}</td>
-  <td class="n"><button class="abrir ${sel?'sel':''}" data-act="abrirOrc" data-id="${x.id}">Abrir ${ico('seta')}</button></td></tr>`}).join('')||`<tr><td colspan="8" class="muted" style="padding:18px">${S.orcamentos.length?'Nenhum orçamento encontrado com esse filtro.':'Nenhum orçamento ainda. Importe um projeto e clique em “Adicionar ao orçamento”.'}</td></tr>`}</tbody></table></div>
+  <td class="n"><button class="abrir ${sel?'sel':''}" data-act="abrirOrc" data-id="${x.id}">Abrir ${ico('seta')}</button></td></tr>`}).join('')||`<tr><td colspan="8" class="muted" style="padding:18px">${S.orcamentos.length?'Nenhum orçamento encontrado com esse filtro.':'Nenhum orçamento ainda. Clique em “Novo orçamento” para montar à mão, ou importe um projeto e use “Adicionar ao orçamento”.'}</td></tr>`}</tbody></table></div>
  ${o?painelOrc(o):''}`};
 function painelOrc(o){const ets=ordEtapas(o);if(!ets.some(e=>e.id===etSel))etSel=ets[0]?.id||null;const et=etapaOrc(o,etSel);
  return `<div class="orc-det"><section class="painel"><div class="painel-h">${ico('camadas','i24')}<h3>Etapas do Orçamento #${o.num}</h3>
   <details class="menu3"><summary aria-label="Ações do orçamento">⋯</summary><div class="menu-lista">
-   <button data-act="printOrc" data-id="${o.id}">Imprimir orçamento completo</button><button data-act="addEtapaImp" data-id="${o.id}">Importar mais uma etapa</button><button data-act="delOrc" data-id="${o.id}">Excluir orçamento</button></div></details></div>
-  ${ets.map(e=>{const te=totEtapa(o,e);return `<button class="etp ${e.id===etSel?'sel':''}" data-act="selEt" data-id="${e.id}">${ico(e.nome,'i34')}<span class="etp-t"><b>${esc(e.nome)}${e.status!=='Em orçamento'?` <span class="chip ${situacao(e).c}">${situacao(e).t}</span>`:''}</b><small>${nf(te.kgC)} kg <span>|</span> ${brl(te.valor)}</small></span>${ico('chev','i18')}</button>`}).join('')||'<p class="muted" style="padding:16px">Nenhuma etapa ainda. Use “Importar mais uma etapa” no menu ⋯.</p>'}
+   <button data-act="printOrc" data-id="${o.id}">Imprimir orçamento completo</button><button data-act="addEtapaMan" data-id="${o.id}">Adicionar etapa manual</button><button data-act="addEtapaImp" data-id="${o.id}">Importar mais uma etapa</button><button data-act="delOrc" data-id="${o.id}">Excluir orçamento</button></div></details></div>
+  ${ets.map(e=>{const te=totEtapa(o,e);return `<button class="etp ${e.id===etSel?'sel':''}" data-act="selEt" data-id="${e.id}">${ico(e.nome,'i34')}<span class="etp-t"><b>${esc(e.nome)}${e.status!=='Em orçamento'?` <span class="chip ${situacao(e).c}">${situacao(e).t}</span>`:''}</b><small>${nf(te.kgC)} kg <span>|</span> ${brl(te.valor)}</small></span>${ico('chev','i18')}</button>`}).join('')||'<p class="muted" style="padding:16px">Nenhuma etapa ainda. Use “Adicionar etapa manual” ou “Importar mais uma etapa” no menu ⋯.</p>'}
   <div class="orc-campos"><div><label for="oPr">Preço R$/kg deste orçamento</label><input id="oPr" type="number" step="0.01" value="${esc(o.precoKg)}"></div>
    <div><label for="oObra">Obra</label><input id="oObra" value="${esc(o.obra)}"></div><div><label for="oObs">Observações (saem na impressão)</label><input id="oObs" value="${esc(o.obs||'')}"></div></div></section>
  ${et?detalheEtapa(o,et):'<section class="painel"></section>'}</div>`}
-function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),pr=+o.precoKg||0;
+// orçamento manual: o usuário digita as peças da etapa (mesmas regras de corte e cobrança do leitor)
+function formItem(o,et){const ult=et.linhas[et.linhas.length-1];
+ return `<div class="add-item"><b>Adicionar item</b><div class="form" style="margin-top:8px">
+ <div><label for="oiElem">Elemento</label><input id="oiElem" placeholder="P1, V2, B3…" value="${esc(ult?ult.elem:'')}"></div><div><label for="oiPos">Posição</label><input id="oiPos" placeholder="N${Math.max(0,...et.linhas.map(l=>+l.pos||0))+1}"></div>
+ <div><label for="oiBit">Bitola (mm)</label><select id="oiBit">${optBits(ult?ult.bit:10)}</select></div>
+ <div><label for="oiFmt">Formato</label><select id="oiFmt">${Object.keys(FMTS).map(f=>`<option value="${f}">${fmtNome(f)}</option>`).join('')}</select></div>
+ <div><label for="oiA">A (cm)</label><input id="oiA" type="number" min="0" step="0.1"></div><div><label for="oiB">B (cm)</label><input id="oiB" type="number" min="0" step="0.1"></div><div><label for="oiC">C (cm)</label><input id="oiC" type="number" min="0" step="0.1"></div>
+ <div><label for="oiQ">Quantidade</label><input id="oiQ" type="number" min="1"></div><div><button class="p" data-act="addItemOrc" data-o="${o.id}" data-et="${et.id}">Adicionar</button></div></div>
+ <p class="note" id="oiHelp">Comprimento de corte: ${FMTS.Reta}</p></div>`}
+function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),pr=+o.precoKg||0,ed=et.status!=='Fechada';
  const abas=[['resumo','Resumo','resumo'],['itens','Itens','lista'],['materiais','Materiais','materiais'],['estudos','Estudos','estudos']];
  const ord=[...et.linhas].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos||(a.varIdx||0)-(b.varIdx||0));
  const pref=PREF[et.nome]||'I';
  let corpo='';
  if(abaEt==='resumo')corpo=`<div class="cards4"><div class="card4">${ico('peso')}<div><span>Peso</span><b>${nf(te.kgC)} kg</b></div></div><div class="card4">${ico('valor')}<div><span>Valor</span><b>${brl(te.valor)}</b></div></div>
   <div class="card4">${ico('itens')}<div><span>Itens</span><b>${nf(et.linhas.length)}</b></div></div><div class="card4">${ico('relogio')}<div><span>Status</span>${pillSit(et)}</div></div></div>
-  <h3 class="sec">Itens da Etapa</h3><div class="scroll itens-et"><table class="stack"><thead><tr><th>Item</th><th>Descrição</th><th>Aço</th><th class="n">Peso (kg)</th><th class="n">Quantidade</th><th class="n">Valor Unit. (R$)</th><th class="n">Valor Total (R$)</th></tr></thead><tbody>
-  ${ord.map((l,i)=>{const kg=pesoCobr({...l,qtd:l.q});return `<tr><td><b>${pref}${String(i+1).padStart(2,'0')}</b></td><td>${esc(l.elem)} · N${esc(l.pos)} Ø${String(l.bit).replace('.',',')} ${esc(fmtNome(l.fmt))}<br><span class="note">corte ${nf(l.comp,(l.comp%1)?1:0)} cm${l.varGrupo?` · VAR ${l.varIdx}/${l.varN}`:''}</span></td><td>${acoDe(l)}</td><td class="n">${nf(kg,2)}</td><td class="n">${nf(l.q)}</td><td class="n">${nf(pr,2)}</td><td class="n"><b>${nf(kg*pr,2)}</b></td></tr>`}).join('')}</tbody>
-  <tfoot><tr><td colspan="3"><b>Total da etapa</b></td><td class="n"><b>${nf(te.kgC,2)}</b></td><td class="n"><b>${nf(te.pecas)}</b></td><td></td><td class="n"><b>${nf(te.valor,2)}</b></td></tr></tfoot></table></div>`;
+  ${ed?formItem(o,et):''}<h3 class="sec">Itens da Etapa</h3><div class="scroll itens-et"><table class="stack"><thead><tr><th>Item</th><th>Descrição</th><th>Aço</th><th class="n">Peso (kg)</th><th class="n">Quantidade</th><th class="n">Valor Unit. (R$)</th><th class="n">Valor Total (R$)</th>${ed?'<th></th>':''}</tr></thead><tbody>
+  ${ord.map((l,i)=>{const kg=pesoCobr({...l,qtd:l.q});return `<tr><td><b>${pref}${String(i+1).padStart(2,'0')}</b></td><td>${esc(l.elem)} · N${esc(l.pos)} Ø${String(l.bit).replace('.',',')} ${esc(fmtNome(l.fmt))}<br><span class="note">corte ${nf(l.comp,(l.comp%1)?1:0)} cm${l.varGrupo?` · VAR ${l.varIdx}/${l.varN}`:''}</span></td><td>${acoDe(l)}</td><td class="n">${nf(kg,2)}</td><td class="n">${nf(l.q)}</td><td class="n">${nf(pr,2)}</td><td class="n"><b>${nf(kg*pr,2)}</b></td>${ed?`<td><button class="s" data-act="delItemOrc" data-o="${o.id}" data-et="${et.id}" data-id="${l.id}" title="Excluir item" aria-label="Excluir item">×</button></td>`:''}</tr>`}).join('')||`<tr><td colspan="${ed?8:7}" class="muted" style="padding:16px">Nenhum item ainda.${ed?' Preencha “Adicionar item” acima.':''}</td></tr>`}</tbody>
+  <tfoot><tr><td colspan="3"><b>Total da etapa</b></td><td class="n"><b>${nf(te.kgC,2)}</b></td><td class="n"><b>${nf(te.pecas)}</b></td><td></td><td class="n"><b>${nf(te.valor,2)}</b></td>${ed?'<td></td>':''}</tr></tfoot></table></div>`;
  else if(abaEt==='itens')corpo=`<h3 class="sec">Detalhamento lido do projeto (${et.linhas.length} posições)</h3><div class="pad">${tabelaPos(et.linhas)}</div>`;
  else if(abaEt==='materiais')corpo=`<h3 class="sec">Materiais por bitola</h3><div class="pad">${tabelaResumo(resumoBits(et.linhas))}<p class="note">Lido de: ${linkPdfs(et.refs,et.arquivos)}</p></div>`;
  else{const est=estudoCorte(et.linhas),tb=est.reduce((a,x)=>({b:a.b+x.barras,kb:a.kb+x.kgBarras,kp:a.kp+x.kgPecas}),{b:0,kb:0,kp:0});
@@ -1472,6 +1484,32 @@ Object.assign(A,{
  selEt(e){etSel=e.dataset.id;render()},
  abaEt(e){abaEt=e.dataset.k;render()},
  voltarOrc(){orcAberto=null;if(location.hash!=='#orcamentos')location.hash='orcamentos';else render()},
+ novoOrc(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
+  const c0=filtroOrcCli||S.clientes[0].id;
+  modal(`<h3>Novo orçamento</h3><p class="muted" style="margin:4px 0 12px">Monte o orçamento à mão, etapa por etapa. Depois também dá para importar projetos nele.</p>
+  <div class="form"><div><label for="noCli">Cliente</label><select id="noCli">${S.clientes.map(c=>`<option value="${c.id}" ${c.id===c0?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div>
+  <div><label for="noObra">Obra / referência</label><input id="noObra" placeholder="Ex.: Residência — fundação"></div>
+  <div><label for="noPr">Preço R$/kg</label><input id="noPr" type="number" step="0.01" value="${esc(cli(c0).precoKg||'')}"></div>
+  <div><label for="noEt">Primeira etapa</label><select id="noEt">${ETAPAS.map(n=>`<option>${n}</option>`).join('')}</select></div></div>
+  <p class="row" style="margin-top:16px"><button class="p" id="noOk">Criar orçamento</button><button data-act="fechar">Cancelar</button></p>`);
+  $('#noCli').onchange=()=>{$('#noPr').value=cli($('#noCli').value).precoKg||''};
+  $('#noOk').onclick=()=>{const cliId=$('#noCli').value,et={id:uid(),nome:$('#noEt').value,status:'Em orçamento',criado:isoLocal().slice(0,16),arquivos:[],linhas:[],manual:true};
+   const o={id:uid(),num:Math.max(0,...S.orcamentos.map(x=>+x.num||0))+1,cli:cliId,obra:$('#noObra').value.trim()||'Sem referência',data:hoje(),precoKg:+$('#noPr').value||0,obs:'',etapas:[et],manual:true};
+   S.orcamentos.push(o);save();orcAberto=o.id;etSel=et.id;abaEt='resumo';buscaOrc='';filtroOrcCli='';fechar();render();
+   const d=$('.orc-det');if(d)d.scrollIntoView({behavior:'smooth',block:'start'});const f=$('#oiElem');if(f)f.focus({preventScroll:true});toast(`Orçamento #${o.num} criado: adicione os itens da etapa ${et.nome}`)}},
+ addEtapaMan(e){const o=orc(e.dataset.id);
+  modal(`<h3>Adicionar etapa ao orçamento #${o.num}</h3><div class="form" style="margin-top:12px"><div><label for="aeEt">Etapa</label><select id="aeEt">${ETAPAS.map(n=>`<option>${n}</option>`).join('')}</select></div></div>
+  <p class="row" style="margin-top:16px"><button class="p" id="aeOk">Adicionar</button><button data-act="fechar">Cancelar</button></p>`);
+  $('#aeOk').onclick=()=>{const nome=$('#aeEt').value;let et=o.etapas.find(x=>x.nome===nome&&x.status==='Em orçamento'),nova=!et;
+   if(nova){et={id:uid(),nome,status:'Em orçamento',criado:isoLocal().slice(0,16),arquivos:[],linhas:[],manual:true};o.etapas.push(et);save()}
+   etSel=et.id;abaEt='resumo';fechar();render();toast(nova?`Etapa ${nome} adicionada`:`A etapa ${nome} já existe neste orçamento: aberta para adicionar itens`)}},
+ addItemOrc(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et);if(!et||et.status==='Fechada')return;
+  const usados=et.linhas.map(l=>+l.pos||0),posTxt=$('#oiPos').value.replace(/\D/g,'');
+  const l={id:uid(),elem:$('#oiElem').value.trim().toUpperCase()||'—',pos:+posTxt||Math.max(0,...usados)+1,bit:+$('#oiBit').value,fmt:$('#oiFmt').value,a:+$('#oiA').value||0,b:+$('#oiB').value||0,c:+$('#oiC').value||0,q:Math.round(+$('#oiQ').value)||0,aco:'',arq:'',fonte:'manual'};
+  if(!l.a||!l.q)return toast('Informe ao menos a medida A e a quantidade');
+  l.comp=r1(compCm({...l,comp:0}));et.linhas.push(l);save();render();
+  const f=$('#oiPos');if(f)f.focus({preventScroll:true});toast(`N${l.pos} adicionada: ${nf(l.q)} × ${nf(l.comp,(l.comp%1)?1:0)} cm`)},
+ delItemOrc(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et);et.linhas=et.linhas.filter(x=>x.id!==e.dataset.id);save();render()},
  addEtapaImp(e){const o=orc(e.dataset.id);IMP=null;impDestino={cli:o.cli,orc:o.id,obra:o.obra};location.hash='importar';toast('Escolha o PDF da etapa: ele vai para o orçamento #'+o.num)},
  printOrc(e){const o=orc(e.dataset.id),ets=ordEtapas(o).filter(et=>et.status!=='Perdida');if(!ets.length)return toast('Nenhuma etapa para imprimir');printOrc(o,ets)},
  printEtapa(e){const o=orc(e.dataset.o);printOrc(o,[etapaOrc(o,e.dataset.id)])},
@@ -1534,6 +1572,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(l.fmt==='GrampoS'&&['fmt','a','bit'].includes(k)){if(l.compProj==null)l.compProj=l.comp;l.comp=Math.round((+l.a+2*dobraS(l.bit))*10)/10;if(l.comp===l.compProj)l.compProj=undefined}
   l.ok=true;l.edit=true;render()}
  if(t.id==='nFmt')$('#fmtHelp').textContent='Comprimento de corte: '+FMTS[t.value];
+ if(t.id==='oiFmt')$('#oiHelp').textContent='Comprimento de corte: '+FMTS[t.value];
  // dados do pedido da importação ficam guardados (a tela é redesenhada a cada correção de posição)
  if(IMP&&t.id==='iCli'){IMP.cli=t.value;IMP.orc='';render()}// atualiza valor e a lista de orçamentos do cliente
  if(IMP&&t.id==='iOrc'){IMP.orc=t.value;const o=S.orcamentos.find(x=>x.id===t.value);if(o){IMP.obra=o.obra;$('#iObra').value=o.obra}}
