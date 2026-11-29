@@ -51,6 +51,8 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
    O V SOFT monta o levantamento (resumo por bitola, kg, valor) para orçamento.
 
 ## Regras de armação ensinadas pelo usuário (não mudar sem ele pedir)
+- **Estribo circular** (estaca): corte = π × diâmetro + transpasse (10φ, mín. 7 cm); o diâmetro sai do C do projeto
+  (C 60, ø5 → Ø (60 − 7) ÷ π = 16,9). Mudar diâmetro ou transpasse na conferência recalcula o corte.
 - **Grampo S** (grampo de pilar, barra curta sem cota, ex. `24 N3 ø5.0 C=24`): largura = largura do estribo do mesmo
   elemento; duas dobras invertidas a **45°** de **10× a bitola** (ø5 → 5 cm). Corte = A + 2 dobras (10+5+5 = 20),
   mesmo que o projeto diga outro C (mostra "C proj. 24 → 20"). Desenho em S com as dobras a 45°.

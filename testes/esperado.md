@@ -35,7 +35,7 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
 - Tabela de pilares com grupos de iguais: "(x5):" / "(x6):" após o "Total+10%" multiplicam SÓ o bloco anterior;
   nome do grupo em várias linhas soma os elementos (ex.: P6=P13=P14=P15 + P18=P34 = 6 → ×6)
 - P23=P24=P27 N19/N20 ø10 "VAR." → média (q42 C190, q48 C175)
-- Estacas do texto: ESTACA Ø310 N1 ø12,5 Reta 300 q330 (3 × 110) · N2 ø5 60 cm q2310 (21 × 110, "conferir formato")
+- Estacas do texto: ESTACA Ø310 N1 ø12,5 Reta 300 q330 (3 × 110) · N2 ø5 **Estribo circular** Ø16,9 + transpasse 7 = C 60, q2310 (21 × 110)
 - Lajes L1–L4 não têm armação detalhada neste DWG (só os nomes)
 
 ## vigas-lista-de-ferros-r02.pdf — vigas V1…V6, "LISTA DE FERROS" (2026-11-29f)
