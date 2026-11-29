@@ -17,8 +17,10 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
 - 178 posições em 61 elementos · 2.980 peças · 1.372,5 kg de corte · cartão "Confere"
 - Conferência por bitola, todas "confere": ø5 1.724,4 m · ø6,3 337,7 m · ø8 201,9 m · ø10 1.512,5 m · ø12,5 11,8 m
 - Etapas: Estacas 4 pos. ~456 kg · Blocos 9 · Vigas baldrames 116 · Pilares 33 · Vigas 12 · Lajes 4 (nenhuma em Outros)
-- Estacas: ESTACA 4M N1 ø5 **Estribo quadrado 11×11** C=55 qtd 175, N2 ø10 L 110/40 qtd 100;
-  ESTACA 6M N1 Estribo 11×11 qtd 533, N2 L 240/60 qtd 164 (cobrança total 1.379,0 kg)
+- Estacas: ESTACA 4M N1 ø5 **Estribo quadrado 11×11** C=55 qtd 175, N2 ø10 **Reta 150** qtd 100;
+  ESTACA 6M N1 Estribo 11×11 qtd 533, N2 **Reta 300** qtd 164 (cobrança total 1.379,0 kg)
+  (a armadura da estaca é reta: 110 + 40 / 240 + 60 são trechos alinhados da mesma barra, não dobra)
+- Formatos da fundação: Estribo 68 · U 36 · Reta 41 · L 17 · Grampo 10 · Grampo S 5 · Suspensão 1
 - Blocos: B7…B12 (×4), B1…B16 (×9), B15…B17 (×2); ex. N6 ø8 Estribo 36×36 qtd 36
 - P15…P17 (×2): N1 Grampo S 18 (C proj. 23), N8 Estribo 8×53 qtd 6, N12 Reta 129 qtd 12
 - LFP1 (Lajes): N1 ø5 U 10/60/10 qtd 132, N2 Reta 247 qtd 21, N3 ø6,3 314 qtd 54, N4 434 qtd 38

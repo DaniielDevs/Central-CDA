@@ -679,10 +679,16 @@ function formaDaChamada(c,it){const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d
   const k=c.bit*0.28,dif=2*A+B-c.comp;if(A>B&&dif>=0&&dif<=folga*1.6){const sc=Math.abs(dif-2*k)/k;if(!sim||sc<sim.sc)sim={sc,fmt:'Grampo',a:A,b:B,c:0}}
   for(const f of pq){if(f===a||f===b)continue;const F=V(f);const d2=2*A+2*B+F-c.comp;if(F<B&&B<A&&d2>=0&&d2<=folga*3){const sc=Math.abs(d2-4*k)/k+0.3;if(!sim||sc<sim.sc)sim={sc,fmt:'Suspensao',a:A,b:B,c:F}}}}
  if(sim)return {fmt:sim.fmt,a:sim.a,b:sim.b,c:sim.c,ok:true};
- // chamada escrita na vertical (ex.: arranque de estaca "4 N2 ø10.0 C=150" com cotas 110 e 40 também na vertical):
- // duas cotas na mesma direção que somam o C → L (trecho maior + dobra)
+ // chamada escrita na vertical com duas cotas na mesma direção que somam o C:
+ // - cotas ALINHADAS (uma em cima da outra, mesma linha da barra) = trechos de uma barra RETA
+ //   (ex.: armadura da estaca "4 N2 ø10.0 C=150" = 110 dentro da estaca + 40 entrando na viga);
+ // - cotas em linhas diferentes = trecho + dobra → L
  if(o.rot){const pv=it.filter(p=>p!==o&&p.rot===o.rot&&num(p.s)&&V(p)<c.comp&&Math.hypot(pcx(p)-cx,p.y-o.y)<h*25),dd=p=>Math.hypot(pcx(p)-cx,p.y-o.y);let L=null;
-  for(const a of pv)for(const b of pv){if(a===b)continue;const A=V(a),B=V(b),dif=A+B-c.comp;if(A>=B&&dif>=-1&&dif<=folga){const sc=dif+(dd(a)+dd(b))/h/10;if(!L||sc<L.sc)L={sc,A,B}}}
+  const vert=Math.abs(Math.abs(o.rot)-90)<5,alinhado=(a,b)=>vert?Math.abs(a.x-b.x)<h:Math.abs(a.y-b.y)<h;let R=null;
+  for(const a of pv)for(const b of pv){if(a===b)continue;const A=V(a),B=V(b),dif=A+B-c.comp;if(A>=B&&dif>=-1&&dif<=folga){const sc=dif+(dd(a)+dd(b))/h/10;
+   if(alinhado(a,b)){if(Math.abs(dif)<=1&&(!R||sc<R.sc))R={sc,A,B}}else if(!L||sc<L.sc)L={sc,A,B}}}
+  // um par alinhado que soma exatamente o C ganha: é a barra reta dividida em trechos
+  if(R)return {fmt:'Reta',a:c.comp,b:0,c:0,ok:true,trechos:[R.A,R.B]};
   if(L)return {fmt:'L',a:L.A,b:L.B,c:0,dobE:L.B,ok:true}}
  // regra 2: C igual ao corpo de outra barra do mesmo desenho → reta
  if(it.some(p=>p!==o&&p.rot===0&&num(p.s)&&Math.abs(V(p)-c.comp)<=0.5&&Math.abs(p.y-o.y)<h*25&&Math.abs(pcx(p)-cx)<h*80))return {fmt:'Reta',a:c.comp,b:0,c:0,ok:true,regra:'corpo'};
@@ -930,7 +936,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-29d';
+const VERSAO_LEITOR='2026-11-29e';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
