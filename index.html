@@ -448,6 +448,40 @@ function lerRelacaoAco(it){
  }
  out.tipoResumo='m';
  return out}
+// ---------- leitor só de chamadas (prancha de detalhamento sem tabela de aço) ----------
+// Ex.: pilares "P1=P2=...=P23" com "(21 X)" e chamadas "29 N1 ø5.0 C=83"; blocos com "9 BLOCOS NO TOTAL".
+// Quantidade de cada posição = quantidade da chamada × número de peças iguais do desenho.
+const RE_ELEMS=/^=?(?:(?:P|PR|PC|V|VB|VC|VA|B|BL|BC|S|SP|SAP|L|C|CT|E|EST|T|TB|R)\d+[A-Z]?=?)+$/i;
+const RE_VEZES=/^\(\s*(\d+)\s*[xX]\s*\)$/;
+const RE_TOTAL=/^(\d+)\s+([A-ZÇÃÕÉÍÁÊ]+)\s+NO\s+TOTAL$/i;
+function lerChamadas(it){const out={linhas:[],resumo:{},avisos:[]};
+ const chamadas=it.filter(o=>RE_CHAMADA.test(o.s.trim()));if(!chamadas.length)return out;
+ const cxo=o=>o.x+o.w/2,limpa=s=>s.replace(/\s/g,'');
+ // nomes dos elementos, juntando linhas quebradas ("P1=P2=...=P8=" / "P9=...=P15" / "=P16=...")
+ const ancoras=[];
+ for(const o of it.filter(o=>o.rot===0&&RE_ELEMS.test(limpa(o.s))).sort((a,b)=>a.y-b.y)){
+  const a=ancoras.find(a=>Math.abs(a.x-o.x)<3&&o.y>a.yFim&&o.y-a.yFim<o.h*2.5&&(/=$/.test(a.txt)||/^=/.test(limpa(o.s))));
+  if(a){a.txt+=limpa(o.s);a.yFim=o.y;a.w=Math.max(a.w,o.w)}else ancoras.push({x:o.x,y:o.y,yFim:o.y,w:o.w,h:o.h,txt:limpa(o.s)})}
+ for(const a of ancoras){a.lista=a.txt.split('=').filter(Boolean).map(s=>s.toUpperCase());const ac=a.x+a.w/2;
+  // "(21 X)" logo acima do nome; se não houver, conta os nomes
+  const vz=it.filter(o=>RE_VEZES.test(o.s.trim())&&o.y<a.y&&a.y-o.y<a.h*8&&Math.abs(cxo(o)-ac)<60).sort((p,q)=>Math.abs(cxo(p)-ac)-Math.abs(cxo(q)-ac))[0];
+  a.mult=vz?+vz.s.trim().match(RE_VEZES)[1]:a.lista.length;
+  a.nome=a.lista.length>1?a.lista[0]+'…'+a.lista[a.lista.length-1]:a.lista[0]}
+ // "9 BLOCOS NO TOTAL" vale para o desenho abaixo dele, se ali não houver nomes de elementos
+ for(const o of it.filter(o=>o.rot===0&&RE_TOTAL.test(o.s.trim()))){const m=o.s.trim().match(RE_TOTAL);
+  if(ancoras.some(a=>!a.total&&a.y>o.y&&a.x>=o.x-5&&a.x<=o.x+o.w))continue;
+  ancoras.push({x:o.x,y:o.y,yFim:o.y,w:o.w,h:o.h,total:true,mult:+m[1],nome:m[2].toUpperCase().replace(/S$/,''),lista:[]})}
+ // cada chamada pertence ao nome mais próximo acima e à esquerda dela
+ const grupoDe=o=>ancoras.filter(a=>a.y<o.y&&a.x<=o.x+5).sort((p,q)=>q.x-p.x||q.y-p.y)[0];
+ const usados={};
+ for(const o of chamadas){const m=o.s.trim().match(RE_CHAMADA);const c={o,q:+m[1]*(m[2]?+m[2]:1),pos:+m[3],bit:numBR(m[4]),comp:numBR(m[5])};
+  const g=grupoDe(o),mult=g?g.mult:1,elem=g?g.nome:'?',forma=formaDaChamada(c,it),q=c.q*mult;
+  out.linhas.push({elem,pos:c.pos,bit:c.bit,q,comp:c.comp,total:c.comp*q,kg:0,aco:'',fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,
+   ok:elem!=='?',est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',semTab:true,qCham:c.q,mult,grupoQ:q});
+  if(g)usados[elem]=mult}
+ out.avisos.push('Prancha sem tabela de aço: as quantidades vieram das chamadas do desenho × o número de peças iguais. Confira antes de gerar o pedido.');
+ for(const [e,n] of Object.entries(usados))if(n>1)out.avisos.push(`${e}: quantidades das chamadas multiplicadas por ${n} (peças iguais).`);
+ return out}
 // formato pela cota escrita junto da chamada — regras ensinadas na conferência:
 // 1 gancho ao lado da perna, na ponta (vale o lado mais próximo); 2 C igual ao corpo de outra barra = reta;
 // 3 cota de posicionamento não é trecho; 6 grampo (perna cotada 1 vez); 7 barra mais curta que a chamada;
@@ -697,7 +731,9 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
 async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true};render();
  try{for(const f of files){const pags=await lerPdf(f);let n=0,txt=0;
   for(const items of pags){txt+=items.length;const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':'TQS';l.proj=chaveProjeto(f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
+   // página sem tabela de aço: lê só as chamadas do desenho
+   const r3=r1.linhas.length||r2.linhas.length?{linhas:[],resumo:{},avisos:[]}:lerChamadas(items);
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,'d']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':'Desenho';l.proj=chaveProjeto(f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
@@ -730,10 +766,10 @@ V.importar=()=>{
  const temKg=b=>IMP.resumo[b]!=null,temM=b=>IMP.resumoM[b]!=null;
  const okB=b=>{const r=[];if(temKg(b))r.push(Math.abs(lido(b)-IMP.resumo[b])<=Math.max(0.6,IMP.resumo[b]*0.02));if(temM(b))r.push(Math.abs(lidoM(b)-IMP.resumoM[b])<=Math.max(0.3,IMP.resumoM[b]*0.005));return r.length?r.every(Boolean):null};
  const nEst=ls.filter(l=>l.est&&!l.edit).length;
- const errL=ls.filter(l=>!l.ok).length,errB=bits.filter(b=>okB(b)===false).length,tudoOk=!errL&&!errB;
+ const errL=ls.filter(l=>!l.ok).length,errB=bits.filter(b=>okB(b)===false).length,tudoOk=!errL&&!errB,semTab=ls.some(l=>l.semTab);
  const els=[...new Set(ls.map(l=>l.elem))];
  return top+`<div class="kpis"><div class="kpi"><b>${ls.length}</b><span>posições em ${els.length} elementos</span></div><div class="kpi"><b>${nf(ls.reduce((a,l)=>a+ +l.q,0))}</b><span>peças</span></div><div class="kpi"><b>${nf(ls.reduce((a,l)=>a+kgLinha(l),0),1)} kg</b><span>peso de corte · cobrança ${nf(ls.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0),1)} kg</span></div>
- <div class="kpi" style="${tudoOk?'':'outline:2px solid var(--hot)'}"><b>${tudoOk?'Confere':(errL+errB)+' a revisar'}</b><span>quantidades conferidas com o projeto${nEst?` · <b style="display:inline;font:inherit;color:var(--warn)">${nEst} formatos para conferir</b>`:''}</span></div></div>
+ <div class="kpi" style="${tudoOk&&!semTab?'':'outline:2px solid var(--'+(tudoOk?'warn':'hot')+')'}"><b>${!tudoOk?(errL+errB)+' a revisar':semTab?'Conferir':'Confere'}</b><span>${semTab?'sem tabela no projeto: quantidades = chamadas × peças iguais':'quantidades conferidas com o projeto'}${nEst?` · <b style="display:inline;font:inherit;color:var(--warn)">${nEst} formatos para conferir</b>`:''}</span></div></div>
  <div class="grid2" style="margin-top:16px"><div class="card"><b>Conferência por bitola</b><table style="margin-top:8px"><thead><tr><th>Bitola</th><th class="n">Lido</th><th class="n">Resumo do projeto</th><th></th></tr></thead><tbody>
  ${bits.map(b=>`<tr><td>Ø ${String(b).replace('.',',')}</td><td class="n">${temM(b)?nf(lidoM(b),1)+' m':nf(lido(b),1)+' kg'}</td><td class="n">${temM(b)?nf(IMP.resumoM[b],1)+' m':temKg(b)?nf(IMP.resumo[b],1)+' kg (+10%)':'—'}</td><td>${okB(b)===null?'<span class="tag">sem resumo</span>':okB(b)?'<span class="tag t-ok">confere</span>':'<span class="tag t-a">diverge</span>'}</td></tr>`).join('')}</tbody></table>
  <p class="note">Cada linha também é conferida: quantidade × comprimento tem que dar o total da tabela. No TQS, a quantidade de cada elemento vem das chamadas do desenho (ex.: 2 N11 ø10.0 C=520) e precisa somar a quantidade da tabela.</p></div>
