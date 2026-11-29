@@ -991,6 +991,8 @@ async function lerCad(file){const {mod,lib}=await libDwg();const tipo=/\.dxf$/i.
   for(const a of [-180,-90,0,90,180])if(Math.abs(d-a)<2.5)d=a;let rot=Math.round(-d);if(rot<=-180)rot+=360;
   return {s:o.s,x:o.x*k,y:-o.y*k,w:o.s.length*h*0.6*(o.fx||1),h,rot}});
  return [it]}
+// porta de teste: os leitores ficam acessíveis no console para conferir PDFs/DWGs (não altera nada)
+window.VSOFT_TESTE={lerCad:f=>lerCad(f),lerPdf:f=>lerPdf(f),lerTabelaAco:i=>lerTabelaAco(i),lerRelacaoAco:i=>lerRelacaoAco(i),lerChamadas:i=>lerChamadas(i),lerTabelaSecoes:i=>lerTabelaSecoes(i),juntarChamadas:i=>juntarChamadas(i)};
 async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const pags=[];
  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const vp=pg.getViewport({scale:1});const tc=await pg.getTextContent();
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
@@ -1000,11 +1002,24 @@ const VERSAO_LEITOR='2026-11-29h';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
-async function guardarPdf(f){const path=`${EMP}/projetos/${await hashArq(f)}_${nomeSeguro(f.name)}`;
- const {error}=await sb.storage.from('projetos').upload(path,f,{contentType:ehCad(f.name)?'application/octet-stream':'application/pdf',upsert:true});if(error)throw error;return {nome:f.name,path}}
-async function abrirPdf(path){if(!nuvem())return toast('Entre na conta (nuvem) para abrir o PDF guardado');
- const {data,error}=await sb.storage.from('projetos').createSignedUrl(path,900);if(error)return toast('Não consegui abrir o PDF: '+explicaErro(error));window.open(data.signedUrl,'_blank')}
-const linkPdfs=(refs,nomes)=>(nomes||[]).map(n=>{const r=(refs||[]).find(r=>r&&r.nome===n);return r?`<a href="#" data-act="abrirPdf" data-path="${esc(r.path)}" title="Abrir o PDF guardado na nuvem">📄 ${esc(n)}</a>`:esc(n)}).join(', ');
+// Arquivo grande (DWG de 50 MB) é compactado (gzip) antes de subir: a nuvem gratuita aceita até 50 MB por arquivo,
+// e o DWG costuma encolher para ~1/3. Ao abrir ou baixar, é descompactado de volta.
+const LIMITE_NUVEM=50*1024*1024,COMPACTAR_ACIMA=20*1024*1024;
+const compactar=b=>new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+const descompactar=b=>new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+async function guardarPdf(f){let corpo=f,nome=nomeSeguro(f.name),gz=false;
+ if(f.size>COMPACTAR_ACIMA&&window.CompressionStream){corpo=await compactar(f);nome+='.gz';gz=true}
+ if(corpo.size>LIMITE_NUVEM)throw new Error(`arquivo grande demais para a nuvem (${Math.round(corpo.size/1048576)} MB${gz?' mesmo compactado':''}; o limite é 50 MB)`);
+ const path=`${EMP}/projetos/${await hashArq(f)}_${nome}`;
+ const {error}=await sb.storage.from('projetos').upload(path,corpo,{contentType:gz?'application/gzip':ehCad(f.name)?'application/octet-stream':'application/pdf',upsert:true});if(error)throw error;return {nome:f.name,path,gz}}
+// baixa o arquivo guardado (descompactando se precisar)
+async function baixarGuardado(path){const d=await sb.storage.from('projetos').download(path);if(d.error)throw d.error;return /\.gz$/.test(path)?await descompactar(d.data):d.data}
+async function abrirPdf(path){if(!nuvem())return toast('Entre na conta (nuvem) para abrir o arquivo guardado');
+ const nome=path.split('/').pop().replace(/^[0-9a-f]+_/,'').replace(/\.gz$/,'');
+ // DWG/DXF ou compactado: baixa o arquivo; PDF: abre em outra aba
+ if(/\.gz$/.test(path)||ehCad(nome)){try{toast('Baixando '+nome+'…');const b=await baixarGuardado(path);const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}catch(e){toast('Não consegui baixar o arquivo: '+explicaErro(e))}return}
+ const {data,error}=await sb.storage.from('projetos').createSignedUrl(path,900);if(error)return toast('Não consegui abrir o arquivo: '+explicaErro(error));window.open(data.signedUrl,'_blank')}
+const linkPdfs=(refs,nomes)=>(nomes||[]).map(n=>{const r=(refs||[]).find(r=>r&&r.nome===n);return r?`<a href="#" data-act="abrirPdf" data-path="${esc(r.path)}" title="Abrir o arquivo guardado na nuvem">📄 ${esc(n)}</a>`:esc(n)}).join(', ');
 async function b64(f){const u=new Uint8Array(await f.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
 function baixarJson(obj,nome){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 // ----- revisão do leitor: o que foi lido + o que o operador corrigiu + a observação -----
@@ -1121,7 +1136,7 @@ V.importar=()=>{
  <p style="margin:10px 0 0"><b>Etapas encontradas:</b> ${ETAPAS.filter(et=>ls.some(l=>l.etapa===et)).map(et=>{const x=ls.filter(l=>l.etapa===et);return `<span class="tag" style="margin:2px">${et} · ${x.length} pos. · ${nf(x.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0))} kg</span>`}).join(' ')}</p>
  <p class="row" style="margin-top:10px"><button class="p" data-act="impOrc">Adicionar ao orçamento (separado por etapa)</button><button data-act="impGerar">Criar pedido direto</button><button data-act="impLev">Imprimir levantamento</button><button data-act="clientes">Clientes</button></p>
  <p class="note">Arquivos: ${IMP.arquivos.map(a=>(IMP.refs&&IMP.refs[a.nome]?`<a href="#" data-act="abrirPdf" data-path="${esc(IMP.refs[a.nome].path)}">📄 ${esc(a.nome)}</a>`:esc(a.nome))+' ('+a.linhas+' posições)').join(', ')}
- ${nuvem()?(IMP.erroGuardar?`<br><span style="color:var(--hot)">PDF não foi guardado na nuvem: ${esc(IMP.erroGuardar)}</span>`:Object.keys(IMP.refs||{}).length>=IMP.arquivos.length?'<br><span class="tag t-ok">PDF guardado na nuvem</span>':'<br>Guardando o PDF na nuvem…'):'<br>Sem nuvem: o PDF fica só neste computador.'}</p></div></div>
+ ${nuvem()?(IMP.erroGuardar?`<br><span style="color:var(--hot)">O arquivo não foi guardado na nuvem: ${esc(IMP.erroGuardar)}</span>`:Object.keys(IMP.refs||{}).length>=IMP.arquivos.length?'<br><span class="tag t-ok">Arquivo guardado na nuvem</span>':'<br>Guardando o arquivo na nuvem…'):'<br>Sem nuvem: o arquivo fica só neste computador.'}</p></div></div>
  ${IMP.aplicadas?`<div class="card" style="border-color:var(--acc)"><b>${IMP.aplicadas} correção(ões) de importações anteriores deste projeto aplicada(s).</b> <span class="note">Aparecem com o selo “corrigido antes”.</span></div>`:''}
  ${IMP.avisos.length?`<div class="card">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`:''}
  <h2>Posições lidas — confira e corrija se precisar</h2>
@@ -1266,7 +1281,7 @@ Object.assign(A,{
  // ----- revisão do leitor -----
  impRevisao(){const I=IMP,ls=I.linhas,ed=ls.filter(l=>l.edit).length,rev=ls.filter(l=>!l.ok||l.semElem).length;
   modal(`<div class="row" style="justify-content:space-between"><h3>Enviar para revisão do leitor</h3><button data-act="fechar">Fechar</button></div>
-  <p class="note">Use quando o V SOFT leu algo errado que deveria ter acertado sozinho. Vai junto: ${nuvem()?'o PDF (já guardado na nuvem)':'o PDF'}, tudo o que o leitor leu e as correções que você fez nesta tela. Com isso o leitor é corrigido para os próximos projetos.</p>
+  <p class="note">Use quando o V SOFT leu algo errado que deveria ter acertado sozinho. Vai junto: ${nuvem()?'o arquivo do projeto (já guardado na nuvem)':'o arquivo do projeto'}, tudo o que o leitor leu e as correções que você fez nesta tela. Com isso o leitor é corrigido para os próximos projetos.</p>
   <p><b>${esc(I.arquivos.map(a=>a.nome).join(', '))}</b><br><span class="note">${ls.length} posições lidas · ${ed} corrigida(s) por você · ${I.removidas.length} removida(s) · ${rev} marcada(s) para revisar</span></p>
   <label for="rvObs">O que está errado? (quanto mais detalhe, melhor)</label><textarea id="rvObs" rows="4" placeholder="Ex.: o N3 do P24 é grampo em S; faltou ler a tabela das estacas; a VB12 saiu sem elemento"></textarea>
   <p id="rvMsg" class="note"></p>
@@ -1274,18 +1289,20 @@ Object.assign(A,{
   ${nuvem()?'':'<p class="note">Sem a nuvem ligada, o pacote (PDF + leitura + correções) é baixado como arquivo .json para você enviar.</p>'}`);
   const baixar=async()=>{$('#rvMsg').textContent='Montando o pacote…';const pac=pacoteRevisao(I,$('#rvObs').value.trim());
    pac.pdfs=await Promise.all((I.files||[]).map(async f=>({nome:f.name,base64:await b64(f)})));
-   baixarJson(pac,`revisao-${nomeSeguro(I.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'')).join('+'))}-${pac.data.slice(0,10)}.json`);fechar();toast('Pacote de revisão baixado')};
+   baixarJson(pac,`revisao-${nomeSeguro(I.arquivos.map(a=>a.nome.replace(/\.(pdf|dwg|dxf)$/i,'')).join('+'))}-${pac.data.slice(0,10)}.json`);fechar();toast('Pacote de revisão baixado')};
   $('#rvBx').onclick=baixar;
   if($('#rvEnv'))$('#rvEnv').onclick=async()=>{const bt=$('#rvEnv');bt.disabled=true;$('#rvMsg').textContent='Enviando…';
    try{if(I.guardando)await I.guardando;const refs=Object.values(I.refs||{}).filter(Boolean);
-    if(I.files&&I.files.length&&!refs.length)throw new Error(I.erroGuardar||'o PDF não foi guardado na nuvem');
-    const {error}=await sb.from('cda_revisoes').insert({empresa_id:EMP,usuario:USR.email,arquivo:I.arquivos.map(a=>a.nome).join(', '),obs:$('#rvObs').value.trim(),status:'Aguardando',dados:pacoteRevisao(I,$('#rvObs').value.trim()),arquivos:refs});
-    if(error)throw error;revisoes=null;fechar();toast('Enviado para revisão. O PDF e as correções ficaram guardados na nuvem.')}
+    // se o arquivo não subiu, a revisão vai assim mesmo (com a leitura e as correções) e avisa
+    const semArquivo=I.files&&I.files.length&&!refs.length;
+    const {error}=await sb.from('cda_revisoes').insert({empresa_id:EMP,usuario:USR.email,arquivo:I.arquivos.map(a=>a.nome).join(', '),obs:$('#rvObs').value.trim()+(semArquivo?' [arquivo não foi guardado na nuvem: '+(I.erroGuardar||'erro')+']':''),status:'Aguardando',dados:pacoteRevisao(I,$('#rvObs').value.trim()),arquivos:refs});
+    if(error)throw error;revisoes=null;fechar();
+    toast(semArquivo?'Revisão enviada SEM o arquivo (não subiu para a nuvem). Use também "Só baixar o pacote" para mandar o arquivo.':'Enviado para revisão. O arquivo e as correções ficaram guardados na nuvem.')}
    catch(x){bt.disabled=false;const m=$('#rvMsg');m.style.color='var(--hot)';m.textContent='Não consegui enviar: '+explicaErro(x)+' — use "Só baixar o pacote" enquanto isso.'}}},
  // baixa o pacote completo (com o PDF) para mandar para o Claude revisar o leitor
- baixarRevisao(e){(async()=>{toast('Montando o pacote com o PDF…');const {data,error}=await sb.from('cda_revisoes').select('*').eq('id',e.dataset.id).single();if(error)return toast(explicaErro(error));
-  const pdfs=[];for(const r of data.arquivos||[]){const d=await sb.storage.from('projetos').download(r.path);if(d.error){toast('PDF não encontrado na nuvem: '+r.nome);continue}pdfs.push({nome:r.nome,base64:await b64(d.data)})}
-  baixarJson({...data.dados,idRevisao:data.id,status:data.status,arquivosNaNuvem:data.arquivos,pdfs},`revisao-${nomeSeguro((data.arquivo||'').replace(/\.pdf/gi,''))}-${String(data.criado).slice(0,10)}.json`);toast('Pacote baixado (PDF + leitura + correções)')})()},
+ baixarRevisao(e){(async()=>{toast('Montando o pacote com o arquivo do projeto…');const {data,error}=await sb.from('cda_revisoes').select('*').eq('id',e.dataset.id).single();if(error)return toast(explicaErro(error));
+  const pdfs=[];for(const r of data.arquivos||[]){let blob;try{blob=await baixarGuardado(r.path)}catch(x){toast('Arquivo não encontrado na nuvem: '+r.nome);continue}pdfs.push({nome:r.nome,base64:await b64(blob)})}
+  baixarJson({...data.dados,idRevisao:data.id,status:data.status,arquivosNaNuvem:data.arquivos,pdfs},`revisao-${nomeSeguro((data.arquivo||'').replace(/\.(pdf|dwg|dxf)/gi,''))}-${String(data.criado).slice(0,10)}.json`);toast('Pacote baixado (arquivo do projeto + leitura + correções)')})()},
  resolverRevisao(e){(async()=>{const r=(revisoes||[]).find(x=>x.id===e.dataset.id);const st=r&&r.status==='Resolvida'?'Aguardando':'Resolvida';
   const {error}=await sb.from('cda_revisoes').update({status:st}).eq('id',e.dataset.id);if(error)return toast(explicaErro(error));revisoes=null;render();toast(st==='Resolvida'?'Revisão marcada como resolvida':'Revisão reaberta')})()},
  delRevisao(e){confirmar('Excluir esta revisão? (o PDF continua guardado na nuvem)',async()=>{const {error}=await sb.from('cda_revisoes').delete().eq('id',e.dataset.id);if(error)return toast(explicaErro(error));revisoes=null;render()})},
@@ -1293,7 +1310,7 @@ Object.assign(A,{
  async impOrc(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
   const cliId=$('#iCli').value,obra=$('#iObra').value.trim(),oid=$('#iOrc').value;
   // espera o PDF terminar de subir para a nuvem, para o orçamento já guardar o link
-  if(IMP.guardando){toast('Guardando o PDF na nuvem…');await IMP.guardando}
+  if(IMP.guardando){toast('Guardando o arquivo na nuvem…');await IMP.guardando}
   let o=orc(oid);
   if(!o){o={id:uid(),num:Math.max(0,...S.orcamentos.map(x=>+x.num||0))+1,cli:cliId,obra,data:hoje(),precoKg:+cli(cliId).precoKg||0,obs:'',etapas:[]};S.orcamentos.push(o)}
   const arqs=IMP.arquivos.map(a=>a.nome),nomes=[],pulou=[];
@@ -1341,7 +1358,7 @@ Object.assign(A,{
  impDel(e){const l=IMP.linhas.find(x=>x.id===e.dataset.id);if(l&&l.orig)IMP.removidas.push(l);IMP.linhas=IMP.linhas.filter(l=>l.id!==e.dataset.id);render()},
  async impGerar(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
   const cliId=$('#iCli').value,obra=$('#iObra').value.trim(),ent=$('#iEnt').value;
-  if(IMP.guardando){toast('Guardando o PDF na nuvem…');await IMP.guardando}
+  if(IMP.guardando){toast('Guardando o arquivo na nuvem…');await IMP.guardando}
   const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
   const p={id:uid(),num,cli:cliId,obra,entrega:ent,status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),arquivos:IMP.arquivos.map(a=>a.nome),refs:Object.values(IMP.refs||{}).filter(Boolean),
    pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))};
