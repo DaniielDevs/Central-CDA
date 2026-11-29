@@ -423,6 +423,23 @@ function lerTabelaAco(items){
 // ---------- leitor tipo "RELAÇÃO DO AÇO" (TQS / AutoCAD): N · DIAM · QUANT · C.UNIT · C.TOTAL ----------
 const RE_CHAMADA=/^(\d+)(?:\s*[xX]\s*(\d+))?\s*N\s*(\d+)\s*[øØφ]\s*([\d.,]+)\s*(?:[cC]\/\s*[\d.,]+\s*)?C\s*=\s*([\d.,]+)/;
 const RE_ELEM=/^(V|VR|VB|VC|VA|VT|VG|P|PR|L|LR|B|BL|S|SP|SAP|C|CT|E|ESC|R|CX|M|PAR|T)[A-Z]{0,2}\s?-?\d+[A-Z]?$/i;
+// chamadas escritas em pedaços na mesma linha ("N 1" "3" "Ø" "10" "C=" "698") viram uma chamada só
+// no formato que os leitores conhecem ("3 N1 ø10 C=698"); os pedaços originais continuam na lista
+function juntarChamadas(it){const out=[];const r0=it.filter(o=>o.rot===0&&o.s&&o.s.trim());
+ for(const r of linhasPorY(r0,Math.max(2,(r0[0]?.h||8)*0.5))){const ls=r.it.sort((a,b)=>a.x-b.x);
+  // separa em trechos de texto vizinhos (espaço entre pedaços menor que ~5 letras: "N 1" … "3 Ø 10 C= 698")
+  // (um novo "N" começa outra chamada: dois cortes lado a lado podem ter chamadas na mesma linha)
+  const ehN=o=>/^N\s*\d*$/i.test(o.s.trim());
+  const trechos=[];for(const o of ls){const t=trechos[trechos.length-1];if(t&&o.x-(t.fim)<o.h*5&&!(ehN(o)&&t.it.some(ehN)))t.it.push(o),t.fim=o.x+o.w;else trechos.push({it:[o],fim:o.x+o.w})}
+  for(const t of trechos){if(t.it.length<3)continue;
+   // só junta chamada realmente quebrada: "Ø" ou "C=" soltos, e nenhum pedaço já é uma chamada inteira (TQS)
+   if(!t.it.some(o=>/^([øØφ]|C\s*=)$/i.test(o.s.trim()))||t.it.some(o=>RE_CHAMADA.test(o.s)))continue;
+   const s=t.it.map(o=>o.s.trim()).join(' ');
+   // com "C=" ou sem (a medida já apareceu em outra viga: o comprimento vem da lista de ferros)
+   const m=s.match(/N\s*(\d+)\s+(\d+)\s*[øØφ]\s*([\d.,]+)(?:\s*(?:C\s*\/\s*[\d.,]+\s*)?C\s*=\s*([\d.,]+))?/i);if(!m)continue;
+   const a=t.it[0],h=Math.max(...t.it.map(o=>o.h));t.it.forEach(o=>o.parteChamada=true);// os pedaços não são cotas
+   out.push({s:m[4]?`${m[2]} N${m[1]} ø${m[3]} C=${m[4]}`:`${m[2]} N${m[1]} ø${m[3]}`,x:a.x,y:a.y,w:t.fim-a.x,h,rot:0,juntado:true,semC:!m[4]})}}
+ return out}
 // nome de elemento: 1 a 4 letras + número (P1, B12, VB32, PP8, VBP1, LFP1); "N1" é posição, não elemento
 const RE_NOME_EL=/^(?!N\d)[A-Z]{1,4}\d{1,3}[A-Z]?$/;
 function nomesTitulo(s){const x=String(s||'').toUpperCase().replace(/\([^)]*\)/g,'').replace(/\s/g,'');if(!/\d/.test(x))return null;
@@ -436,9 +453,10 @@ function lerRelacaoAco(it){
  const hs=it.filter(o=>o.rot===0&&/^(QUANT\.?|QTDE?\.?|Q\.?)$/i.test(o.s.trim()));
  const tabelas=[];
  for(const hq of hs){const hh=hq.h;
-  const cab=it.filter(o=>o.rot===0&&Math.abs(o.y-hq.y)<hh*0.8&&Math.abs(o.x-hq.x)<hh*30);
+  // cabeçalho pode vir em 2 linhas ("COMPRIMENTO (cm)" com "UNIT." e "TOTAL" na linha de baixo)
+  const cab=it.filter(o=>o.rot===0&&Math.abs(o.y-hq.y)<hh*1.5&&Math.abs(o.x-hq.x)<hh*30);
   const pega=re=>cab.filter(o=>re.test(o.s)).sort((a,b)=>Math.abs(a.x-hq.x)-Math.abs(b.x-hq.x))[0];
-  const cols=[['aco',pega(/^A[ÇC]O$/i)],['pos',pega(/^(N|POS\.?|Nº)$/i)],['bit',pega(/^(DIAM\.?|Ø|BITOLA)$/i)],['q',hq],['comp',pega(/^(C\.?\s?)?UNIT\.?$/i)],['total',pega(/^C\.?\s?TOTAL$/i)]].filter(c=>c[1]);
+  const cols=[['aco',pega(/^A[ÇC]O$/i)],['pos',pega(/^(N|POS\.?|Nº)$/i)],['bit',pega(/^(DIAM\.?|Ø|BITOLA)$/i)],['q',hq],['comp',pega(/^(C\.?\s?)?UNIT\.?$/i)],['total',pega(/^(C\.?\s?)?TOTAL$/i)]].filter(c=>c[1]);
   if(cols.length<5)continue;
   const cx=o=>o.x+o.w/2;
   const xs=cols.map(c=>cx(c[1])),xMin=Math.min(...cols.map(c=>c[1].x))-hh*2,xMax=Math.max(...cols.map(c=>c[1].x+c[1].w))+hh*3;
@@ -458,9 +476,9 @@ function lerRelacaoAco(it){
    T.linhas.push(L)}
   // resumo logo abaixo: DIAM · C.TOTAL (m)
   const ult=T.linhas.length?Math.max(...corpo.filter(o=>o.y<hq.y+hh*400).map(o=>o.y)):hq.y;
-  const rt=it.find(o=>/^RESUMO\s+D[OE]\s+A[ÇC]O$/i.test(o.s)&&o.y>hq.y&&o.y<hq.y+hh*400&&Math.abs(cx(o)-cx(hq))<hh*20&&!tabelas.some(t=>t.rt===o));
+  const rt=it.find(o=>/^RESUMO\s+D[OE]\s+A[ÇC]O\b/i.test(o.s.trim())&&o.y>hq.y&&o.y<hq.y+hh*400&&Math.abs(cx(o)-cx(hq))<hh*20&&!tabelas.some(t=>t.rt===o));
   T.resumo={};
-  if(rt){const hd=it.filter(o=>o.rot===0&&o.y>rt.y&&o.y<rt.y+hh*4&&Math.abs(o.x-rt.x)<hh*20);const hD=hd.find(o=>/^DIAM/i.test(o.s)),hC=hd.find(o=>/^C\.?\s?TOTAL/i.test(o.s));
+  if(rt){const hd=it.filter(o=>o.rot===0&&o.y>rt.y&&o.y<rt.y+hh*4&&Math.abs(o.x-rt.x)<hh*20);const hD=hd.find(o=>/^(DIAM|Ø$|BIT)/i.test(o.s.trim())),hC=hd.find(o=>/^(C\.?\s?TOTAL|COMPR\.?)/i.test(o.s.trim()));
    if(hD&&hC){const corpoR=it.filter(o=>o.rot===0&&o.y>hD.y+hh*1.6&&o.y<hD.y+hh*30&&o.x>rt.x-hh*12&&o.x<rt.x+hh*25);
     for(const r of linhasPorY(corpoR,hh*0.4)){if(r.it.some(o=>/PESO/i.test(o.s)))break;const d=r.it.find(o=>Math.abs(cx(o)-cx(hD))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*2.5);
      if(d&&m&&numBR(d.s))T.resumo[numBR(d.s)]=(T.resumo[numBR(d.s)]||0)+numBR(m.s)}}}
@@ -481,6 +499,9 @@ function lerRelacaoAco(it){
   const nome=/ESTACA/i.test(ds)?'ESTACA'+(prof?' '+prof.replace('.',',')+'M':''):ds.split(/\s+-|\s{2,}/)[0].toUpperCase().slice(0,14);
   titulos.push({...d,txt:ds,yFim:v.y,nomes:[nome],nome,mult:+v.s.trim().match(/^(\d+)/)[1]})}
  const chamadas=it.filter(o=>RE_CHAMADA.test(o.s)).map(o=>{const m=o.s.match(RE_CHAMADA);return {o,q:+m[1]*(m[2]?+m[2]:1),pos:+m[3],bit:numBR(m[4]),comp:numBR(m[5])}});
+ // chamadas sem "C=" (ex.: "N 1 · 3 Ø 10" na segunda viga): o comprimento vem da tabela pela posição e bitola
+ for(const o of it.filter(o=>o.semC)){const m=o.s.match(/^(\d+)\s*N(\d+)\s*ø([\d.,]+)$/);if(!m)continue;const pos=+m[2],bit=numBR(m[3]);
+  const L=tabelas.flatMap(T=>T.linhas).find(l=>l.pos===pos&&l.bit===bit);if(L)chamadas.push({o,q:+m[1],pos,bit,comp:L.comp,semC:true})}
  // cada chamada pertence ao título mais próximo acima dela e à esquerda (o desenho fica abaixo do título)
  // (títulos lado a lado podem diferir décimos na altura: dentro de 80% da letra contam como mesma linha)
  const titDe=c=>{const o=c.o,tol=o.h*2,cand=titulos.filter(t=>t.y<=o.y+2&&t.x<=o.x+tol);if(!cand.length)return null;
@@ -505,7 +526,8 @@ function lerRelacaoAco(it){
    if(!partes.length)partes.push(['?',L.q]);
    for(const [elem,q] of partes)out.linhas.push({elem,pos:L.pos,bit:L.bit,q,comp:L.comp,total:L.comp*q,kg:0,aco:L.aco,fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,
      ok:Math.abs(L.q*L.comp-L.total)<=Math.max(2,L.total*0.005)&&elem!=='?'&&!forma.est,est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',grupoQ:L.q})}
-  for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
+  // o resumo só conta quando a tabela foi lida (senão o mesmo resumo entra por dois leitores)
+  if(T.linhas.length)for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
  }
  grampoPorEstribo(out.linhas);blocoEmX(out.linhas);out.tipoResumo='m';
  return out}
@@ -643,13 +665,20 @@ function lerChamadas(it){const out={linhas:[],resumo:{},avisos:[]};
 // 1 gancho ao lado da perna, na ponta (vale o lado mais próximo); 2 C igual ao corpo de outra barra = reta;
 // 3 cota de posicionamento não é trecho; 6 grampo (perna cotada 1 vez); 7 barra mais curta que a chamada;
 // 8 reta só com C exato; 9 formato simétrico cotado de um lado (suspensão)
-function formaDaChamada(c,it){const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d+)?$/.test(s),V=p=>numBR(p.s),pcx=p=>p.x+p.w/2;
+function formaDaChamada(c,it){it=it.filter(p=>!p.parteChamada);// pedaços de chamada ("2" de "2 Ø 10") não são cotas
+ const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d+)?$/.test(s),V=p=>numBR(p.s),pcx=p=>p.x+p.w/2;
  const folga=Math.max(8,c.bit*0.75);
  if(c.bit<=8&&c.comp<=400){// estribo: retângulo fechado com largura e altura logo acima da chamada
   const hz=it.filter(p=>num(p.s)&&p.y<o.y-h*0.4&&p.y>o.y-h*2.6&&Math.abs(pcx(p)-cx)<h*6);// largura (ex.: estribo quadrado 11×11 da estaca, cota um pouco mais alta)
   const vt=it.filter(p=>num(p.s)&&p.y<o.y-h*2&&p.y>o.y-h*7.5&&Math.abs(pcx(p)-cx)<h*8);// altura do estribo (pode ficar até ~7 linhas acima)
   let best=null;for(const a of hz)for(const b of vt){if(a===b)continue;const A=V(a),B=V(b),per=2*(A+B);if(c.comp>=per&&c.comp<=per+30){const d=Math.abs(pcx(a)-cx)+Math.abs(pcx(b)-cx)+Math.abs(a.y-o.y);if(!best||d<best.d)best={d,A,B}}}
-  if(best)return {fmt:'Estribo',a:best.A,b:best.B,c:0,ok:true}}
+  if(best)return {fmt:'Estribo',a:best.A,b:best.B,c:0,ok:true};
+  // estribo desenhado no CORTE logo acima da chamada (vigas: "CORTE A-A" com 14 e 54 → 2×(14+54)+14 = 150):
+  // procura mais longe, exigindo que perímetro + 2 ganchos (10φ, mín. 7 cm) dê o C
+  const gan=2*Math.max(7,+c.bit),perto=it.filter(p=>p!==o&&num(p.s)&&V(p)>=5&&p.y<o.y-h*0.3&&p.y>o.y-h*14&&Math.abs(pcx(p)-cx)<h*10);
+  let lg=null;for(const a of perto)for(const b of perto){if(a===b)continue;const A=V(a),B=V(b);if(A>B)continue;const per=2*(A+B),dif=Math.abs(c.comp-per-gan);
+   if(dif<=4){const sc=dif+(Math.hypot(pcx(a)-cx,a.y-o.y)+Math.hypot(pcx(b)-cx,b.y-o.y))/h/6;if(!lg||sc<lg.sc)lg={sc,A,B}}}
+  if(lg)return {fmt:'Estribo',a:lg.A,b:lg.B,c:0,ok:true}}
  // corpo: número na linha logo acima/abaixo da chamada (regra 7: pode estar deslocado se a barra é curta)
  const corpos=it.filter(p=>p!==o&&p.rot===0&&num(p.s)&&Math.abs(p.y-o.y)<h*2.2&&Math.abs(p.y-o.y)>h*0.5&&Math.abs(pcx(p)-cx)<h*15&&V(p)>Math.max(30,c.bit*3)&&V(p)<=c.comp+1)
   .sort((a,b)=>(Math.abs(pcx(a)-cx)+Math.abs(a.y-o.y)*3)-(Math.abs(pcx(b)-cx)+Math.abs(b.y-o.y)*3)).slice(0,3);
@@ -657,7 +686,9 @@ function formaDaChamada(c,it){const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d
  for(const centro of corpos){const R=V(centro);
   if(Math.abs(R-c.comp)<=1){const sc=Math.abs(pcx(centro)-cx)/h;if(!best||sc<best.sc)best={sc,e:0,d:0,R};continue}// regra 8
   // regra 1: ganchos perto das pontas, na faixa de altura da barra (pernas)
-  const gs=it.filter(p=>p!==centro&&p!==o&&p.rot===0&&num(p.s)&&Math.abs(p.y-centro.y)<h*8&&Math.abs(pcx(p)-pcx(centro))<h*140&&V(p)>=3&&V(p)<=Math.max(80,c.bit*6));
+  // dobras: cota na horizontal ou na vertical (perna de U/L desenhada para cima/baixo); a vertical só vale
+  // quando é curta perto do corpo (perna de viga: 50 com corpo de 598), para não pegar cota de outro desenho
+  const gs=it.filter(p=>p!==centro&&p!==o&&(p.rot===0||(Math.abs(Math.abs(p.rot)-90)<5&&V(p)*3<=R))&&num(p.s)&&Math.abs(p.y-centro.y)<h*8&&Math.abs(pcx(p)-pcx(centro))<h*140&&V(p)>=3&&V(p)<=Math.max(80,c.bit*6));
   const dk=p=>Math.abs(pcx(p)-pcx(centro))+Math.abs(p.y-centro.y)*6;
   const esq=gs.filter(p=>pcx(p)<pcx(centro)).sort((a,b)=>dk(a)-dk(b)).slice(0,4);
   const dir=gs.filter(p=>pcx(p)>pcx(centro)).sort((a,b)=>dk(a)-dk(b)).slice(0,4);
@@ -665,7 +696,8 @@ function formaDaChamada(c,it){const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d
   for(const e of L)for(const d of Rr){const rk=(e?esq.indexOf(e):0)+(d?dir.indexOf(d):0);if(!e&&!d)continue;const s=R+(e?V(e):0)+(d?V(d):0),dif=s-c.comp;
    const nb=(e?1:0)+(d?1:0),esp=nb*c.bit*0.28;
    if(dif<-2||dif>folga*nb*0.9)continue;
-   const dist=Math.abs(dif-esp)/(c.bit*0.28)+((e?Math.abs(e.y-centro.y):0)+(d?Math.abs(d.y-centro.y):0))/h*0.35+((e?Math.abs(pcx(e)-pcx(centro)):0)+(d?Math.abs(pcx(d)-pcx(centro)):0))/h/60+Math.abs(pcx(centro)-cx)/h/10+rk*0.8;
+   // soma exata (desenho que já desconta a dobra) ou com o acréscimo de dobra do TQS: vale a mais próxima
+   const dist=Math.min(Math.abs(dif),Math.abs(dif-esp))/(c.bit*0.28)+((e?Math.abs(e.y-centro.y):0)+(d?Math.abs(d.y-centro.y):0))/h*0.35+((e?Math.abs(pcx(e)-pcx(centro)):0)+(d?Math.abs(pcx(d)-pcx(centro)):0))/h/60+Math.abs(pcx(centro)-cx)/h/10+rk*0.8;
    if(!best||dist<best.sc)best={sc:dist,e:e?V(e):0,d:d?V(d):0,R}}}
  if(best){const {e,d,R}=best;
   if(e&&d)return {fmt:'U',a:e,b:R,c:d,dobE:e,dobD:d,ok:true};
@@ -936,7 +968,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-29e';
+const VERSAO_LEITOR='2026-11-29g';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -972,7 +1004,7 @@ async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resu
  // com a nuvem ligada, o PDF já vai sendo guardado enquanto o leitor trabalha
  {const I=IMP;if(nuvem())I.guardando=Promise.all(files.map(f=>guardarPdf(f).then(r=>{I.refs[f.name]=r}).catch(e=>{I.erroGuardar=explicaErro(e)}))).then(()=>{if(IMP===I&&!I.lendo&&rota()==='importar')redesenha()})}
  try{for(const f of files){const pags=await lerPdf(f);let n=0,txt=0;
-  for(const items of pags){txt+=items.length;const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
+  for(const items0 of pags){txt+=items0.length;const items=[...items0,...juntarChamadas(items0)];const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
    // página sem tabela de aço: lê só as chamadas do desenho
    // sem tabela conhecida: tenta a tabela por seções (lajes); se não houver, lê só as chamadas do desenho
    let r3={linhas:[],resumo:{},avisos:[]},t3='d';

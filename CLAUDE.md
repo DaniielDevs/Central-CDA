@@ -34,6 +34,11 @@ O repositório é **público**: nunca commitar PDFs, pacotes de revisão, nomes/
    - Estacas: título "Estaca Strauss … 4 m" + "25 x" → elemento `ESTACA 4M`, ×25.
    - Lajes: etiqueta `L1/LR1/LFP1` no meio do painel; chamada mais perto dela do que do título → laje.
    - Títulos lado a lado com décimos de diferença na altura contam como mesma linha.
+   - Também lê "LISTA DE FERROS" (POS. · Ø · QUANT. · UNIT. · TOTAL, cabeçalho em 2 linhas) e "RESUMO DE AÇO CA-50A".
+   - `juntarChamadas`: chamadas em pedaços na mesma linha ("N 1" "3" "Ø" "10" "C=" "698") viram "3 N1 ø10 C=698";
+     sem "C=" o comprimento vem da tabela pela posição+bitola. Só junta se houver "Ø"/"C=" soltos (não mexe no TQS).
+   - Estribo pode ser achado no CORTE acima da chamada (perímetro + 2 ganchos de 10φ, mín. 7, ≈ C).
+   - Cotas verticais alinhadas que somam o C = barra reta em trechos (estaca); pernas verticais curtas = U de viga.
 3. `lerChamadas` — prancha SEM tabela: só as chamadas × peças iguais (`(21 X)`, `9 BLOCOS NO TOTAL`).
    O V SOFT monta o levantamento (resumo por bitola, kg, valor) para orçamento.
 

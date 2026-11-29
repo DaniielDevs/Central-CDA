@@ -21,10 +21,21 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
   ESTACA 6M N1 Estribo 11×11 qtd 533, N2 **Reta 300** qtd 164 (cobrança total 1.379,0 kg)
   (a armadura da estaca é reta: 110 + 40 / 240 + 60 são trechos alinhados da mesma barra, não dobra)
 - Formatos da fundação: Estribo 68 · U 36 · Reta 41 · L 17 · Grampo 10 · Grampo S 5 · Suspensão 1
+- VB15/VB18/VB22/VB26 N3 ø6,3 C=80 (1 peça cada): Estribo **14×20** desde 2026-11-29f (antes 14×25; o desenho não
+  cota esse estribo perto da chamada; 14×20 fecha com os ganchos: 68 + 14 ≈ 80) — a confirmar com o usuário
+- Cobrança total 1.378,9 kg
 - Blocos: B7…B12 (×4), B1…B16 (×9), B15…B17 (×2); ex. N6 ø8 Estribo 36×36 qtd 36
 - P15…P17 (×2): N1 Grampo S 18 (C proj. 23), N8 Estribo 8×53 qtd 6, N12 Reta 129 qtd 12
 - LFP1 (Lajes): N1 ø5 U 10/60/10 qtd 132, N2 Reta 247 qtd 21, N3 ø6,3 314 qtd 54, N4 434 qtd 38
 - Só 1 posição sem cota (LFP1 N2 reta) — normal
+
+## vigas-lista-de-ferros-r02.pdf — vigas V1…V6, "LISTA DE FERROS" (2026-11-29f)
+- Chamadas em pedaços ("N 1" "3" "Ø" "10" "C=" "698"), às vezes sem C= (vem da lista); cabeçalho em 2 linhas
+- 16 posições em 5 elementos · 162 peças · 164,9 kg · cartão "Confere" · tudo na etapa Vigas
+- Conferência: ø6,3 176,3 m · ø10 103,7 m · ø12,5 28,0 m · ø16 19,5 m — todas "confere"
+- V1/V2 N1 ø10 U 50/598/50 (3+3) · V1 N2 ø16 U 25/600/25 · V2 N3 ø12,5 U 21/598/21 · V3 N4 U 32/361/32, N5 U 16/363/16
+- V4…V5 N6 U 40/216/29, N7 U 16/218/16 · V6 N8 U 30/360/30, N9 U 14/362/14, N10 ø12,5 Suspensão 41/13/12
+- Estribos: N11 14×54 (V1 38 + V2 36) · N12 14×34 (V3 15 + V6 16) · N13 16×44 (V4…V5 24)
 
 ## armacao-1-folha-r01.pdf — laje térreo, tabela por seções (leitor lerTabelaSecoes, 2026-11-29b)
 - Colunas AÇO · POS · BIT · QUANT · COMPRIMENTO (UNIT/TOTAL); 4 seções; POS recomeça em cada seção
