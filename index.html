@@ -28,7 +28,7 @@ nav a svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-
 nav a:hover{background:#ffffff14}nav a.on{background:var(--acc);color:var(--accInk)}
 .tema{margin:16px 10px 0;width:calc(100% - 20px);background:transparent;color:#dfe6ea;border-color:#ffffff33;display:flex;gap:8px;align-items:center;justify-content:center}.tema:hover{background:#ffffff14}
 .logo{flex-direction:column;align-items:stretch}.qx{font-size:27px;letter-spacing:-.01em;line-height:1}.qx b{color:var(--acc);font-weight:800}.logo small{display:block;padding:6px 0 0;font:600 8.5px/1.3 Inter,sans-serif;letter-spacing:.16em;color:#dfe6ea;text-transform:uppercase}
-.logo-cli{display:block;background:#fff;border-radius:10px;padding:8px 10px;margin:0 0 12px}.logo-cli img{display:block;max-width:100%;max-height:60px;margin:auto}
+.logo-cli{display:block;background:#fff;border-radius:10px;padding:8px 10px;margin:0 0 12px}.logo-cli.sem-fundo{background:transparent;padding:4px 0}.logo-cli img{display:block;max-width:100%;max-height:60px;margin:auto}
 nav small{display:block;padding:18px 12px 0;color:#8fa0ab;font-size:12px}
 main{padding:clamp(18px,3vw,40px);max-width:1560px;width:100%}
 .top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:18px}
@@ -179,6 +179,7 @@ input.ent-in{width:auto;min-height:30px;padding:2px 6px;font-size:12px;backgroun
 .re-ass{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.re-ass>div{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px;height:78px;display:flex;flex-direction:column;justify-content:space-between}
 .re-ass h5{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:700}.re-ass span{border-top:1px solid #1b2430;text-align:center;font-size:11px;font-style:italic;padding-top:3px}
 .re-f{position:relative;height:34px;background:var(--steel);overflow:hidden;display:flex;justify-content:flex-end;align-items:center;padding:0 18px}.re-f i{position:absolute;left:0;top:0;height:4px;width:100%;background:var(--acc)}.re-f span{font:800 18px Montserrat,Arial,sans-serif;color:#fff}.re-f b{color:var(--acc)}
+.re-logo.sem-fundo{background:transparent;padding:0}.logo-prev.escuro{background:var(--steel)}
 .rolo-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.rolo-ck input{width:auto;min-height:0}
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
 .reg-grid .card h3{margin:0 0 4px;font-size:17px}.reg-grid .card .form{margin-top:10px}
@@ -310,7 +311,13 @@ const KEY='armapro_cda_v1';
 // ----- marca: QuantixPro + logo do cliente (Configurações) e cores do site tiradas da logo -----
 const marcaQx=(cor='#0A1F44')=>`<span style="font:800 28px/1 Montserrat,Arial,sans-serif;color:${cor};letter-spacing:-.01em">Quantix<span style="color:#FFC300">Pro</span></span>`;
 // impressões: a logo do cliente; sem logo, a marca QuantixPro
-const logoImg=()=>S.cfg&&S.cfg.logoCli?`<img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo')}" style="max-height:56px;max-width:240px;display:block">`:marcaQx();
+// logo sem fundo: o sistema vê se ela é clara ou escura e escolhe o fundo que dá contraste
+function analisaLogo(cv){const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height).data;let n=0,tr=0,L=0,t=0;
+ for(let i=0;i<d.length;i+=16){t++;if(d[i+3]<200){tr++;continue}n++;L+=(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255}return {transp:tr/t>.05,luz:n?L/n:0}}
+const logoClara=()=>{const i=S.cfg&&S.cfg.logoInfo;return !!(i&&i.transp&&i.luz>.6)};// sem fundo e clara: some no branco
+const logoEscura=()=>{const i=S.cfg&&S.cfg.logoInfo;return !!(i&&i.transp&&i.luz<=.6)};// sem fundo e escura: some no menu escuro
+// impressões (papel branco): logo clara sem fundo ganha um fundo escuro na cor da empresa
+const logoImg=()=>S.cfg&&S.cfg.logoCli?(logoClara()?`<span style="display:inline-block;background:var(--steel);border-radius:6px;padding:4px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">`:'')+`<img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo')}" style="max-height:56px;max-width:240px;display:block">`+(logoClara()?'</span>':''):marcaQx();
 const CORES0={steel:'#0A1F44',acc:'#FFC300',blue:'#1E5EFF'};
 const hexRgb=h=>{const m=String(h).replace('#','').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);return m?m.slice(1).map(x=>parseInt(x,16)):[0,0,0]};
 const rgbHex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('').toUpperCase();
@@ -337,13 +344,15 @@ function coresDaLogo(img){const c=document.createElement('canvas'),k=Math.min(1,
 function aplicaTema(){const st=document.documentElement.style,c=S.cfg&&S.cfg.cores;
  if(c){st.setProperty('--steel',c.steel);st.setProperty('--acc',c.acc);st.setProperty('--blue',c.blue);st.setProperty('--accInk',luz(c.acc)>.3?(luz(c.steel)<.2?c.steel:'#0A1F44'):'#FFFFFF')}
  else for(const v of ['--steel','--acc','--blue','--accInk'])st.removeProperty(v);
+ // logo enviada antes desta versão: analisa uma vez (sem fundo? clara?) para escolher o fundo
+ if(S.cfg&&S.cfg.logoCli&&!S.cfg.logoInfo&&!aplicaTema.lendo){aplicaTema.lendo=1;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);S.cfg.logoInfo=analisaLogo(c);aplicaTema.lendo=0;save();render()};im.src=S.cfg.logoCli}
  // com a logo do cliente, a marca QuantixPro sai do menu
- const m=document.getElementById('marca');if(m){const h=S.cfg&&S.cfg.logoCli?`<span class="logo-cli"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo da empresa')}"></span>`:'<div class="qx">Quantix<b>Pro</b><small>Planilhamento e gestão estrutural</small></div>';if(m.innerHTML!==h)m.innerHTML=h}
+ const m=document.getElementById('marca');if(m){const h=S.cfg&&S.cfg.logoCli?`<span class="logo-cli${logoClara()?' sem-fundo':''}"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo da empresa')}"></span>`:'<div class="qx">Quantix<b>Pro</b><small>Planilhamento e gestão estrutural</small></div>';if(m.innerHTML!==h)m.innerHTML=h}
  const tit=S.cfg&&S.cfg.logoCli&&S.cfg.empresa&&S.cfg.empresa!=='QuantixPro'?S.cfg.empresa:'QuantixPro';if(document.title!==tit)document.title=tit}
 // logo enviada: reduz (até 600×200) e guarda junto das configurações da empresa
 function lerLogo(file){return new Promise((ok,erro)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,600/img.width,200/img.height),c=document.createElement('canvas');
  c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
- ok({url:c.toDataURL('image/png'),cores:coresDaLogo(c)})};img.onerror=()=>{URL.revokeObjectURL(u);erro(new Error('Não consegui abrir esta imagem'))};img.src=u})}
+ ok({url:c.toDataURL('image/png'),cores:coresDaLogo(c),info:analisaLogo(c)})};img.onerror=()=>{URL.revokeObjectURL(u);erro(new Error('Não consegui abrir esta imagem'))};img.src=u})}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -1285,7 +1294,7 @@ V.config=()=>{const c=S.cfg;return`<div class="top"><div><h1>Configurações</h1
  <div class="card"><div class="form"><div><label>Empresa</label><input id="cEmp" value="${esc(c.empresa)}"></div><div><label for="cFone">Telefone (sai no romaneio e na etiqueta)</label><input id="cFone" value="${esc(c.fone||'')}" placeholder="(00) 0000 0000"></div><div><label>Barra comercial (m)</label><input id="cBarra" type="number" step="0.5" value="${esc(c.barra)}"></div><div><label>Ponta reaproveitável a partir de (m)</label><input id="cPonta" type="number" step="0.01" value="${mIn(c.ponta)}"></div></div></div>
  <div class="card"><b>Identidade visual</b>
   <p class="note">Coloque a logo da empresa: ela aparece no menu e nas impressões (orçamento, romaneio, levantamento), e o sistema adapta as cores à logo. Você pode ajustar cada cor depois.</p>
-  <div class="ident"><div class="logo-prev">${c.logoCli?`<img src="${c.logoCli}" alt="Logo da empresa">`:'<span class="muted">Sem logo</span>'}</div>
+  <div class="ident"><div class="logo-prev${logoClara()?' escuro':''}">${c.logoCli?`<img src="${c.logoCli}" alt="Logo da empresa">`:'<span class="muted">Sem logo</span>'}</div>
    <div class="ident-c"><p class="row" style="margin:0"><label class="botao-arq">${ico('upload')}${c.logoCli?'Trocar logo':'Escolher logo'}<input id="cLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>${c.logoCli?'<button class="s" data-act="tiraLogo">Remover logo</button>':''}</p>
     <div class="cores-ed">${[['steel','Menus e cabeçalhos'],['acc','Destaque (botões e item ativo)'],['blue','Links e seleções']].map(([k,n])=>`<label><input type="color" data-cor="${k}" value="${((c.cores||CORES0)[k]||CORES0[k]).toLowerCase()}" aria-label="${n}"><span>${n}<small>${((c.cores||CORES0)[k]||CORES0[k]).toUpperCase()}</small></span></label>`).join('')}</div>
     <p class="row" style="margin:0">${c.logoCli?'<button class="s" data-act="coresLogo">Usar as cores da logo</button>':''}<button class="s" data-act="coresPadrao"${c.cores?'':' disabled'}>Voltar às cores do QuantixPro</button></p></div></div></div>
@@ -1777,7 +1786,7 @@ const A={
  // romaneio de entrega (conferência de carga/descarga), uma folha por pedido; cores e logo da empresa (Identidade visual)
  romImp(e){const r=S.romaneios.find(x=>x.id===e.dataset.id);if(!r)return;
   const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{ped:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',cli:'<path d="M4 21V5h10v16M14 9h6v12M2 21h20M7 8h1M10 8h1M7 12h1M10 12h1M7 16h1M10 16h1M17 13h1M17 17h1"/>',obra:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',data:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 15l2 2 3-4"/>',orig:'<path d="M3 21V11l5 3V9l5 3V7l8 4v10z"/>',cam:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',placa:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h12"/>',obs:'<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',pes:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'}[k]}</svg>`;
-  const marca=S.cfg.logoCli?`<span class="re-logo"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'')}"></span>`:`<span class="re-qx">Quantix<b>Pro</b><small>PLANILHAMENTO E GESTÃO ESTRUTURAL</small></span>`;
+  const marca=S.cfg.logoCli?`<span class="re-logo${logoClara()?' sem-fundo':''}"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'')}"></span>`:`<span class="re-qx">Quantix<b>Pro</b><small>PLANILHAMENTO E GESTÃO ESTRUTURAL</small></span>`;
   imprimir(`<style>@page{size:A4;margin:8mm}</style>`+r.peds.map((id,i)=>{const p=ped(id);if(!p)return'';const c=cli(p.cli),pecas=p.pecas,kg=pecas.reduce((a,x)=>a+pesoPeca(x),0),qt=pecas.reduce((a,x)=>a+(+x.qtd||0),0);
    return `<section class="re"${i?' style="break-before:page;page-break-before:always"':''}>
    <header class="re-h">${marca}<span class="re-sep"></span><span class="re-tt">${ic('cam')}<span><b>Romaneio de Entrega</b><small>Conferência de Carga / Descarga</small></span></span><i class="re-risco"></i></header>
@@ -1797,7 +1806,7 @@ const A={
   $('#fOk').onclick=()=>{p.nf=$('#fNf').value.trim();p.fin='Faturado';save();fechar();render()}},
  receber(e){ped(e.dataset.id).fin='Recebido';save();render()},
  // identidade visual (Configurações)
- tiraLogo(){confirmar('Remover a logo da empresa? As cores voltam às do QuantixPro.',()=>{S.cfg.logoCli=null;S.cfg.cores=null;save();render();toast('Logo removida')})},
+ tiraLogo(){confirmar('Remover a logo da empresa? As cores voltam às do QuantixPro.',()=>{S.cfg.logoCli=null;S.cfg.logoInfo=null;S.cfg.cores=null;save();render();toast('Logo removida')})},
  coresPadrao(){S.cfg.cores=null;save();render();toast('Cores do QuantixPro')},
  coresLogo(){if(!S.cfg.logoCli)return;const img=new Image();img.onload=()=>{const c=coresDaLogo(img);if(!c)return toast('A logo não tem cores fortes: mantive as cores atuais');S.cfg.cores=c;save();render();toast('Cores tiradas da logo')};img.src=S.cfg.logoCli},
  salvarCfg(){const c=S.cfg,url=normUrl($('#cUrl').value),key=$('#cKey').value.trim().replace(/^["']|["']$/g,'');
@@ -2070,7 +2079,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.etq){const v=+String(t.value).replace(',','.');S.cfg.etq={...(S.cfg.etq||{}),[t.dataset.etq]:v>=4&&v<=30?v:11};save();render();toast('Tamanho da etiqueta salvo')}
  // logo da empresa: guarda reduzida e já aplica as cores dela
  if(t.id==='cLogo'&&t.files&&t.files[0]){const f=t.files[0];if(f.size>8e6)return toast('Imagem muito grande (máx. 8 MB)');
-  lerLogo(f).then(({url,cores})=>{S.cfg.logoCli=url;if(cores)S.cfg.cores=cores;save();render();toast(cores?'Logo salva · cores do sistema tiradas da logo':'Logo salva · a logo não tem cores fortes, mantive as cores atuais')}).catch(e=>toast(e.message))}
+  lerLogo(f).then(({url,cores,info})=>{S.cfg.logoCli=url;S.cfg.logoInfo=info;if(cores)S.cfg.cores=cores;save();render();toast(cores?'Logo salva · cores do sistema tiradas da logo':'Logo salva · a logo não tem cores fortes, mantive as cores atuais')}).catch(e=>toast(e.message))}
  if(t.dataset.cor){S.cfg.cores={...(S.cfg.cores||CORES0),[t.dataset.cor]:t.value.toUpperCase()};save();render();toast('Cor salva')}
  // Regras e preços: salva ao sair do campo (regras gerais e tabela por bitola)
  if(t.dataset.rg){S.cfg.regras={...(S.cfg.regras||{})};const v=t.value.trim();if(v==='')delete S.cfg.regras[t.dataset.rg];else S.cfg.regras[t.dataset.rg]=/Min$/.test(t.dataset.rg)?deM(v):+v.replace(',','.')||0;save();render();toast('Regra salva')}
