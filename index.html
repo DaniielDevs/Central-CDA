@@ -129,8 +129,8 @@ button.chip-f{min-height:30px;padding:3px 12px;border-radius:999px;font-size:12p
 .etq:last-child{break-after:auto;page-break-after:auto}
 .etq-t{display:flex;justify-content:space-between;align-items:flex-start;gap:1em}.etq-logo img{max-height:4.2em;max-width:16em;display:block}.etq-logo>span{font-size:2em!important}
 .etq-os{display:grid;grid-template-columns:auto auto;gap:0 .8em;align-items:baseline;text-align:right;font-size:1em}.etq-os b{font-size:1.6em}
-.etq-cli{border-top:.2em solid #000;padding-top:.4em}.etq-cli b{display:block;font-size:1.45em;line-height:1.15}.etq-cli span{font-size:1.05em}
-.etq-el{display:grid;grid-template-columns:auto 1fr auto auto;gap:0 .8em;align-items:baseline;font-size:1em}.etq-el b{font-size:2em;line-height:1}
+.etq-cli{border-top:.2em solid #000;padding-top:.4em}.etq-cli b{display:block;font-size:2.2em;line-height:1.1;overflow-wrap:anywhere}
+.etq-el{display:grid;grid-template-columns:auto 1fr auto auto;gap:0 .8em;align-items:baseline;font-size:1em}.etq-el b{font-size:1.45em;line-height:1}
 .etq-g{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border:.1em solid #000;border-radius:.6em}.etq-g svg.dz{width:85%;height:100%;max-height:100%}
 .etq-n{display:grid;grid-template-columns:repeat(6,1fr);border:.1em solid #000}.etq-n>div{padding:.25em .4em;text-align:center}.etq-n>div+div{border-left:.1em solid #000}.etq-n span{display:block;font-size:.8em}.etq-n b{font-size:1.25em}
 .etq-o{display:flex;justify-content:space-between;gap:1em;font-size:.9em}
@@ -152,6 +152,11 @@ select.sit-sel{width:auto;min-height:32px;padding:3px 8px;font-size:12px;font-we
 input.ent-in{width:auto;min-height:30px;padding:2px 6px;font-size:12px;background:var(--bg);border-radius:6px}
 .cortes{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.ck-bit{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);cursor:pointer;font-size:13px}
 .ck-bit input{width:auto;min-height:0}.ck-bit.on{border-color:#00873f;background:color-mix(in srgb,#00873f 14%,var(--bg))}.ck-bit small{color:var(--mut)}
+.aviso-rev{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--blue) 12%,transparent);font-size:14px}
+.seg2.mini{vertical-align:middle;padding:2px}.seg2.mini button{min-height:28px;padding:3px 12px;font-size:12px}
+.perda-graf{display:grid;gap:8px;margin-top:6px}.pg-l{display:grid;grid-template-columns:64px 1fr 120px;gap:10px;align-items:center;font-size:13px}.pg-b{font-weight:600}
+.pg-t{height:14px;background:var(--pan);border-radius:0 4px 4px 0}.pg-t i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}.pg-v{text-align:right;white-space:nowrap}.pg-v small{color:var(--mut)}
+.pg-res{margin:12px 0 0;font-size:14px}tr.alerta td{background:color-mix(in srgb,#FFC300 22%,transparent)}
 .rolo-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.rolo-ck input{width:auto;min-height:0}
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
 .reg-grid .card h3{margin:0 0 4px;font-size:17px}.reg-grid .card .form{margin-top:10px}
@@ -233,7 +238,6 @@ svg.shape{width:120px;height:60px}
 <a href="#producao"><svg viewBox="0 0 24 24"><path d="M3 21V10l6 4v-4l6 4V5h5v16z"/></svg>Produção</a>
 <a href="#expedicao"><svg viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>Expedição</a>
 <a href="#estoque"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="3"/><circle cx="16" cy="15" r="3"/><circle cx="12" cy="8" r="3"/></svg>Estoque de aço</a>
-<a href="#financeiro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.5-6-2-6 .8s6 1.7 6 4.4-5 2.5-6 .8M12 6v12"/></svg>Financeiro</a>
 <a href="#regras"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>Regras e preços</a>
 <a href="#config"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Configurações</a>
 <small id="dbst">Dados no navegador</small>
@@ -983,19 +987,38 @@ function desenho(p,let,cm){let li=0;// let: cotas com letras (a, b, c, d) como n
  return `<svg class="dz" viewBox="${let?"-6 -12 202 98":"0 0 190 72"}" aria-label="${esc(p.fmt)}">${g}</svg>`}
 // ---------- telas ----------
 const V={};
+// ----- painel: entregas do próximo dia útil e perda do corte -----
+const proxDiaUtil=()=>{const d=new Date(hoje()+'T12:00');do d.setDate(d.getDate()+1);while(d.getDay()===0||d.getDay()===6);return isoLocal(d).slice(0,10)};
+// perda por bitola dos planos de corte de um período (kg de barras, kg perdidos); bitola do rolo = 0%
+function perdaPlanos(de,ate){const o={};for(const pl of S.planos||[]){if(!pl.data||pl.data<de||pl.data>ate)continue;
+ for(const [b,r] of Object.entries(pl.resumo||{})){const x=o[b]??={kg:0,perda:0};x.kg+=+r.kg||0;x.perda+=(+r.kg||0)*(+r.perda||0)/100}}return o}
 V.painel=()=>{const s=saldo(),ab=S.pedidos.filter(p=>!['Entregue'].includes(p.status));
  const kgProd=S.pedidos.filter(p=>p.status==='Em produção').reduce((a,p)=>a+pesoPed(p),0);
- const mes=hoje().slice(0,7);const kgEnt=S.romaneios.filter(r=>r.status==='Entregue'&&(r.entregueEm||'').startsWith(mes)).reduce((a,r)=>a+r.kg,0);
- const aRec=S.pedidos.filter(p=>p.fin==='Faturado').reduce((a,p)=>a+pesoPedCobr(p)*precoPed(p),0);
+ const hj=hoje(),pb=p=>{const o={};for(const x of p.pecas)o[+x.bit]=(o[+x.bit]||0)+pesoPeca(x);return o};
+ const kgHoje=S.pedidos.reduce((a,p)=>{const ps=pb(p);return a+Object.entries(p.cortes||{}).reduce((t,[b,d])=>t+(d===hj?ps[+b]||0:0),0)},0);
+ const dia=proxDiaUtil(),amanha=S.pedidos.filter(p=>p.entrega===dia&&!['Expedido','Entregue'].includes(p.status)).sort((a,b)=>a.num-b.num),kgAm=amanha.reduce((a,p)=>a+pesoPed(p),0);
+ const d30=new Date(hj+'T12:00');d30.setDate(d30.getDate()-29);const ini=isoLocal(d30).slice(0,10);
+ const per=perdaPlanos(ini,hj),bitsP=Object.keys(per).map(Number).sort((a,b)=>a-b),pct=x=>x.kg?x.perda/x.kg*100:0,maxP=Math.max(1,...bitsP.map(b=>pct(per[b])));
+ const tot=o=>Object.values(o).reduce((a,x)=>({kg:a.kg+x.kg,perda:a.perda+x.perda}),{kg:0,perda:0});
+ const mesIni=hj.slice(0,8)+'01',ant=new Date(mesIni+'T12:00');ant.setMonth(ant.getMonth()-1);const antIni=isoLocal(ant).slice(0,10),antFim=isoLocal(new Date(new Date(mesIni+'T12:00').getTime()-864e5)).slice(0,10);
+ const tMes=tot(perdaPlanos(mesIni,hj)),tAnt=tot(perdaPlanos(antIni,antFim));
  const maxS=Math.max(1,...BITS.map(b=>s[b].saldo));
- const prox=[...ab].sort((a,b)=>a.entrega.localeCompare(b.entrega)).slice(0,6);
+ const prox=[...ab].sort((a,b)=>String(a.entrega).localeCompare(String(b.entrega))).slice(0,6);
  return `<div class="top"><div><h1>${esc(S.cfg.empresa)}</h1><p class="sub">Visão geral da produção de corte, dobra e armação</p></div><button class="p" data-act="novoPed">Novo pedido</button></div>
  <div class="kpis"><div class="kpi"><b>${ab.length}</b><span>pedidos em aberto</span></div><div class="kpi"><b>${nf(kgProd)} kg</b><span>em produção</span></div>
- <div class="kpi"><b>${nf(kgEnt)} kg</b><span>entregues no mês</span></div><div class="kpi"><b>${brl(aRec)}</b><span>faturado a receber</span></div></div>
- <div class="grid2"><div><h2>Próximas entregas</h2><table class="stack"><thead><tr><th>Pedido</th><th>Cliente / obra</th><th>Entrega</th><th class="n">Peso</th><th>Status</th></tr></thead><tbody>
- ${prox.map(p=>`<tr><td>#${p.num}</td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${dtf(p.entrega)}</td><td class="n">${nf(pesoPed(p))} kg</td><td>${stTag(p.status)}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Nenhum pedido em aberto.</td></tr>'}</tbody></table></div>
+ <div class="kpi"><b>${nf(kgHoje)} kg</b><span>cortado hoje</span></div><div class="kpi"><b>${nf(kgAm)} kg</b><span>entregas de ${dtf(dia)}</span></div></div>
+ <div class="grid2">
+  <div><h2>Entregas de ${dtf(dia)} <span class="note" style="font-family:Inter">${['dom','seg','ter','qua','qui','sex','sáb'][new Date(dia+'T12:00').getDay()]} · ${amanha.length} pedido(s) · ${nf(kgAm,1)} kg</span></h2>
+   <table class="stack"><thead><tr><th>Pedido</th><th>Cliente / obra</th><th>Situação</th><th class="n">Peso</th></tr></thead><tbody>
+   ${amanha.map(p=>`<tr class="${p.status==='Aberto'?'alerta':''}"><td><b>${p.num}</b></td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${p.status==='Aberto'?'<span class="tag t-a">⚠ Em espera</span>':stTag(sitPed(p.status))}</td><td class="n"><b>${nf(pesoPed(p),1)} kg</b></td></tr>`).join('')||`<tr><td colspan="4" class="muted">Nenhuma entrega marcada para ${dtf(dia)}.</td></tr>`}</tbody>
+   ${amanha.length?`<tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(kgAm,1)} kg</b></td></tr></tfoot>`:''}</table></div>
+  <div><h2>Perda no corte <span class="note" style="font-family:Inter">últimos 30 dias, por bitola</span></h2>
+   ${bitsP.length?`<div class="perda-graf" role="img" aria-label="Perda no corte por bitola nos últimos 30 dias">${bitsP.map(b=>{const x=per[b],p=pct(x);return `<div class="pg-l" title="Ø ${bitTxt(b)}: ${nf(p,1)}% de perda · ${nf(x.perda,1)} kg perdidos de ${nf(x.kg,1)} kg de barras"><span class="pg-b">Ø ${bitTxt(b)}</span><span class="pg-t"><i style="width:${Math.max(p?1.5:0,p/maxP*100)}%"></i></span><span class="pg-v"><b>${nf(p,1)}%</b> <small>${nf(x.perda,1)} kg</small></span></div>`}).join('')}</div>
+   <p class="pg-res">Perda média do mês: <b>${nf(pct(tMes),1)}%</b> (${nf(tMes.perda,1)} kg)${tAnt.kg?` · mês anterior: ${nf(pct(tAnt),1)}% <span class="tag ${pct(tMes)<=pct(tAnt)?'t-ok':'t-a'}">${pct(tMes)<=pct(tAnt)?'▼ melhorou':'▲ piorou'} ${nf(Math.abs(pct(tMes)-pct(tAnt)),1)} p.p.</span>`:''}</p>`
+   :'<p class="muted">Ainda não há planos de corte confirmados nos últimos 30 dias.</p>'}</div></div>
+ <div class="grid2"><div><h2>Próximas entregas</h2><table class="stack"><thead><tr><th>Pedido</th><th>Cliente / obra</th><th>Entrega</th><th class="n">Peso</th><th>Situação</th></tr></thead><tbody>
+ ${prox.map(p=>`<tr><td>${p.num}</td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${dtf(p.entrega)}</td><td class="n">${nf(pesoPed(p))} kg</td><td>${stTag(sitPed(p.status))}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Nenhum pedido em aberto.</td></tr>'}</tbody></table></div>
  <div><h2>Saldo de aço por bitola</h2>${BITS.map(b=>`<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>Ø ${String(b).replace('.',',')} mm</span><b>${nf(s[b].saldo)} kg</b></div><div class="meter"><i style="width:${Math.max(0,s[b].saldo/maxS*100)}%"></i></div></div>`).join('')}</div></div>`};
-
 V.pedidos=()=>`<div class="top"><div><h1>Pedidos e romaneio</h1><p class="sub">Cada pedido é a lista de peças (romaneio de armação) de uma obra</p></div><span class="row"><button data-act="clientes">Clientes</button><button class="p" data-act="novoPed">Novo pedido</button></span></div>
  <div class="scroll"><table class="stack"><thead><tr><th>Pedido</th><th>Cliente</th><th>Obra</th><th>Entrega</th><th class="n">Peças</th><th class="n">Peso</th><th>Status</th><th></th></tr></thead><tbody>
  ${S.pedidos.map(p=>`<tr><td><b>#${p.num}</b></td><td>${esc(cli(p.cli).nome)}</td><td>${esc(p.obra)}</td><td>${dtf(p.entrega)}</td><td class="n">${p.pecas.reduce((a,x)=>a+ +x.qtd,0)}</td><td class="n">${nf(pesoPed(p),1)} kg</td><td>${stTag(p.status)}</td>
@@ -1024,7 +1047,7 @@ function otimizar(pedIds){const L=S.cfg.barra*100,ponta=+S.cfg.ponta||100,res={}
   for(let i=0;i<x.qtd;i++){(res[x.bit]??={itens:[],emendas:0}).itens.push({len,pos:(x.elem&&x.elem.length<=5?x.elem+' ':'')+x.pos,num:p.num,elem:x.elem});}}}
  for(const b in res){const r=res[b];const its=[];
   // bitola cortada do rolo (Regras e preços): sem barras, sem emenda e sem perda — consome o peso das peças
-  if(rolo(b)){const usado=r.itens.reduce((a,c)=>a+c.len,0);Object.assign(r,{rolo:true,barras:0,grupos:[],kgBarras:usado/100*kgm(b),kgPecas:usado/100*kgm(b),perda:0,pontasCm:0,pecas:r.itens.length,emendas:0});delete r.itens;continue}
+  if(rolo(b)&&!pedIds.some(id=>((ped(id)||{}).barra||{})[b])){const usado=r.itens.reduce((a,c)=>a+c.len,0);Object.assign(r,{rolo:true,barras:0,grupos:[],kgBarras:usado/100*kgm(b),kgPecas:usado/100*kgm(b),perda:0,pontasCm:0,pecas:r.itens.length,emendas:0});delete r.itens;continue}
   for(const it of r.itens){if(it.len>L){const k=Math.floor(it.len/L);r.emendas+=k;for(let j=0;j<k;j++)its.push({...it,len:L,emenda:1});const rest=it.len-k*L;if(rest>0)its.push({...it,len:rest,emenda:1})}else its.push(it)}
   its.sort((a,b)=>b.len-a.len);const barras=[];
   for(const it of its){let bb=null,best=1e9;for(const br of barras){const sobra=br.livre-it.len;if(sobra>=0&&sobra<best){best=sobra;bb=br}}
@@ -1042,7 +1065,7 @@ V.plano=()=>{const ab=S.pedidos.filter(p=>p.status==='Aberto');if(!selPlano)selP
  ${selPlano.size?`<button class="p" data-act="confPlano">Confirmar e liberar para produção</button>`:''}</div>
  <div class="card"><b>Pedidos em aberto no plano</b><div class="row" style="margin-top:8px">${ab.map(p=>`<label class="tag" style="padding:8px 12px;cursor:pointer"><input type="checkbox" data-act="selPl" data-id="${p.id}" ${selPlano.has(p.id)?'checked':''} style="width:auto;min-height:0;margin-right:6px">#${p.num} ${esc(cli(p.cli).nome)} · ${nf(pesoPed(p))} kg</label>`).join('')||'<span class="muted">Não há pedidos em aberto.</span>'}</div></div>
  ${selPlano.size?`<div class="kpis"><div class="kpi"><b>${nf(tot.b)}</b><span>barras de ${nf(S.cfg.barra)} m</span></div><div class="kpi"><b>${nf(tot.kb)} kg</b><span>aço consumido</span></div><div class="kpi"><b>${nf(tot.kp)} kg</b><span>peso das peças</span></div><div class="kpi"><b>${nf(tot.kb?(1-tot.kp/tot.kb)*100:0,1)}%</b><span>diferença (perda + pontas)</span></div></div>
- ${Object.keys(res).sort((a,b)=>a-b).map(b=>{const r=res[b],falta=r.kgBarras>s[b].saldo;return `<h2>Ø ${String(b).replace('.',',')} mm ${r.rolo?`<span class="tag">rolo · ${r.pecas} cortes · ${nf(r.kgBarras)} kg</span> <span class="tag t-ok">sem perda</span>`:`<span class="tag">${r.barras} barras · ${r.pecas} cortes · ${nf(r.kgBarras)} kg</span> <span class="tag ${r.perda>8?'t-w':'t-ok'}">perda ${nf(r.perda,1)}%</span>`}${falta?` <span class="tag t-a">estoque insuficiente (${nf(s[b].saldo)} kg)</span>`:''}${r.emendas?` <span class="tag t-w">${r.emendas} emenda(s) — peça maior que a barra</span>`:''}</h2>
+ ${Object.keys(res).sort((a,b)=>a-b).map(b=>{const r=res[b],falta=r.kgBarras>s[b].saldo;return `<h2>Ø ${String(b).replace('.',',')} mm ${rolo(b)?`<span class="seg2 mini" role="group" aria-label="Ø ${bitTxt(b)}: rolo ou barra"><button class="${r.rolo?'on':''}" data-act="planoRolo" data-b="${b}" data-k="rolo" aria-pressed="${!!r.rolo}">Rolo</button><button class="${r.rolo?'':'on'}" data-act="planoRolo" data-b="${b}" data-k="barra" aria-pressed="${!r.rolo}">Barra</button></span> `:''}${r.rolo?`<span class="tag">rolo · ${r.pecas} cortes · ${nf(r.kgBarras)} kg</span> <span class="tag t-ok">sem perda</span>`:`<span class="tag">${r.barras} barras · ${r.pecas} cortes · ${nf(r.kgBarras)} kg</span> <span class="tag ${r.perda>8?'t-w':'t-ok'}">perda ${nf(r.perda,1)}%</span>`}${falta?` <span class="tag t-a">estoque insuficiente (${nf(s[b].saldo)} kg)</span>`:''}${r.emendas?` <span class="tag t-w">${r.emendas} emenda(s) — peça maior que a barra</span>`:''}</h2>
  ${r.rolo?`<p class="note">Cortada do rolo na máquina: ${nf(r.pecas)} cortes, sem barras de ${nf(S.cfg.barra)} m e sem perda (Regras e preços).</p>`:""}${r.grupos.map(g=>`<div class="row" style="flex-wrap:nowrap"><b style="width:48px;flex:none">${g.n}×</b><div class="bar" style="flex:1">${g.br.cortes.map(c=>`<div class="seg" style="width:${c.len/(S.cfg.barra)}%" title="${esc(c.pos)} pedido #${c.num} — ${mt(c.len)} m">${esc(c.pos)} ${mt(c.len)}</div>`).join('')}${g.br.livre>0?`<div class="seg ${g.br.livre>=S.cfg.ponta?'r':'l'}" style="width:${g.br.livre/(S.cfg.barra)}%">${g.br.livre>=S.cfg.ponta?'sobra '+nf(g.br.livre):''}</div>`:''}</div></div>`).join('')}`}).join('')}
  <p class="note">Verde = ponta reaproveitável. Comprimento de corte calculado pela soma dos lados, sem desconto de dobra — ajuste conforme o padrão da sua dobradeira.</p>`:''}`};
 
@@ -1429,11 +1452,11 @@ V.importar=()=>{
  <div class="grid2" style="margin-top:16px">${semTab?cardLevantamento():`<div class="card"><b>Conferência por bitola</b><table style="margin-top:8px"><thead><tr><th>Bitola</th><th class="n">Lido</th><th class="n">Resumo do projeto</th><th></th></tr></thead><tbody>
  ${bits.map(b=>`<tr><td>Ø ${String(b).replace('.',',')}</td><td class="n">${temM(b)?nf(lidoM(b),1)+' m':nf(lido(b),1)+' kg'}</td><td class="n">${temM(b)?nf(IMP.resumoM[b],1)+' m':temKg(b)?nf(IMP.resumo[b],1)+' kg (+10%)':'—'}</td><td>${okB(b)===null?'<span class="tag">sem resumo</span>':okB(b)?'<span class="tag t-ok">confere</span>':'<span class="tag t-a">diverge</span>'}</td></tr>`).join('')}</tbody></table>
  <p class="note">Cada linha também é conferida: quantidade × comprimento tem que dar o total da tabela. No TQS, a quantidade de cada elemento vem das chamadas do desenho (ex.: 2 N11 ø10.0 C=520) e precisa somar a quantidade da tabela.</p></div>`}
- <div class="card"><b>Orçamento ou pedido</b><div class="form" style="margin-top:8px"><div><label>Cliente</label><select id="iCli">${S.clientes.map(c=>`<option value="${c.id}" ${c.id===impCli()?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div>
+ <div class="card">${impDestino&&impDestino.etapa?`<p class="aviso-rev"><b>Revisão do projeto:</b> as posições lidas vão <b>substituir</b> a etapa <b>${esc(impDestino.etNome||"")}</b> do orçamento #${esc(String((orc(impDestino.orc)||{}).num||""))}. A versão anterior fica no histórico da etapa.</p>`:""}<b>Orçamento ou pedido</b><div class="form" style="margin-top:8px"><div><label>Cliente</label><select id="iCli">${S.clientes.map(c=>`<option value="${c.id}" ${c.id===impCli()?'selected':''}>${esc(c.nome)}</option>`).join('')}</select></div>
  <div><label>Orçamento</label><select id="iOrc"><option value="">Novo orçamento</option>${S.orcamentos.filter(o=>o.cli===impCli()).sort((a,b)=>b.num-a.num).map(o=>`<option value="${o.id}" ${o.id===IMP.orc?'selected':''}>#${o.num} · ${esc(o.obra)}</option>`).join('')}</select></div>
  <div><label>Obra / referência</label><input id="iObra" value="${esc(IMP.obra)}"></div><div><label>Entrega (se for pedido)</label><input id="iEnt" type="date" value="${esc(IMP.ent||hoje())}"></div></div>
  <p style="margin:10px 0 0"><b>Etapas encontradas:</b> ${ETAPAS.filter(et=>ls.some(l=>l.etapa===et)).map(et=>{const x=ls.filter(l=>l.etapa===et);return `<span class="tag" style="margin:2px">${et} · ${x.length} pos. · ${nf(x.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0))} kg</span>`}).join(' ')}</p>
- <p class="row" style="margin-top:10px"><button class="p" data-act="impOrc">Adicionar ao orçamento (separado por etapa)</button><button data-act="impGerar">Criar pedido direto</button><button data-act="impLev">Imprimir levantamento</button><button data-act="clientes">Clientes</button></p>
+ <p class="row" style="margin-top:10px"><button class="p" data-act="impOrc">${impDestino&&impDestino.etapa?`Substituir a etapa ${esc(impDestino.etNome||"")} (revisão)`:"Adicionar ao orçamento (separado por etapa)"}</button><button data-act="impGerar">Criar pedido direto</button><button data-act="impLev">Imprimir levantamento</button><button data-act="clientes">Clientes</button></p>
  <p class="note">Arquivos: ${IMP.arquivos.map(a=>(IMP.refs&&IMP.refs[a.nome]?`<a href="#" data-act="abrirPdf" data-path="${esc(IMP.refs[a.nome].path)}">📄 ${esc(a.nome)}</a>`:esc(a.nome))+' ('+a.linhas+' posições)').join(', ')}
  ${nuvem()?(IMP.erroGuardar?`<br><span style="color:var(--hot)">O arquivo não foi guardado na nuvem: ${esc(IMP.erroGuardar)}</span>`:Object.keys(IMP.refs||{}).length>=IMP.arquivos.length?'<br><span class="tag t-ok">Arquivo guardado na nuvem</span>':'<br>Guardando o arquivo na nuvem…'):'<br>Sem nuvem: o arquivo fica só neste computador.'}</p></div></div>
  ${IMP.aplicadas?`<div class="card" style="border-color:var(--acc)"><b>${IMP.aplicadas} correção(ões) de importações anteriores deste projeto aplicada(s).</b> <span class="note">Aparecem com o selo “corrigido antes”.</span></div>`:''}
@@ -1664,10 +1687,10 @@ function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),ed=et.status!==
   <tfoot><tr><td><b>Total</b></td><td></td><td class="n"><b>${nf(tb.b)}</b></td><td class="n"><b>${nf(tb.kb,1)} kg</b></td><td class="n"><b>${nf(tb.kp,1)} kg</b></td><td class="n"><b>${tb.kb?nf((1-tb.kp/tb.kb)*100,1):0}%</b></td><td></td></tr></tfoot></table></div>
   <p class="note">Estimativa de compra de aço para esta etapa. Pontas a partir de ${mt(S.cfg.ponta||100)} m voltam como sobra.</p>${gruposVar(et.linhas).length?'<h3 style="margin-top:14px">Distribuição das barras variáveis</h3>'+desenhosDist(et.linhas):''}</div>`}
  return `<section class="painel det"><div class="det-h"><span class="det-ico">${ico(et.nome,'i34')}</span><div class="det-t"><h2>${esc(et.nome)}</h2>
-  <p class="sub">Orçamento #${o.num} <span>|</span> Obra: ${esc(o.obra)} <span>|</span> Cliente: ${esc(c.nome)}${et.pedido?` <span>|</span> Pedido #${et.pedido}`:''}</p></div>
+  <p class="sub">Orçamento #${o.num}${(et.revs||[]).length?` <span>|</span> Revisão ${et.revs.length}`:""} <span>|</span> Obra: ${esc(o.obra)} <span>|</span> Cliente: ${esc(c.nome)}${et.pedido?` <span>|</span> Pedido #${et.pedido}`:''}</p></div>
   ${pillSit(et)}<details class="menu3"><summary aria-label="Ações da etapa">⋯</summary><div class="menu-lista">
    ${et.status!=='Fechada'?`<button data-act="fecharEtapa" data-o="${o.id}" data-id="${et.id}">Cliente fechou esta etapa → gerar pedido</button><button data-act="perderEtapa" data-o="${o.id}" data-id="${et.id}">${et.status==='Perdida'?'Reabrir etapa':'Marcar como perdida'}</button>`:`<span class="note" style="padding:8px 12px;display:block">Fechada em ${dtf(et.fechadaEm)} · pedido #${et.pedido}</span>`}
-   <button data-act="printEtapa" data-o="${o.id}" data-id="${et.id}">Imprimir etapa</button>${et.status!=='Fechada'?`<button data-act="delEtapa" data-o="${o.id}" data-id="${et.id}">Excluir etapa</button>`:''}</div></details></div>
+   ${et.status!=='Fechada'?`<button data-act="revEtapa" data-o="${o.id}" data-id="${et.id}">Importar revisão do projeto</button>`:''}<button data-act="printEtapa" data-o="${o.id}" data-id="${et.id}">Imprimir etapa</button>${et.status!=='Fechada'?`<button data-act="delEtapa" data-o="${o.id}" data-id="${et.id}">Excluir etapa</button>`:''}</div></details></div>
   <div class="abas" role="tablist">${abas.map(([k,n,i])=>`<button role="tab" aria-selected="${abaEt===k}" class="${abaEt===k?'on':''}" data-act="abaEt" data-k="${k}">${ico(i)}${n}</button>`).join('')}</div>
   ${corpo}</section>`}
 function tabelaElemsPrint(o,et){const its=elemsEt(et);return `<table><thead><tr><th>Item</th><th>Descrição</th><th class="n">Quantidade</th><th class="n">Peso (kg)</th><th class="n">Valor unit.</th><th class="n">Valor total</th></tr></thead><tbody>
@@ -1710,6 +1733,8 @@ const A={
   <div class="form" style="margin:12px 0"><div><label>Nome</label><input id="kNome"></div><div><label>CNPJ/CPF</label><input id="kDoc"></div><div><label>Preço R$/kg</label><input id="kPr" type="number" step="0.01"></div><div><button class="p" data-act="addCli">Adicionar</button></div></div>
   <table class="stack"><thead><tr><th>Cliente</th><th>Documento</th><th class="n">R$/kg</th></tr></thead><tbody>${S.clientes.map(c=>`<tr><td>${esc(c.nome)}</td><td>${esc(c.doc)}</td><td class="n"><input type="number" step="0.01" value="${c.precoKg}" data-cpr="${c.id}" style="max-width:110px;text-align:right"></td></tr>`).join('')}</tbody></table><p class="note">Altere o preço e clique fora do campo para salvar (reajuste).</p>`)},
  addCli(){const n=$('#kNome').value.trim();if(!n)return toast('Informe o nome');S.clientes.push({id:uid(),nome:n,doc:$('#kDoc').value.trim(),precoKg:+$('#kPr').value||0});save();A.clientes();render()},
+ // bitola que a empresa corta do rolo, mas neste plano vai em barra (vale só para os pedidos do plano)
+ planoRolo(e){const b=e.dataset.b,barra=e.dataset.k==='barra';for(const id of selPlano||[]){const p=ped(id);if(!p)continue;p.barra={...(p.barra||{})};if(barra)p.barra[b]=true;else delete p.barra[b]}save();render();toast(`Ø ${bitTxt(b)}: ${barra?'cortar em barra neste plano':'cortar do rolo'}`)},
  confPlano(){const ids=[...selPlano];const res=otimizar(ids);const s=saldo();const falta=Object.keys(res).filter(b=>res[b].kgBarras>s[b].saldo);
   confirmar(falta.length?`Estoque insuficiente em Ø ${falta.join(', ')} mm. Confirmar mesmo assim?`:`Liberar ${ids.length} pedido(s) para produção e baixar o aço do estoque?`,()=>{
    const num=S.planos.length+1;S.planos.push({id:uid(),num,data:hoje(),peds:ids,resumo:Object.fromEntries(Object.entries(res).map(([b,r])=>[b,{barras:r.barras,kg:r.kgBarras,perda:r.perda}]))});
@@ -1802,9 +1827,20 @@ Object.assign(A,{
   const cliId=$('#iCli').value,obra=$('#iObra').value.trim(),oid=$('#iOrc').value;
   // espera o PDF terminar de subir para a nuvem, para o orçamento já guardar o link
   if(IMP.guardando){toast('Guardando o arquivo na nuvem…');await IMP.guardando}
+  const linhaOrc=l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,mult:+l.mult||1,aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)});
+  const arqs=IMP.arquivos.map(a=>a.nome),refsImp=Object.values(IMP.refs||{}).filter(r=>r&&arqs.includes(r.nome));
+  // revisão da prancha de UMA etapa (menu ⋯ da etapa): as posições lidas substituem as da etapa; a anterior fica no histórico
+  const dR=impDestino&&impDestino.etapa?orc(impDestino.orc):null,etR=dR&&etapaOrc(dR,impDestino.etapa);
+  if(etR&&etR.status!=='Fechada'){const antes=totEtapa(dR,etR).kgC;
+   etR.revs=[...(etR.revs||[]),{data:isoLocal().slice(0,16),arquivos:[...(etR.arquivos||[])],posicoes:etR.linhas.length,kg:Math.round(antes*10)/10}];
+   etR.linhas=IMP.linhas.map(linhaOrc);etR.arquivos=[...arqs];etR.refs=[...refsImp];delete etR.multOk;
+   if(etR.elems){const nv={};for(const l of etR.linhas)if(etR.elems[l.elem]&&etR.elems[l.elem].desc)nv[l.elem]={desc:etR.elems[l.elem].desc};etR.elems=nv}// descrições ficam; quantidades vêm da revisão
+   const nc=registrarCorrecoes(IMP);IMP=null;impDestino=null;save();orcAberto=dR.id;etSel=etR.id;
+   if(location.hash==='#orcamentos')render();else location.hash='orcamentos';
+   return toast(`${etR.nome} revisada (rev. ${etR.revs.length}): ${nf(antes,1)} kg → ${nf(totEtapa(dR,etR).kgC,1)} kg`+(nc?` · ${nc} correção(ões) guardada(s)`:''))}
   let o=orc(oid);
   if(!o){o={id:uid(),num:Math.max(0,...S.orcamentos.map(x=>+x.num||0))+1,cli:cliId,obra,data:hoje(),precoKg:+cli(cliId).precoKg||0,obs:'',etapas:[]};S.orcamentos.push(o)}
-  const arqs=IMP.arquivos.map(a=>a.nome),nomes=[],pulou=[];
+  const nomes=[],pulou=[];
   for(const nome of ETAPAS){const ls=IMP.linhas.filter(l=>(l.etapa||'Outros')===nome);if(!ls.length)continue;
    // mesmo arquivo de uma etapa já fechada: não duplica (só um arquivo novo/revisado vira etapa nova)
    if(o.etapas.some(e=>e.nome===nome&&e.status==='Fechada'&&arqs.some(a=>(e.arquivos||[]).includes(a)))){pulou.push(nome);continue}
@@ -1867,6 +1903,8 @@ Object.assign(A,{
   $('#aeOk').onclick=()=>{const nome=$('#aeEt').value;let et=o.etapas.find(x=>x.nome===nome&&x.status==='Em orçamento'),nova=!et;
    if(nova){et={id:uid(),nome,status:'Em orçamento',criado:isoLocal().slice(0,16),arquivos:[],linhas:[],manual:true};o.etapas.push(et);save()}
    etSel=et.id;abaEt='resumo';fechar();render();telaEtapa(o.id,et.id);toast(nova?`Etapa ${nome} adicionada`:`A etapa ${nome} já existe neste orçamento: aberta para adicionar itens`)}},
+ // revisão da prancha de uma etapa: importa o projeto novo e substitui as posições dela
+ revEtapa(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.id);IMP=null;impDestino={cli:o.cli,orc:o.id,obra:o.obra,etapa:et.id,etNome:et.nome};location.hash='importar';toast(`Escolha o PDF/DWG revisado: ele substitui a etapa ${et.nome} do orçamento #${o.num}`)},
  addEtapaImp(e){const o=orc(e.dataset.id);IMP=null;impDestino={cli:o.cli,orc:o.id,obra:o.obra};location.hash='importar';toast('Escolha o PDF da etapa: ele vai para o orçamento #'+o.num)},
  printOrc(e){const o=orc(e.dataset.id),ets=ordEtapas(o).filter(et=>et.status!=='Perdida');if(!ets.length)return toast('Nenhuma etapa para imprimir');printOrc(o,ets)},
  printEtapa(e){const o=orc(e.dataset.o);printOrc(o,[etapaOrc(o,e.dataset.id)])},
@@ -1939,11 +1977,11 @@ function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p
  // etiqueta: uma por folha, a folha do tamanho da etiqueta (Regras e preços); letras proporcionais ao tamanho
  else corpo=`<style>@page{size:${T.w}cm ${T.h}cm;margin:0}</style><div class="etqs">${xs.map(it=>{const x=it.x,d=dados(it);return `<div class="etq" style="width:${T.w}cm;height:${T.h}cm;font-size:${(Math.min(T.w,T.h)/11*10).toFixed(2)}px">
    <div class="etq-t"><div class="etq-logo">${logoImg()}</div><div class="etq-os"><span>O.S.</span><b>${d.os}</b><span>Pedido</span><b>${nf(p.num)}</b></div></div>
-   <div class="etq-cli"><b>${esc(c.nome)}</b><span>${esc(p.obra)}</span></div>
+   <div class="etq-cli"><b>${esc(c.nome)}</b></div>
    <div class="etq-el"><span>Elemento</span><b>${esc(x.elem||'—')}</b><span>Posição</span><b>${esc(x.pos)}</b></div>
    <div class="etq-g">${desenho(x,true)}</div>
    <div class="etq-n"><div><span>Bitola</span><b>${d.bit}</b></div><div><span>Aço</span><b>${acoDe(x)}</b></div><div><span>Qtde</span><b>${x.qtd}</b></div><div><span>Comp.Unit. (m)</span><b>${mt(d.cu)}</b></div><div><span>Comp.Total (m)</span><b>${d.ct}</b></div><div><span>Peso (kg)</span><b>${d.peso}</b></div></div>
-   <div class="etq-o"><span><b>OBS:</b> ${esc([p.obra,d.obs].filter(Boolean).join(' · '))}</span>${S.cfg.fone?`<span>${esc(S.cfg.fone)}</span>`:''}</div>
+   <div class="etq-o"><span><b>OBS:</b> ${esc(d.obs)}</span>${S.cfg.fone?`<span>${esc(S.cfg.fone)}</span>`:''}</div>
    <div class="etq-dest" aria-label="Partes destacáveis para conferência">${[1,2].map(()=>`<div class="etq-tc"><span>Pedido Nr.: <b>${nf(p.num)}</b></span><span>O.S.: <b>${d.os}</b></span></div>`).join('')}</div></div>`}).join('')}</div>`;
  imprimir(filtros+corpo)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
