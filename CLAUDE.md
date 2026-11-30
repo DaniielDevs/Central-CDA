@@ -46,6 +46,13 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
 - Dados: `localStorage` + Supabase (tabela `cda_dados`, uma linha por chave: cfg, clientes, pedidos, planos, romaneios, mov, correcoes, orcamentos).
   Salvamento com versão (`rpc cda_salvar`); conflito → junção em 3 vias por `id` (`junta()`), números repetidos renumerados.
 - Login Supabase Auth; acesso por empresa via `cda_membros (user_id, empresa_id)`. Empresa atual: `empresa-demo`.
+- **Níveis de acesso** (`supabase/quantix-acessos.sql`, também em `SQL_ACESSOS` no site): `cda_admins` = administrador do
+  sistema (todas as empresas, seletor de empresa no menu, Configurações → Empresas e usuários, revisões de todas);
+  `cda_membros.papel` = 'gerente' (tudo da empresa, Regras e preços, libera usuários) | 'usuario' (`abas[]` + `poderes[]`:
+  valores, excluir, fechar, producao). O banco confere gravação por chave (`cda_pode_gravar`: cfg só gerente/admin).
+  No site: `PERM`, `ADMIN`, `ehGerente()`, `pode()`, `podeAba()`, `podeGravar()`; sem nuvem = acesso total.
+  Contas: só o administrador cria (Supabase → Authentication → Add user) e liga à empresa; 1º acesso obriga trocar a
+  senha (`user_metadata.senha_trocada`). Teste local com `mock2.js` (Supabase simulado com as mesmas regras).
 - PDFs guardados no Storage, bucket `projetos`, caminho `{empresa}/projetos/{hash}_{nome}.pdf`.
 - Revisões do leitor: tabela `cda_revisoes` (dados = pacote da leitura, arquivos = refs dos PDFs).
 

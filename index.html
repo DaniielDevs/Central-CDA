@@ -180,6 +180,8 @@ input.ent-in{width:auto;min-height:30px;padding:2px 6px;font-size:12px;backgroun
 .re-ass h5{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:700}.re-ass span{border-top:1px solid #1b2430;text-align:center;font-size:11px;font-style:italic;padding-top:3px}
 .re-f{position:relative;height:34px;background:var(--steel);overflow:hidden;display:flex;justify-content:flex-end;align-items:center;padding:0 18px}.re-f i{position:absolute;left:0;top:0;height:4px;width:100%;background:var(--acc)}.re-f span{font:800 18px Montserrat,Arial,sans-serif;color:#fff}.re-f b{color:var(--acc)}
 .re-logo.sem-fundo{background:transparent;padding:0}.logo-prev.escuro{background:var(--steel)}
+.adm-emp{padding:10px 12px 0}.adm-emp label{display:block;font-size:11px;color:#8fa0ab;margin-bottom:4px}.adm-emp select{width:100%;background:#ffffff14;color:#fff;border-color:#ffffff33;min-height:36px;font-size:13px}.adm-emp option{color:#000}
+.usr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.usr.ger{background:var(--pan)}.usr-h{display:flex;gap:10px;align-items:center}.usr-g{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:13px}.usr-g .lab{font-weight:700;min-width:90px}.usr-g label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}.usr-g input{width:auto;min-height:0}
 .rolo-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.rolo-ck input{width:auto;min-height:0}
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
 .reg-grid .card h3{margin:0 0 4px;font-size:17px}.reg-grid .card .form{margin-top:10px}
@@ -264,6 +266,7 @@ svg.shape{width:120px;height:60px}
 <a href="#regras"><svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>Regras e preços</a>
 <a href="#config"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Configurações</a>
 <small id="dbst">Dados no navegador</small>
+<div id="admEmp" class="adm-emp"></div>
 <button class="tema" id="tema" type="button"></button>
 <button class="tema" id="sair" type="button" data-act="sair" hidden>Sair da conta</button>
 </nav>
@@ -361,7 +364,18 @@ const nf=(v,d=0)=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,m
 const mt=v=>nf((+v||0)/100,2);
 const mIn=v=>(+v||0)?((+v)/100).toFixed(2):'';
 const deM=v=>Math.round((+String(v).replace(',','.')||0)*100);
-const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+// ----- níveis de acesso: administrador (todas as empresas), gerente (tudo da empresa) e usuário (o que o gerente liberar) -----
+// Sem nuvem (dados só no navegador) não há login: acesso total. Na nuvem o banco também confere (supabase/quantix-acessos.sql).
+var PERM={papel:'admin',abas:[],poderes:[]},ADMIN=false;
+const ABAS=[['painel','Painel'],['importar','Importar projeto'],['orcamentos','Orçamentos'],['pedidos','Pedidos e romaneio'],['plano','Plano de corte'],['producao','Produção'],['expedicao','Expedição'],['estoque','Estoque de aço']];
+const PODERES=[['valores','Ver valores em R$'],['excluir','Excluir orçamentos e pedidos'],['fechar','Fechar etapa / gerar pedido'],['producao','Mudar situação na produção e na expedição']];
+function ehGerente(){return typeof nuvem!=='function'||!nuvem()||ADMIN||PERM.papel==='gerente'||PERM.papel==='admin'}
+function pode(p){return ehGerente()||PERM.poderes.includes(p)}
+function podeAba(r){if(r==='config')return true;if(r==='regras'||r==='financeiro')return ehGerente();return ehGerente()||PERM.abas.includes(r)}
+// o que cada um pode gravar no banco (igual à regra do banco): preços e regras (cfg) só gerente/administrador
+const GRAVA={cfg:[],orcamentos:['orcamentos','importar'],clientes:['orcamentos','importar','pedidos'],pedidos:['pedidos','orcamentos','importar','plano','producao','expedicao'],planos:['plano','producao'],romaneios:['expedicao'],mov:['estoque','plano','producao'],correcoes:null};
+function podeGravar(k){return ehGerente()||GRAVA[k]===null||(GRAVA[k]||[]).some(a=>PERM.abas.includes(a))}
+const brl=v=>pode('valores')?Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'R$ •••';// sem permissão de ver valores
 // data/hora local (toISOString é UTC: no Brasil, depois das 21h já seria o dia seguinte)
 const isoLocal=(d=new Date())=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString()};
 const hoje=()=>isoLocal().slice(0,10);
@@ -443,7 +457,7 @@ const SYNC_KEY=KEY+'_sync',CONN_KEY='vsoft_conexao';
 // Nuvem (Supabase): cada usuário entra com e-mail e senha; o banco só entrega os dados das empresas
 // às quais ele está vinculado (tabela cda_membros). Cada chave tem um número de versão: se outra pessoa
 // salvou antes, o envio é recusado, o sistema busca a versão dela, junta com a sua e envia de novo.
-let sb=null,saveH,sbErro='',USR=null,EMP=null,pendRender=false;
+let sb=null,saveH,sbErro='',USR=null,EMP=null,pendRender=false,MINHAS=[],EMPRESAS=null;
 let AUTH='';// '' = sem nuvem (só navegador) | 'carregando' | 'login' | 'senha' (definir nova) | 'semEmpresa' | 'ok'
 let SY={emp:null,ver:{},base:{}};// por chave: versão e cópia (texto) do que veio do banco por último
 try{const x=JSON.parse(localStorage.getItem(SYNC_KEY));if(x&&x.ver&&x.base)SY=x}catch(e){}
@@ -494,7 +508,8 @@ function redesenha(){const a=document.activeElement;if($('#modal').classList.con
 async function enviar(){if(!nuvem())return;if(enviando){denovo=true;return enviando}
  // o "await 0" garante que a trava é gravada antes de ser solta (sem ele, se não houvesse nada a enviar, ela ficava presa)
  enviando=(async()=>{await 0;let juntou=false;
-  try{for(const k of COLS)for(let tent=0;tent<5;tent++){const cur=dadosDe(k),cj=js(cur);if(cj===SY.base[k])break;
+  try{for(const k of COLS)for(let tent=0;tent<5;tent++){if(!podeGravar(k))break;// sem permissão para esta parte (ex.: preços): não envia
+    const cur=dadosDe(k),cj=js(cur);if(cj===SY.base[k])break;
     const {data,error}=await sb.rpc('cda_salvar',{p_empresa:EMP,p_chave:k,p_dados:cur,p_versao:SY.ver[k]||0});
     if(error)throw error;
     if(data!=null){SY.ver[k]=+data;SY.base[k]=cj;guardaSY();break}
@@ -538,9 +553,9 @@ function explicaLogin(e){const m=String(e&&(e.message||e)||'');
 try{const cx=JSON.parse(localStorage.getItem(CONN_KEY));if(cx){S.cfg.sbUrl=cx.url||'';S.cfg.sbKey=cx.key||''}
  else if(window.SUPABASE_URL&&window.SUPABASE_ANON_KEY){S.cfg.sbUrl=normUrl(window.SUPABASE_URL);S.cfg.sbKey=String(window.SUPABASE_ANON_KEY).trim()}}catch(e){}
 if(S.cfg.sbUrl&&S.cfg.sbKey)AUTH='carregando';// não mostra dados guardados antes de saber quem é o usuário
-let recuperando=/type=recovery/.test(location.hash),authMsg='';
+let recuperando=/type=recovery/.test(location.hash),authMsg='',primeiroAcesso=false;
 function estado(){const t=$('#dbst');if(!t)return;
- t.textContent=nuvem()?`Nuvem · ${USR.email||''} · ${EMP}`:AUTH==='carregando'?'Conectando…':AUTH==='login'||AUTH==='senha'?'Entre para ver os dados':AUTH==='semEmpresa'?'Conta sem empresa vinculada':sbErro?'Supabase indisponível — dados no navegador':'Dados no navegador';
+ t.textContent=nuvem()?`Nuvem · ${USR.email||''} · ${EMP} · ${ADMIN?'administrador':PERM.papel==='gerente'?'gerente':'usuário'}`:AUTH==='carregando'?'Conectando…':AUTH==='login'||AUTH==='senha'?'Entre para ver os dados':AUTH==='semEmpresa'?'Conta sem empresa vinculada':sbErro?'Supabase indisponível — dados no navegador':'Dados no navegador';
  $('#sair').hidden=!USR}
 async function conectar(){const c=S.cfg;sbErro='';USR=null;EMP=null;
  if(!c.sbUrl||!c.sbKey){sb=null;AUTH='';estado();return render()}
@@ -555,12 +570,24 @@ async function conectar(){const c=S.cfg;sbErro='';USR=null;EMP=null;
   if(!session){AUTH='login';estado();return render()}
   await entrou(session.user)}
  catch(e){sb=null;USR=null;EMP=null;AUTH='';sbErro=explicaErro(e);estado();toast('Não conectou ao Supabase — veja o motivo em Configurações');render()}}
-async function entrou(u){USR=u;
- const {data:mb,error}=await sb.from('cda_membros').select('empresa_id').eq('user_id',u.id).order('empresa_id');if(error)throw error;
- if(!mb||!mb.length){EMP=null;AUTH='semEmpresa';estado();return render()}
- EMP=mb[0].empresa_id;
+async function entrou(u){USR=u;ADMIN=false;MINHAS=[];EMPRESAS=null;revisoes=null;
+ // administrador do sistema? (tabela cda_admins; se o SQL de acessos ainda não foi rodado, ninguém é)
+ try{const a=await sb.from('cda_admins').select('user_id').eq('user_id',u.id).maybeSingle();ADMIN=!a.error&&!!a.data}catch(e){}
+ // primeiro acesso: a pessoa troca a senha provisória criada pelo administrador (depois só ela sabe a senha)
+ if(!ADMIN&&!(u.user_metadata&&u.user_metadata.senha_trocada)){primeiroAcesso=true;AUTH='senha';estado();return render()}
+ primeiroAcesso=false;
+ let r=await sb.from('cda_membros').select('empresa_id,papel,abas,poderes').eq('user_id',u.id).order('empresa_id');
+ if(r.error&&/papel|abas|poderes|column/i.test(r.error.message||''))r=await sb.from('cda_membros').select('empresa_id').eq('user_id',u.id).order('empresa_id');// banco antes do SQL de acessos
+ if(r.error)throw r.error;const mb=r.data||[];MINHAS=mb.map(m=>m.empresa_id);
+ if(ADMIN){try{const e=await sb.rpc('cda_admin_empresas');if(!e.error)EMPRESAS=(e.data||[]).map(x=>x.empresa_id)}catch(x){}}
+ if(!mb.length&&!ADMIN){EMP=null;AUTH='semEmpresa';estado();return render()}
+ // empresa escolhida da última vez (seletor do administrador ou de quem está em mais de uma)
+ let pref=null;try{pref=localStorage.getItem('vsoft_emp')}catch(e){}
+ EMP=pref&&(MINHAS.includes(pref)||ADMIN)?pref:(MINHAS[0]||(EMPRESAS||[])[0]||'empresa-demo');
+ const m=mb.find(x=>x.empresa_id===EMP);
+ PERM=ADMIN?{papel:'admin',abas:[],poderes:[]}:{papel:m&&m.papel?m.papel:'gerente',abas:(m&&m.abas)||[],poderes:(m&&m.poderes)||[]};
  const mesmo=SY.emp===EMP;// a cópia deste navegador é desta empresa? se não, não mistura
- if(!mesmo)SY={emp:EMP,ver:{},base:{}};
+ if(!mesmo){if(SY.emp)S=vazio();SY={emp:EMP,ver:{},base:{}}}// troca de empresa: começa vazio (nunca leva dados de uma para outra)
  const {data:rows,error:e2}=await sb.from('cda_dados').select('chave,dados,versao').eq('empresa_id',EMP);if(e2)throw e2;
  const lista=(rows||[]).filter(r=>COLS.includes(r.chave));
  if(lista.length){if(!mesmo)S=vazio();for(const r of lista)aplicaRemoto(r.chave,r.dados,+r.versao||1)}
@@ -577,7 +604,7 @@ function telaAcesso(){const cab=t=>`<div class="top"><div><h1>${t}</h1><p class=
  if(AUTH==='carregando')return cab('Conectando…')+'<p class="muted">Verificando o seu acesso.</p>';
  const card=h=>`<div class="card" style="max-width:440px">${h}</div>`;
  const msg=authMsg?`<p style="margin:0 0 10px;padding:10px;border-radius:6px;background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)">${esc(authMsg)}</p>`:'';
- if(AUTH==='senha')return cab('Criar nova senha')+card(`${msg}<form id="fSenha" class="form" style="grid-template-columns:1fr"><div><label>Nova senha</label><input id="lS1" type="password" autocomplete="new-password" minlength="6" required></div><div><label>Repita a nova senha</label><input id="lS2" type="password" autocomplete="new-password" minlength="6" required></div><div><button class="p" type="submit">Salvar senha e entrar</button></div></form>`);
+ if(AUTH==='senha')return cab(primeiroAcesso?'Crie a sua senha':'Criar nova senha')+card(`${primeiroAcesso?'<p style="margin-top:0"><b>Primeiro acesso:</b> troque a senha provisória por uma senha só sua. Depois disso, ninguém mais entra com a senha antiga.</p>':''}${msg}<form id="fSenha" class="form" style="grid-template-columns:1fr"><div><label>Nova senha</label><input id="lS1" type="password" autocomplete="new-password" minlength="6" required></div><div><label>Repita a nova senha</label><input id="lS2" type="password" autocomplete="new-password" minlength="6" required></div><div><button class="p" type="submit">Salvar senha e entrar</button></div></form>`);
  if(AUTH==='semEmpresa')return cab('Conta sem empresa')+card(`<p style="margin-top:0">Você entrou como <b>${esc(USR&&USR.email)}</b>, mas esta conta ainda não está ligada a nenhuma empresa.</p><p class="note">Peça ao administrador do QuantixPro para vincular o seu e-mail à empresa.</p><p class="row"><button data-act="sair">Sair</button><button data-act="recarregar">Tentar de novo</button></p>`);
  return cab('Entrar')+card(`${msg}<form id="fLogin" class="form" style="grid-template-columns:1fr"><div><label>E-mail</label><input id="lEm" type="email" autocomplete="username" required></div><div><label>Senha</label><input id="lPw" type="password" autocomplete="current-password" required></div><div class="row"><button class="p" type="submit">Entrar</button><button type="button" data-act="esqueci">Esqueci a senha</button></div></form>`)
   +`<p class="note">Banco: ${esc(S.cfg.sbUrl)} · <a href="#" data-act="trocarBanco">trocar conexão</a></p>`}
@@ -585,7 +612,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(f.id!=='fLogin'
  const bt=f.querySelector('[type=submit]');bt.disabled=true;authMsg='';
  try{if(f.id==='fLogin'){const {data,error}=await sb.auth.signInWithPassword({email:$('#lEm').value.trim(),password:$('#lPw').value});if(error)throw error;await entrou(data.user)}
   else{const a=$('#lS1').value;if(a!==$('#lS2').value)throw new Error('As duas senhas não são iguais.');
-   const {data,error}=await sb.auth.updateUser({password:a});if(error)throw error;
+   const {data,error}=await sb.auth.updateUser({password:a,data:{senha_trocada:true}});if(error)throw error;primeiroAcesso=false;
    recuperando=false;history.replaceState(null,'',location.pathname+location.search+'#painel');toast('Senha alterada');await entrou(data.user)}}
  catch(x){authMsg=explicaLogin(x);if(AUTH!=='ok')render();else toast(authMsg)}
  finally{if(bt.isConnected)bt.disabled=false}});
@@ -1266,6 +1293,186 @@ on conflict do nothing;
 select distinct empresa_id from cda_dados;
 -- Tirar o acesso de alguém:
 -- delete from cda_membros where user_id = (select id from auth.users where email = 'usuario@empresa.com.br');`;
+const SQL_ACESSOS=`
+-- QuantixPro: níveis de acesso (administrador, gerente, usuário)
+-- Cole TUDO no SQL Editor do Supabase (projeto Controle de CDA) e clique em Run.
+-- Pode rodar mais de uma vez sem perder dados. Quem já tinha acesso vira GERENTE da própria empresa.
+
+-- 1) administradores do sistema (veem e mexem em todas as empresas)
+create table if not exists cda_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  criado timestamptz default now()
+);
+alter table cda_admins enable row level security;
+drop policy if exists "admin_ve_a_si" on cda_admins;
+create policy "admin_ve_a_si" on cda_admins for select to authenticated using (user_id = auth.uid());
+revoke all on table public.cda_admins from anon;
+grant select on table public.cda_admins to authenticated;
+
+-- 2) papel e liberações de cada pessoa na empresa
+alter table cda_membros add column if not exists papel text;
+update cda_membros set papel = 'gerente' where papel is null;           -- ninguém perde acesso
+alter table cda_membros alter column papel set default 'usuario';
+alter table cda_membros alter column papel set not null;
+alter table cda_membros drop constraint if exists cda_membros_papel_ok;
+alter table cda_membros add constraint cda_membros_papel_ok check (papel in ('gerente','usuario'));
+alter table cda_membros add column if not exists abas text[] not null default '{}';     -- guias liberadas
+alter table cda_membros add column if not exists poderes text[] not null default '{}';  -- valores, excluir, fechar, producao
+
+-- 3) funções de apoio (rodam com permissão do banco para não cair em laço nas regras)
+create or replace function cda_eh_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from cda_admins where user_id = auth.uid()) $$;
+
+create or replace function cda_minhas_empresas() returns setof text
+language sql stable security definer set search_path = public as $$
+  select empresa_id from cda_membros where user_id = auth.uid() $$;
+
+create or replace function cda_sou_gerente(p_emp text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select cda_eh_admin() or exists (select 1 from cda_membros where user_id = auth.uid() and empresa_id = p_emp and papel = 'gerente') $$;
+
+-- o que cada um pode GRAVAR: preços e regras (cfg) só gerente/administrador; o resto conforme as guias liberadas
+create or replace function cda_pode_gravar(p_emp text, p_chave text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare m cda_membros;
+begin
+  if cda_eh_admin() then return true; end if;
+  select * into m from cda_membros where user_id = auth.uid() and empresa_id = p_emp;
+  if not found then return false; end if;
+  if m.papel = 'gerente' then return true; end if;
+  return case p_chave
+    when 'cfg'        then false
+    when 'orcamentos' then m.abas && array['orcamentos','importar']
+    when 'clientes'   then m.abas && array['orcamentos','importar','pedidos']
+    when 'pedidos'    then m.abas && array['pedidos','orcamentos','importar','plano','producao','expedicao']
+    when 'planos'     then m.abas && array['plano','producao']
+    when 'romaneios'  then m.abas && array['expedicao']
+    when 'mov'        then m.abas && array['estoque','plano','producao']
+    when 'correcoes'  then true
+    else false end;
+end $$;
+
+grant execute on function cda_eh_admin(), cda_minhas_empresas(), cda_sou_gerente(text), cda_pode_gravar(text,text) to authenticated;
+
+-- 4) regras dos dados: lê quem é da empresa (ou administrador); grava conforme o papel/guias; apagar só administrador
+alter table cda_dados enable row level security;
+drop policy if exists "membros_da_empresa" on cda_dados;
+drop policy if exists "dados_ler" on cda_dados;
+drop policy if exists "dados_criar" on cda_dados;
+drop policy if exists "dados_mudar" on cda_dados;
+drop policy if exists "dados_apagar" on cda_dados;
+create policy "dados_ler" on cda_dados for select to authenticated
+  using (cda_eh_admin() or empresa_id in (select cda_minhas_empresas()));
+create policy "dados_criar" on cda_dados for insert to authenticated
+  with check (cda_pode_gravar(empresa_id, chave));
+create policy "dados_mudar" on cda_dados for update to authenticated
+  using (cda_pode_gravar(empresa_id, chave)) with check (cda_pode_gravar(empresa_id, chave));
+create policy "dados_apagar" on cda_dados for delete to authenticated using (cda_eh_admin());
+
+-- 5) quem vê os vínculos: a própria pessoa, o gerente da empresa e o administrador (mudanças só pelas funções abaixo)
+drop policy if exists "ve_o_proprio_vinculo" on cda_membros;
+drop policy if exists "membros_ver" on cda_membros;
+create policy "membros_ver" on cda_membros for select to authenticated
+  using (user_id = auth.uid() or cda_sou_gerente(empresa_id));
+revoke insert, update, delete on table public.cda_membros from authenticated;
+
+-- 6) revisões do leitor: a empresa envia e vê as dela; o administrador vê, resolve e apaga as de todas
+drop policy if exists "revisoes_da_empresa" on cda_revisoes;
+drop policy if exists "revisoes_ler" on cda_revisoes;
+drop policy if exists "revisoes_enviar" on cda_revisoes;
+drop policy if exists "revisoes_mudar" on cda_revisoes;
+drop policy if exists "revisoes_apagar" on cda_revisoes;
+create policy "revisoes_ler" on cda_revisoes for select to authenticated
+  using (cda_eh_admin() or empresa_id in (select cda_minhas_empresas()));
+create policy "revisoes_enviar" on cda_revisoes for insert to authenticated
+  with check (cda_eh_admin() or empresa_id in (select cda_minhas_empresas()));
+create policy "revisoes_mudar" on cda_revisoes for update to authenticated using (cda_eh_admin());
+create policy "revisoes_apagar" on cda_revisoes for delete to authenticated using (cda_eh_admin());
+
+-- 7) arquivos dos projetos: cada empresa na sua pasta; o administrador lê todas (para as revisões)
+drop policy if exists "projetos_ler" on storage.objects;
+create policy "projetos_ler" on storage.objects for select to authenticated
+  using (bucket_id = 'projetos' and (public.cda_eh_admin() or (storage.foldername(name))[1] in (select public.cda_minhas_empresas())));
+drop policy if exists "projetos_gravar" on storage.objects;
+create policy "projetos_gravar" on storage.objects for insert to authenticated
+  with check (bucket_id = 'projetos' and (public.cda_eh_admin() or (storage.foldername(name))[1] in (select public.cda_minhas_empresas())));
+drop policy if exists "projetos_atualizar" on storage.objects;
+create policy "projetos_atualizar" on storage.objects for update to authenticated
+  using (bucket_id = 'projetos' and (public.cda_eh_admin() or (storage.foldername(name))[1] in (select public.cda_minhas_empresas())));
+drop policy if exists "projetos_apagar" on storage.objects;
+create policy "projetos_apagar" on storage.objects for delete to authenticated
+  using (bucket_id = 'projetos' and (public.cda_eh_admin() or (storage.foldername(name))[1] in (select public.cda_minhas_empresas())));
+
+-- 8) funções da tela de Configurações
+-- administrador: lista de empresas
+create or replace function cda_admin_empresas() returns table (empresa_id text, pessoas bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not cda_eh_admin() then raise exception 'Somente o administrador'; end if;
+  return query select e.emp, (select count(*) from cda_membros m where m.empresa_id = e.emp)
+    from (select d.empresa_id as emp from cda_dados d union select m.empresa_id from cda_membros m) e order by 1;
+end $$;
+
+-- administrador: liga uma conta (já criada em Authentication → Users) a uma empresa como gerente ou usuário
+create or replace function cda_admin_vincular(p_email text, p_emp text, p_papel text) returns text
+language plpgsql security definer set search_path = public as $$
+declare u uuid;
+begin
+  if not cda_eh_admin() then raise exception 'Somente o administrador'; end if;
+  if p_papel not in ('gerente','usuario') then raise exception 'Papel inválido'; end if;
+  if coalesce(trim(p_emp),'') = '' then raise exception 'Informe a empresa'; end if;
+  select id into u from auth.users where lower(email) = lower(trim(p_email));
+  if u is null then raise exception 'Não existe conta com o e-mail %. Crie antes em Authentication → Users → Add user.', p_email; end if;
+  insert into cda_membros (user_id, empresa_id, papel) values (u, trim(p_emp), p_papel)
+  on conflict (user_id, empresa_id) do update set papel = excluded.papel;
+  return 'ok';
+end $$;
+
+-- administrador: tira o acesso de alguém a uma empresa
+create or replace function cda_admin_desvincular(p_user uuid, p_emp text) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not cda_eh_admin() then raise exception 'Somente o administrador'; end if;
+  delete from cda_membros where user_id = p_user and empresa_id = p_emp;
+  return 'ok';
+end $$;
+
+-- gerente (da empresa) e administrador: lista das pessoas com e-mail, papel e liberações
+create or replace function cda_membros_lista(p_emp text) returns table (user_id uuid, empresa_id text, email text, papel text, abas text[], poderes text[])
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if p_emp is null then
+    if not cda_eh_admin() then raise exception 'Somente o administrador'; end if;
+    return query select m.user_id, m.empresa_id, u.email::text, m.papel, m.abas, m.poderes
+      from cda_membros m join auth.users u on u.id = m.user_id order by m.empresa_id, m.papel, u.email;
+  else
+    if not cda_sou_gerente(p_emp) then raise exception 'Somente o gerente da empresa'; end if;
+    return query select m.user_id, m.empresa_id, u.email::text, m.papel, m.abas, m.poderes
+      from cda_membros m join auth.users u on u.id = m.user_id where m.empresa_id = p_emp order by m.papel, u.email;
+  end if;
+end $$;
+
+-- gerente: define as guias e permissões de um usuário da empresa (gerente não altera outro gerente)
+create or replace function cda_definir_acesso(p_user uuid, p_emp text, p_abas text[], p_poderes text[]) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not cda_sou_gerente(p_emp) then raise exception 'Somente o gerente da empresa'; end if;
+  if not cda_eh_admin() and exists (select 1 from cda_membros where user_id = p_user and empresa_id = p_emp and papel = 'gerente') then
+    raise exception 'O acesso de um gerente só o administrador altera'; end if;
+  update cda_membros set abas = coalesce(p_abas,'{}'), poderes = coalesce(p_poderes,'{}') where user_id = p_user and empresa_id = p_emp;
+  if not found then raise exception 'Pessoa não encontrada nesta empresa'; end if;
+  return 'ok';
+end $$;
+
+revoke all on function cda_admin_empresas(), cda_admin_vincular(text,text,text), cda_admin_desvincular(uuid,text),
+  cda_membros_lista(text), cda_definir_acesso(uuid,text,text[],text[]) from public, anon;
+grant execute on function cda_admin_empresas(), cda_admin_vincular(text,text,text), cda_admin_desvincular(uuid,text),
+  cda_membros_lista(text), cda_definir_acesso(uuid,text,text[],text[]) to authenticated;
+
+-- 9) torne-se administrador: troque o e-mail abaixo pelo SEU e rode (só uma vez)
+-- insert into cda_admins (user_id) select id from auth.users where email = 'SEU-EMAIL@exemplo.com' on conflict do nothing;
+`;
 // ----- Regras e preços (de cada empresa): tabela por bitola com peso, preços, ganchos e dobras; histórico de preços -----
 const ITEM_PRECO={aco:'Aço',cd:'Corte e dobra',arm:'Armado'};
 V.regras=()=>{const hist=[...(S.cfg.precosHist||[])].reverse();
@@ -1290,26 +1497,28 @@ V.regras=()=>{const hist=[...(S.cfg.precosHist||[])].reverse();
  <div class="card"><h3 style="margin:0 0 4px">Histórico de preços</h3><p class="note">Toda mudança de preço do aço, do corte e dobra ou do armado fica registrada (o aço varia muito).</p>
   ${hist.length?`<div class="scroll" style="max-height:360px;overflow:auto"><table class="stack"><thead><tr><th>Data</th><th>Bitola</th><th>Item</th><th class="n">Antes (R$/kg)</th><th class="n">Depois (R$/kg)</th><th class="n">Variação</th><th>Quem</th></tr></thead><tbody>
   ${hist.slice(0,200).map(h=>{const v=h.de?((h.para-h.de)/h.de*100):null;return `<tr><td>${dtHora(h.d)}</td><td>Ø ${bitTxt(h.b)}</td><td>${ITEM_PRECO[h.k]||h.k}</td><td class="n">${h.de!=null?nf(h.de,2):'—'}</td><td class="n"><b>${h.para!=null?nf(h.para,2):'—'}</b></td><td class="n">${v!=null?`<span class="tag ${v>0?'t-a':'t-ok'}">${v>0?'+':''}${nf(v,1)}%</span>`:'—'}</td><td>${esc(h.u||'')}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="muted">Nenhuma mudança de preço ainda.</p>'}</div>`};
-V.config=()=>{const c=S.cfg;return`<div class="top"><div><h1>Configurações</h1><p class="sub">Dados da empresa, parâmetros de corte e banco de dados</p></div></div>
+V.config=()=>{const c=S.cfg,G=ehGerente(),ADM=!nuvem()||ADMIN;// usuário: só as revisões da empresa; gerente: empresa e usuários; administrador: tudo
+ return`<div class="top"><div><h1>Configurações</h1><p class="sub">${G?'Dados da empresa, identidade visual, usuários e revisões do leitor':'Revisões do leitor enviadas pela sua empresa'}</p></div></div>${G?`
  <div class="card"><div class="form"><div><label>Empresa</label><input id="cEmp" value="${esc(c.empresa)}"></div><div><label for="cFone">Telefone (sai no romaneio e na etiqueta)</label><input id="cFone" value="${esc(c.fone||'')}" placeholder="(00) 0000 0000"></div><div><label>Barra comercial (m)</label><input id="cBarra" type="number" step="0.5" value="${esc(c.barra)}"></div><div><label>Ponta reaproveitável a partir de (m)</label><input id="cPonta" type="number" step="0.01" value="${mIn(c.ponta)}"></div></div></div>
  <div class="card"><b>Identidade visual</b>
   <p class="note">Coloque a logo da empresa: ela aparece no menu e nas impressões (orçamento, romaneio, levantamento), e o sistema adapta as cores à logo. Você pode ajustar cada cor depois.</p>
   <div class="ident"><div class="logo-prev${logoClara()?' escuro':''}">${c.logoCli?`<img src="${c.logoCli}" alt="Logo da empresa">`:'<span class="muted">Sem logo</span>'}</div>
    <div class="ident-c"><p class="row" style="margin:0"><label class="botao-arq">${ico('upload')}${c.logoCli?'Trocar logo':'Escolher logo'}<input id="cLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>${c.logoCli?'<button class="s" data-act="tiraLogo">Remover logo</button>':''}</p>
     <div class="cores-ed">${[['steel','Menus e cabeçalhos'],['acc','Destaque (botões e item ativo)'],['blue','Links e seleções']].map(([k,n])=>`<label><input type="color" data-cor="${k}" value="${((c.cores||CORES0)[k]||CORES0[k]).toLowerCase()}" aria-label="${n}"><span>${n}<small>${((c.cores||CORES0)[k]||CORES0[k]).toUpperCase()}</small></span></label>`).join('')}</div>
-    <p class="row" style="margin:0">${c.logoCli?'<button class="s" data-act="coresLogo">Usar as cores da logo</button>':''}<button class="s" data-act="coresPadrao"${c.cores?'':' disabled'}>Voltar às cores do QuantixPro</button></p></div></div></div>
+    <p class="row" style="margin:0">${c.logoCli?'<button class="s" data-act="coresLogo">Usar as cores da logo</button>':''}<button class="s" data-act="coresPadrao"${c.cores?'':' disabled'}>Voltar às cores do QuantixPro</button></p></div></div></div>`:''}${G&&nuvem()?cardUsuarios():''}${ADM&&nuvem()?cardAdmin():''}${ADM?`
  <div class="card"><b>Supabase</b><p class="note">Deixe em branco para salvar só no navegador, sem login. Com o Supabase, cada pessoa entra com e-mail e senha e só vê os dados da própria empresa. No GitHub Pages, o config.js ao lado do index.html já preenche a conexão para todos.</p>
  ${nuvem()?`<p class="tag t-ok" style="margin:0 0 10px">Conectado · ${esc(USR.email)} · empresa ${esc(EMP)}</p>`:sbErro?`<p style="margin:0 0 10px;padding:10px;border-radius:6px;background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)"><b>Não conectou:</b> ${esc(sbErro)}</p>`:''}
  <div class="form"><div><label>Project URL</label><input id="cUrl" autocomplete="off" name="sb-project-url" value="${esc(c.sbUrl)}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="cKey" type="password" autocomplete="new-password" name="sb-anon-key" value="${esc(c.sbKey)}"></div></div>
  ${nuvem()?'<p class="row" style="margin-top:10px"><button class="s" data-act="sair">Sair da conta</button></p>':''}
  <p class="note" style="margin-top:12px"><b>1.</b> Rode este SQL uma vez no SQL Editor do Supabase (pode rodar de novo sem perder dados):</p><textarea id="sqlT" rows="10" readonly style="font-family:monospace;font-size:13px">${esc(SQL)}</textarea><p><button class="s" data-act="copiar" data-t="sqlT">Copiar SQL</button></p>
- <p class="note"><b>2.</b> Para cada pessoa que vai usar: crie o usuário e ligue o e-mail à empresa. Em Authentication → URL Configuration, coloque o endereço do site em "Site URL" para o "Esqueci a senha" funcionar.</p><textarea id="sqlM" rows="8" readonly style="font-family:monospace;font-size:13px">${esc(SQL_MEMBRO)}</textarea><p><button class="s" data-act="copiar" data-t="sqlM">Copiar SQL</button></p></div>
+ <p class="note"><b>Níveis de acesso</b> (administrador, gerente e usuário): rode também este SQL uma vez. Na última linha, troque o e-mail pelo seu e tire os dois traços do começo para virar administrador.</p><textarea id="sqlA" rows="8" readonly style="font-family:monospace;font-size:13px">${esc(SQL_ACESSOS)}</textarea><p><button class="s" data-act="copiar" data-t="sqlA">Copiar SQL de acessos</button></p>
+ <p class="note"><b>2.</b> Para cada pessoa que vai usar: crie o usuário e ligue o e-mail à empresa. Em Authentication → URL Configuration, coloque o endereço do site em "Site URL" para o "Esqueci a senha" funcionar.</p><textarea id="sqlM" rows="8" readonly style="font-family:monospace;font-size:13px">${esc(SQL_MEMBRO)}</textarea><p><button class="s" data-act="copiar" data-t="sqlM">Copiar SQL</button></p></div>`:''}
  ${cardRevisoes()}
- <div class="card"><b>Aprendizado do leitor</b> <span class="tag">${S.correcoes.length} correções guardadas</span>
+ ${G?`<div class="card"><b>Aprendizado do leitor</b> <span class="tag">${S.correcoes.length} correções guardadas</span>
  <p class="note">Toda correção feita na conferência fica guardada. Se o mesmo projeto for importado de novo (outra revisão ou outra folha), a correção é aplicada sozinha. Copie o relatório e envie para virar regra nova do leitor.</p>
  ${S.correcoes.length?`<div class="scroll" style="max-height:320px;overflow:auto"><table class="stack"><thead><tr><th>Data</th><th>Projeto</th><th>Posição</th><th>Lido</th><th>Correto</th><th></th></tr></thead><tbody>${[...S.correcoes].reverse().map(c=>`<tr><td>${esc(c.data)}</td><td>${esc(c.proj)}<br><span class="note">${esc(c.fonte||'')}</span></td><td>${esc(c.antes.elem)} N${c.pos} ø${String(c.bit).replace('.',',')} C=${c.comp}</td><td>${esc(descForma(c.antes))}</td><td><b>${esc(descForma(c.depois))}</b></td><td><button class="s" data-act="delCorr" data-id="${c.id}">Excluir</button></td></tr>`).join('')}</tbody></table></div>
- <textarea id="relT" rows="4" readonly style="font-family:monospace;font-size:12px;margin-top:10px">${esc(relatorioCorrecoes())}</textarea><p><button class="s" data-act="copiar" data-t="relT">Copiar relatório</button></p>`:'<p class="muted">Nenhuma correção ainda. Elas aparecem aqui depois que você corrigir uma posição na conferência e criar o pedido.</p>'}</div>
- <p class="row"><button class="p" data-act="salvarCfg">Salvar configurações</button><button data-act="backup">Backup / importar</button><button data-act="reset">Restaurar dados de exemplo</button></p>`};
+ <textarea id="relT" rows="4" readonly style="font-family:monospace;font-size:12px;margin-top:10px">${esc(relatorioCorrecoes())}</textarea><p><button class="s" data-act="copiar" data-t="relT">Copiar relatório</button></p>`:'<p class="muted">Nenhuma correção ainda. Elas aparecem aqui depois que você corrigir uma posição na conferência e criar o pedido.</p>'}</div>`:''}
+ ${G?`<p class="row"><button class="p" data-act="salvarCfg">Salvar configurações</button>${ADM?'<button data-act="backup">Backup / importar</button><button data-act="reset">Restaurar dados de exemplo</button>':''}</p>`:''}`};
 
 
 // ----- importar projeto -----
@@ -1385,8 +1594,35 @@ function pacoteRevisao(I,obs){const ls=I.linhas;
   removidas:I.removidas.map(l=>({elem:l.elem,pos:l.pos,bit:l.bit,q:l.q,comp:l.comp,arq:l.arq,lidoPeloLeitor:l.orig}))}}
 let revisoes=null;
 async function carregarRevisoes(){if(!nuvem())return;revisoes=[];
- const {data,error}=await sb.from('cda_revisoes').select('id,criado,usuario,arquivo,obs,status,arquivos').eq('empresa_id',EMP).order('criado',{ascending:false}).limit(50);
+ let q=sb.from('cda_revisoes').select('id,empresa_id,criado,usuario,arquivo,obs,status,arquivos').order('criado',{ascending:false}).limit(ADMIN?200:50);if(!ADMIN)q=q.eq('empresa_id',EMP);// administrador vê as revisões de todas as empresas
+ const {data,error}=await q;
  revisoes=error?{erro:explicaErro(error)}:data;if(rota()==='config')redesenha()}
+// ----- Configurações: usuários da empresa (gerente) e empresas e usuários (administrador) -----
+let MEMB=null,ADMMEMB=null;
+async function carregaMembros(){const r=await sb.rpc('cda_membros_lista',{p_emp:EMP});MEMB=r.error?{erro:explicaAcesso(r.error)}:(r.data||[]);redesenha()}
+async function carregaAdmMembros(){const r=await sb.rpc('cda_membros_lista',{p_emp:null});ADMMEMB=r.error?{erro:explicaAcesso(r.error)}:(r.data||[]);redesenha()}
+const explicaAcesso=e=>/function|does not exist|schema cache/i.test(String(e&&(e.message||e)))?'O banco ainda não tem os níveis de acesso. Rode o arquivo supabase/quantix-acessos.sql no SQL Editor do Supabase.':explicaErro(e);
+function cardUsuarios(){
+ if(MEMB===null){carregaMembros();return '<div class="card"><b>Usuários da empresa</b><p class="muted">Carregando…</p></div>'}
+ if(MEMB.erro)return `<div class="card"><b>Usuários da empresa</b><p style="color:var(--hot)">${esc(MEMB.erro)}</p></div>`;
+ const us=MEMB.filter(m=>m.empresa_id===EMP);
+ return `<div class="card"><b>Usuários da empresa</b><p class="note">Marque as guias e as permissões de cada usuário e clique em <b>Salvar</b>. O gerente vê tudo da empresa e é o único que altera <b>Regras e preços</b>. Contas novas são criadas pelo administrador do sistema.</p>
+ ${us.length?us.map(m=>{const ger=m.papel==='gerente',ed=ADMIN||!ger;return `<div class="usr${ger?' ger':''}"><div class="usr-h"><b>${esc(m.email)}</b><span class="tag ${ger?'t-ok':''}">${ger?'gerente':'usuário'}</span></div>
+  ${ger?'<p class="note" style="margin:4px 0 0">Acesso total à empresa.</p>':`<div class="usr-g"><span class="lab">Guias</span>${ABAS.map(([k,n])=>`<label><input type="checkbox" data-acu="${m.user_id}" data-tipo="aba" value="${k}" ${(m.abas||[]).includes(k)?'checked':''}${ed?'':' disabled'}> ${n}</label>`).join('')}</div>
+  <div class="usr-g"><span class="lab">Permissões</span>${PODERES.map(([k,n])=>`<label><input type="checkbox" data-acu="${m.user_id}" data-tipo="poder" value="${k}" ${(m.poderes||[]).includes(k)?'checked':''}${ed?'':' disabled'}> ${n}</label>`).join('')}</div>
+  <p style="margin:8px 0 0"><button class="s p" data-act="salvaAcesso" data-u="${m.user_id}" data-e="${esc(m.empresa_id)}">Salvar acesso</button></p>`}</div>`}).join(''):'<p class="muted">Nenhuma pessoa ligada a esta empresa ainda.</p>'}</div>`}
+function cardAdmin(){
+ if(ADMMEMB===null){carregaAdmMembros();return '<div class="card"><b>Empresas e usuários (administrador)</b><p class="muted">Carregando…</p></div>'}
+ if(ADMMEMB.erro)return `<div class="card"><b>Empresas e usuários (administrador)</b><p style="color:var(--hot)">${esc(ADMMEMB.erro)}</p></div>`;
+ const emps=[...new Set([...(EMPRESAS||[]),...ADMMEMB.map(m=>m.empresa_id)])].sort();
+ return `<div class="card"><b>Empresas e usuários (administrador)</b>
+ <p class="note">1) Crie a conta em Supabase → <b>Authentication → Users → Add user</b> (e-mail + senha provisória, marque "Auto Confirm User"). 2) Ligue aqui o e-mail à empresa como <b>gerente</b> ou <b>usuário</b>. No primeiro acesso a pessoa troca a senha provisória. 3) O gerente libera as guias de cada usuário.</p>
+ <div class="form" style="margin-top:8px"><div><label for="avEm">E-mail da conta</label><input id="avEm" type="email" autocomplete="off" placeholder="fulano@empresa.com.br"></div>
+  <div><label for="avEmp">Empresa (código)</label><input id="avEmp" list="avEmps" value="${esc(EMP||'')}"><datalist id="avEmps">${emps.map(e=>`<option value="${esc(e)}">`).join('')}</datalist></div>
+  <div><label for="avPap">Papel</label><select id="avPap"><option value="gerente">Gerente</option><option value="usuario">Usuário</option></select></div><div><button class="p" data-act="admVincular">Ligar à empresa</button></div></div>
+ <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Empresa</th><th>E-mail</th><th>Papel</th><th>Guias liberadas</th><th></th></tr></thead><tbody>
+ ${ADMMEMB.map(m=>`<tr><td><b>${esc(m.empresa_id)}</b></td><td>${esc(m.email)}</td><td>${m.papel==='gerente'?'<span class="tag t-ok">gerente</span>':'usuário'}</td><td class="note">${m.papel==='gerente'?'todas':(m.abas||[]).map(a=>(ABAS.find(x=>x[0]===a)||[a,a])[1]).join(', ')||'nenhuma'}</td>
+  <td><button class="s" data-act="admDesvincular" data-u="${m.user_id}" data-e="${esc(m.empresa_id)}" data-em="${esc(m.email)}">Tirar acesso</button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">Ninguém ligado ainda.</td></tr>'}</tbody></table></div></div>`}
 function cardRevisoes(){
  if(!nuvem())return `<div class="card"><b>Revisões do leitor</b><p class="note">Com a nuvem ligada, os projetos enviados para revisão (botão “Enviar para revisão” na importação) aparecem aqui, com o PDF guardado. Sem a nuvem, o botão baixa um pacote .json.</p></div>`;
  if(revisoes===null){carregarRevisoes();return `<div class="card"><b>Revisões do leitor</b><p class="muted">Carregando…</p></div>`}
@@ -1394,8 +1630,8 @@ function cardRevisoes(){
  const ag=revisoes.filter(r=>r.status!=='Resolvida').length;
  return `<div class="card"><b>Revisões do leitor</b> <span class="tag ${ag?'t-w':'t-ok'}">${ag} aguardando</span>
  <p class="note">Projetos que o leitor errou, enviados pela tela de importação. O PDF fica guardado na nuvem junto com o que foi lido e as correções feitas.</p>
- ${revisoes.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Arquivo</th><th>Quem enviou</th><th>O que está errado</th><th>Situação</th><th></th></tr></thead><tbody>
- ${revisoes.map(r=>`<tr><td>${esc(new Date(r.criado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</td><td>${linkPdfs(r.arquivos,(r.arquivos||[]).map(a=>a.nome))||esc(r.arquivo)}</td><td>${esc(r.usuario||'')}</td><td>${esc(r.obs||'—')}</td><td><span class="tag ${r.status==='Resolvida'?'t-ok':'t-w'}">${esc(r.status)}</span></td><td class="row"><button class="s" data-act="baixarRevisao" data-id="${r.id}">Baixar</button><button class="s" data-act="resolverRevisao" data-id="${r.id}">${r.status==='Resolvida'?'Reabrir':'Marcar resolvida'}</button><button class="s" data-act="delRevisao" data-id="${r.id}">Excluir</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhuma revisão enviada.</p>'}</div>`}
+ ${revisoes.length?`<div class="scroll"><table class="stack"><thead><tr>${ADMIN?"<th>Empresa</th>":""}<th>Data</th><th>Arquivo</th><th>Quem enviou</th><th>O que está errado</th><th>Situação</th><th></th></tr></thead><tbody>
+ ${revisoes.map(r=>`<tr>${ADMIN?`<td><b>${esc(r.empresa_id||"")}</b></td>`:""}<td>${esc(new Date(r.criado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</td><td>${linkPdfs(r.arquivos,(r.arquivos||[]).map(a=>a.nome))||esc(r.arquivo)}</td><td>${esc(r.usuario||'')}</td><td>${esc(r.obs||'—')}</td><td><span class="tag ${r.status==='Resolvida'?'t-ok':'t-w'}">${esc(r.status)}</span></td><td class="row"><button class="s" data-act="baixarRevisao" data-id="${r.id}">Baixar</button>${ADMIN?`<button class="s" data-act="resolverRevisao" data-id="${r.id}">${r.status==='Resolvida'?'Reabrir':'Marcar resolvida'}</button><button class="s" data-act="delRevisao" data-id="${r.id}">Excluir</button>`:""}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhuma revisão enviada.</p>'}</div>`}
 async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
  // com a nuvem ligada, o PDF já vai sendo guardado enquanto o leitor trabalha
  {const I=IMP;if(nuvem())I.guardando=Promise.all(files.map(f=>guardarPdf(f).then(r=>{I.refs[f.name]=r}).catch(e=>{I.erroGuardar=explicaErro(e)}))).then(()=>{if(IMP===I&&!I.lendo&&rota()==='importar')redesenha()})}
@@ -1635,7 +1871,7 @@ function elemsEt(et){const m=new Map();for(const l of ordLinhas(et.linhas)){if(!
 // tabela de itens (elementos) da etapa: usada no painel e na tela "Itens da Etapa"
 function tabelaElems(o,et,filtro=''){const f=filtro.trim().toLowerCase(),its=elemsEt(et).filter(x=>!f||`${x.num} ${x.desc} ${x.elem} ${x.resumo}`.toLowerCase().includes(f)),te=totEtapa(o,et);
  return `<div class="scroll itens-et"><table class="stack"><thead><tr><th>Item</th><th>Descrição</th><th class="n">Quantidade</th><th class="n">Peso (kg)</th><th class="n">Valor Unit. (R$)</th><th class="n">Valor Total (R$)</th><th></th></tr></thead><tbody>
- ${its.map(x=>`<tr data-act="verElem" data-o="${o.id}" data-et="${et.id}" data-el="${esc(x.elem)}" title="Abrir os detalhes do item"><td><b>${x.num}</b></td><td><b class="d1">${esc(x.desc)}</b><span class="note">${x.desc!==x.elem?esc(x.elem)+' · ':''}${x.ls.length} peça(s): ${esc(x.resumo)}</span></td><td class="n"><b>${nf(x.n)} un</b></td><td class="n">${nf(x.kg,2)}</td><td class="n">${nf(x.valor/x.n,2)}</td><td class="n"><b>${brl(x.valor)}</b></td>
+ ${its.map(x=>`<tr data-act="verElem" data-o="${o.id}" data-et="${et.id}" data-el="${esc(x.elem)}" title="Abrir os detalhes do item"><td><b>${x.num}</b></td><td><b class="d1">${esc(x.desc)}</b><span class="note">${x.desc!==x.elem?esc(x.elem)+' · ':''}${x.ls.length} peça(s): ${esc(x.resumo)}</span></td><td class="n"><b>${nf(x.n)} un</b></td><td class="n">${nf(x.kg,2)}</td><td class="n">${brl(x.valor/x.n)}</td><td class="n"><b>${brl(x.valor)}</b></td>
   <td class="n"><button class="s tres" data-act="verElem" data-o="${o.id}" data-et="${et.id}" data-el="${esc(x.elem)}" aria-label="Detalhes do item ${x.num}">⋯</button></td></tr>`).join('')||`<tr><td colspan="7" class="muted" style="padding:16px">${f?'Nenhum item encontrado.':'Nenhum item ainda.'+(et.status!=='Fechada'?' Clique em “Adicionar item”.':'')}</td></tr>`}</tbody>
  <tfoot><tr><td colspan="2"><b>Total de ${esc(et.nome)}</b></td><td class="n"><b>${nf(elemsEt(et).reduce((a,x)=>a+x.n,0))} un</b></td><td class="n"><b>${nf(te.kgC,2)}</b></td><td></td><td class="n"><b>${brl(te.valor)}</b></td><td></td></tr></tfoot></table></div>`}
 // ----- tela "Itens da Etapa" (abre ao clicar na etapa) -----
@@ -1741,8 +1977,21 @@ function printOrc(o,ets){const c=cli(o.cli);let tKg=0,tV=0;const tot=ets.map(et=
  <p class="note">Peso para cobrança: soma das cotas de cada barra; estribos pelo perímetro + acréscimo por bitola.</p>`)}
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('etapa')){d.open?etAbertas.add(d.dataset.et):etAbertas.delete(d.dataset.et);const s=d.querySelector('summary .note');if(s)s.textContent=d.open?'▴ fechar':'▾ detalhamento'}},true);
 // ---------- render / rotas ----------
-function rota(){const h=location.hash.slice(1);return V[h]?h:'painel'}
-function render(){pendRender=false;aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r))}
+// guia sem permissão (ou inexistente) cai na primeira guia liberada
+function rota(){const h=location.hash.slice(1);if(V[h]&&podeAba(h))return h;const l=['painel',...ABAS.map(a=>a[0]).filter(a=>a!=='painel')].find(a=>podeAba(a));return l||'config'}
+// seletor de empresa no menu: administrador (todas) ou quem está em mais de uma empresa
+function admEmpresa(){const d=$('#admEmp');if(!d)return;
+ if(!nuvem()||!(ADMIN||MINHAS.length>1)){if(d.innerHTML)d.innerHTML='';return}
+ const lst=[...new Set([...(ADMIN?EMPRESAS||[]:[]),...MINHAS,EMP])].filter(Boolean).sort();
+ const h=`<label for="selEmp">Empresa</label><select id="selEmp">${lst.map(e=>`<option value="${esc(e)}" ${e===EMP?'selected':''}>${esc(e)}</option>`).join('')}${ADMIN?'<option value="+">+ nova empresa…</option>':''}</select>`;
+ if(d.innerHTML!==h)d.innerHTML=h}
+function trocaEmpresa(e){e=String(e||'').trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'');if(!e)return;
+ try{localStorage.setItem('vsoft_emp',e)}catch(x){}toast('Abrindo a empresa '+e+'…');conectar()}
+// permissões dos botões (o gerente libera para cada usuário)
+const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
+ fecharEtapa:'fechar',perderEtapa:'fechar',confPlano:'producao',planoRolo:'producao',novoRom:'producao',tudoPronto:'producao',avanca:'producao'};
+const semPerm=()=>toast('Sem permissão para isso. Peça ao gerente da empresa para liberar.');
+function render(){pendRender=false;aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});admEmpresa()}
 window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
 // clicar em "Orçamentos" no menu sempre volta para a lista
 $('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')==='#orcamentos'){orcAberto=null;if(location.hash==='#orcamentos')render()}});
@@ -1809,7 +2058,14 @@ const A={
  tiraLogo(){confirmar('Remover a logo da empresa? As cores voltam às do QuantixPro.',()=>{S.cfg.logoCli=null;S.cfg.logoInfo=null;S.cfg.cores=null;save();render();toast('Logo removida')})},
  coresPadrao(){S.cfg.cores=null;save();render();toast('Cores do QuantixPro')},
  coresLogo(){if(!S.cfg.logoCli)return;const img=new Image();img.onload=()=>{const c=coresDaLogo(img);if(!c)return toast('A logo não tem cores fortes: mantive as cores atuais');S.cfg.cores=c;save();render();toast('Cores tiradas da logo')};img.src=S.cfg.logoCli},
- salvarCfg(){const c=S.cfg,url=normUrl($('#cUrl').value),key=$('#cKey').value.trim().replace(/^["']|["']$/g,'');
+ // níveis de acesso (Configurações)
+ salvaAcesso(e){const u=e.dataset.u,abas=[...document.querySelectorAll(`[data-acu="${u}"][data-tipo=aba]:checked`)].map(i=>i.value),pod=[...document.querySelectorAll(`[data-acu="${u}"][data-tipo=poder]:checked`)].map(i=>i.value);
+  (async()=>{const r=await sb.rpc('cda_definir_acesso',{p_user:u,p_emp:e.dataset.e,p_abas:abas,p_poderes:pod});if(r.error)return toast(explicaAcesso(r.error));MEMB=null;ADMMEMB=null;render();toast('Acesso salvo')})()},
+ admVincular(){const em=$('#avEm').value.trim(),emp=$('#avEmp').value.trim().toLowerCase(),pap=$('#avPap').value;if(!em||!emp)return toast('Informe o e-mail e a empresa');
+  (async()=>{const r=await sb.rpc('cda_admin_vincular',{p_email:em,p_emp:emp,p_papel:pap});if(r.error)return toast(explicaAcesso(r.error));
+   if(!(EMPRESAS||[]).includes(emp))EMPRESAS=[...(EMPRESAS||[]),emp];MEMB=null;ADMMEMB=null;render();toast(`${em} ligado à empresa ${emp} como ${pap==='gerente'?'gerente':'usuário'}`)})()},
+ admDesvincular(e){confirmar(`Tirar o acesso de ${e.dataset.em} à empresa ${e.dataset.e}?`,async()=>{const r=await sb.rpc('cda_admin_desvincular',{p_user:e.dataset.u,p_emp:e.dataset.e});if(r.error)return toast(explicaAcesso(r.error));MEMB=null;ADMMEMB=null;render();toast('Acesso retirado')})},
+ salvarCfg(){const c=S.cfg,temCx=!!$('#cUrl'),url=temCx?normUrl($('#cUrl').value):c.sbUrl,key=temCx?$('#cKey').value.trim().replace(/^["']|["']$/g,''):c.sbKey;// conexão: só o administrador vê esses campos
   Object.assign(c,{empresa:$('#cEmp').value.trim()||c.empresa,fone:($('#cFone')?.value||'').trim(),barra:+$('#cBarra').value||12,ponta:deM($('#cPonta').value)||100});
   save();toast('Configurações salvas');
   if(url!==c.sbUrl||key!==c.sbKey){const vai=()=>salvaConexao(url,key);if(SY.emp)confirmar('Trocar a conexão apaga deste navegador os dados da empresa atual (eles continuam no Supabase). Continuar?',vai);else vai()}else render()},
@@ -2034,6 +2290,7 @@ function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
  if(a==='selPl'){t.checked?selPlano.add(t.dataset.id):selPlano.delete(t.dataset.id);render();return}
  if(a==='prodLinha'&&e.target.closest('select,button,a,input,label'))return;// seletor dentro da linha não abre/fecha
+ if(PRECISA[a]&&!pode(PRECISA[a])){e.preventDefault();return semPerm()}
  if(A[a]){e.preventDefault&&t.tagName!=='INPUT'&&e.preventDefault();A[a](t)}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')fechar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')fechar()});
@@ -2058,6 +2315,10 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='nFmt')$('#fmtHelp').textContent='Comprimento de corte: '+FMTS[t.value]; // dados do pedido da importação ficam guardados (a tela é redesenhada a cada correção de posição)
  if(IMP&&t.id==='iCli'){IMP.cli=t.value;IMP.orc='';render()}// atualiza valor e a lista de orçamentos do cliente
  if(IMP&&t.id==='iOrc'){IMP.orc=t.value;const o=S.orcamentos.find(x=>x.id===t.value);if(o){IMP.obra=o.obra;$('#iObra').value=o.obra}}
+ // empresa (administrador): troca ou cria
+ if(t.id==='selEmp'){if(t.value==='+'){modal(`<h3>Nova empresa</h3><p class="note">Código curto, sem espaço nem acento (ex.: marsivan). Depois ligue as contas dela em Configurações → Empresas e usuários.</p><div class="form" style="margin-top:10px"><div><label for="nvEmp">Código da empresa</label><input id="nvEmp" placeholder="marsivan"></div></div><p class="row" style="margin-top:14px"><button class="p" id="nvOk">Criar e abrir</button><button data-act="fechar">Cancelar</button></p>`);$('#nvOk').onclick=()=>{const v=$('#nvEmp').value;fechar();trocaEmpresa(v)};render();return}trocaEmpresa(t.value);return}
+ // produção e expedição: só quem tem a permissão muda situação, bitolas cortadas e entrega
+ if((t.dataset.sitped||t.dataset.cortebit||t.dataset.entped||t.dataset.sitrom||t.dataset.sitpc)&&!pode('producao')){semPerm();render();return}
  if(t.id==='fOrcCli'){filtroOrcCli=t.value;render()}
  // expedição: situação da carga por seletor (voltar de "entregue" para "em rota", ou desfazer a carga)
  if(t.dataset.sitrom){const r=S.romaneios.find(x=>x.id===t.dataset.sitrom);if(!r)return;const v=t.value;
