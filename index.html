@@ -157,6 +157,28 @@ input.ent-in{width:auto;min-height:30px;padding:2px 6px;font-size:12px;backgroun
 .perda-graf{display:grid;gap:8px;margin-top:6px}.pg-l{display:grid;grid-template-columns:64px 1fr 120px;gap:10px;align-items:center;font-size:13px}.pg-b{font-weight:600}
 .pg-t{height:14px;background:var(--pan);border-radius:0 4px 4px 0}.pg-t i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}.pg-v{text-align:right;white-space:nowrap}.pg-v small{color:var(--mut)}
 .pg-res{margin:12px 0 0;font-size:14px}tr.alerta td{background:color-mix(in srgb,#FFC300 22%,transparent)}
+/* romaneio de entrega (modelo): cores da empresa (--steel, --acc) e logo; imprime com as cores */
+.re{background:#fff;color:#1b2430;font-family:Inter,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;max-width:190mm;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.re svg{width:26px;height:26px;flex:none}
+.re-h{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;background:var(--steel);color:#fff;padding:16px 22px;border-radius:0}
+.re-qx{font:800 30px/1 Montserrat,Arial,sans-serif;color:#fff}.re-qx b{color:var(--acc)}.re-qx small{display:block;font:600 8px/1 Inter,sans-serif;letter-spacing:.12em;margin-top:5px}
+.re-logo{background:#fff;border-radius:8px;padding:6px 10px}.re-logo img{max-height:42px;max-width:170px;display:block}
+.re-sep{width:2px;align-self:stretch;background:#ffffff66}.re-tt{display:flex;align-items:center;gap:12px}.re-tt svg{width:44px;height:44px}
+.re-tt b{display:block;font:800 26px/1.05 Montserrat,Arial,sans-serif}.re-tt small{font-size:15px}
+.re-risco{position:absolute;right:-12px;top:-10px;width:70px;height:130%;background:var(--acc);transform:skewX(-35deg)}
+.re-info{border:1px solid #d5dbe3;border-radius:10px;background:#f4f6fa;padding:10px 14px}.re-info>div{display:grid;gap:0}.re-l1{grid-template-columns:1fr 1.3fr 1.6fr;border-bottom:1px solid #d5dbe3;padding-bottom:8px;margin-bottom:8px}.re-l2{grid-template-columns:1fr 1.3fr 1fr .8fr}
+.re-info>div>div{display:flex;gap:10px;align-items:center;padding:2px 12px}.re-info>div>div+div{border-left:1px solid #d5dbe3}.re-info span{font-size:11px;font-weight:700;color:#1b2430}.re-info b{display:block;font-size:13px;font-weight:500;overflow-wrap:anywhere}.re-info b.g{font:800 22px/1.1 Montserrat,Arial,sans-serif}
+.re-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;text-align:center;border-radius:10px;overflow:hidden;border:1px solid var(--steel)}
+.re-t th{background:var(--steel);color:#fff;font-weight:700;padding:6px 4px;border-right:1px solid #ffffff33}.re-t th.am{background:var(--acc);color:var(--accInk);font-size:11px}.re-t th.cf{border-bottom:1px solid #ffffff33}
+.re-t td{padding:4px;border-top:1px solid #d5dbe3;border-right:1px solid #d5dbe3}.re-t tbody tr:nth-child(even) td{background:#f4f6fa}
+.re-ck{display:inline-block;width:16px;height:16px;border:1.5px solid #1b2430;border-radius:3px;vertical-align:middle}
+.re-t tfoot td{background:var(--steel);color:#fff;font-weight:800;font-size:13px;border:0}.re-t tfoot td:first-child{text-align:left;padding-left:12px}
+.re-b{display:grid;grid-template-columns:2fr 3fr;gap:14px}.re-b h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:800 15px Montserrat,Arial,sans-serif;color:#1b2430}
+.re-res,.re-obs{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px}.re-res table{width:100%;border-collapse:collapse;font-size:13px}.re-res td{padding:5px 8px;border-top:1px solid #d5dbe3}.re-res td+td{background:color-mix(in srgb,var(--acc) 18%,#fff);font-weight:800;text-align:center;width:38%}
+.re-obs i{display:block;border-bottom:1px solid #1b2430;height:22px}
+.re-ass{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.re-ass>div{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px;height:78px;display:flex;flex-direction:column;justify-content:space-between}
+.re-ass h5{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:700}.re-ass span{border-top:1px solid #1b2430;text-align:center;font-size:11px;font-style:italic;padding-top:3px}
+.re-f{position:relative;height:34px;background:var(--steel);overflow:hidden;display:flex;justify-content:flex-end;align-items:center;padding:0 18px}.re-f i{position:absolute;left:0;top:0;height:4px;width:100%;background:var(--acc)}.re-f span{font:800 18px Montserrat,Arial,sans-serif;color:#fff}.re-f b{color:var(--acc)}
 .rolo-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.rolo-ck input{width:auto;min-height:0}
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
 .reg-grid .card h3{margin:0 0 4px;font-size:17px}.reg-grid .card .form{margin-top:10px}
@@ -1108,13 +1130,14 @@ V.producao=()=>{const todos=S.pedidos.filter(p=>['Aberto','Em produção','Pront
 
 // ----- expedição -----
 V.expedicao=()=>{const pr=S.pedidos.filter(p=>p.status==='Pronto');
- return `<div class="top"><div><h1>Expedição</h1><p class="sub">Monte a carga com pedidos prontos e gere o romaneio de entrega</p></div></div>
- <div class="card"><b>Nova carga</b>${pr.length?`<div class="row" style="margin:8px 0">${pr.map(p=>`<label class="tag" style="padding:8px 12px"><input type="checkbox" class="ckR" value="${p.id}" style="width:auto;min-height:0;margin-right:6px">#${p.num} ${esc(p.obra)} · ${nf(pesoPed(p))} kg</label>`).join('')}</div>
- <div class="form"><div><label>Data</label><input id="rData" type="date" value="${hoje()}"></div><div><label>Motorista</label><input id="rMot"></div><div><label>Placa</label><input id="rPlaca"></div><div><button class="p" data-act="novoRom">Gerar romaneio</button></div></div>`:'<p class="muted">Nenhum pedido pronto para expedir.</p>'}</div>
- <div class="scroll"><table class="stack"><thead><tr><th>Romaneio</th><th>Data</th><th>Motorista / placa</th><th>Pedidos</th><th class="n">Peso</th><th>Status</th><th></th></tr></thead><tbody>
- ${[...S.romaneios].reverse().map(r=>`<tr><td><b>R-${r.num}</b></td><td>${dtf(r.data)}</td><td>${esc(r.mot)} ${esc(r.placa)}</td><td>${r.peds.map(id=>'#'+(ped(id)?.num??'?')).join(', ')}</td><td class="n">${nf(r.kg)} kg</td><td>${stTag(r.status)}</td>
- <td class="row"><button class="s" data-act="romImp" data-id="${r.id}">Imprimir</button>${r.status!=='Entregue'?`<button class="s" data-act="entregue" data-id="${r.id}">Entregue</button>`:''}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Nenhuma carga gerada.</td></tr>'}</tbody></table></div>`};
-
+ const cliR=r=>[...new Set(r.peds.map(id=>ped(id)).filter(Boolean).map(p=>cli(p.cli).nome))].join(', ')||'—';
+ return `<div class="top"><div><h1>Expedição</h1><p class="sub">Monte a carga com pedidos concluídos e gere o romaneio de entrega</p></div></div>
+ <div class="card"><b>Nova carga</b>${pr.length?`<div class="row" style="margin:8px 0">${pr.map(p=>`<label class="tag" style="padding:8px 12px"><input type="checkbox" class="ckR" value="${p.id}" style="width:auto;min-height:0;margin-right:6px">Pedido ${p.num} · ${esc(cli(p.cli).nome)} · ${esc(p.obra)} · ${nf(pesoPed(p))} kg · entrega ${dtf(p.entrega)}</label>`).join('')}</div>
+ <div class="form"><div><label>Data</label><input id="rData" type="date" value="${hoje()}"></div><div><label>Motorista</label><input id="rMot"></div><div><label>Placa</label><input id="rPlaca"></div><div><button class="p" data-act="novoRom">Gerar romaneio</button></div></div>`:'<p class="muted">Nenhum pedido concluído para expedir.</p>'}</div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Romaneio</th><th>Data</th><th>Cliente</th><th>Pedido</th><th>Motorista / placa</th><th class="n">Peso</th><th>Situação</th><th></th></tr></thead><tbody>
+ ${[...S.romaneios].reverse().map(r=>`<tr><td><b>R-${r.num}</b></td><td>${dtf(r.data)}</td><td>${esc(cliR(r))}</td><td><b>${r.peds.map(id=>ped(id)?.num??'?').join(', ')}</b></td><td>${esc(r.mot)||'—'} ${esc(r.placa)}</td><td class="n">${nf(r.kg)} kg</td>
+ <td><select class="sit-sel ${r.status==='Entregue'?'ok':'prod'}" data-sitrom="${r.id}" aria-label="Situação do romaneio R-${r.num}"><option value="Em rota" ${r.status!=='Entregue'?'selected':''}>EM ROTA</option><option value="Entregue" ${r.status==='Entregue'?'selected':''}>ENTREGUE</option><option value="desfazer">DESFAZER CARGA</option></select>${r.entregueEm?`<br><span class="note">entregue em ${dtf(r.entregueEm)}</span>`:''}</td>
+ <td><button class="s" data-act="romImp" data-id="${r.id}">Imprimir</button></td></tr>`).join('')||'<tr><td colspan="8" class="muted">Nenhuma carga gerada.</td></tr>'}</tbody></table></div>`};
 // ----- estoque -----
 V.estoque=()=>{const s=saldo();
  return `<div class="top"><div><h1>Estoque de aço</h1><p class="sub">Entradas por nota fiscal; as saídas são lançadas ao confirmar cada plano de corte</p></div></div>
@@ -1749,9 +1772,22 @@ const A={
  novoRom(){const ids=[...document.querySelectorAll('.ckR:checked')].map(c=>c.value);if(!ids.length)return toast('Selecione ao menos um pedido');
   const r={id:uid(),num:S.romaneios.length+1,data:$('#rData').value,mot:$('#rMot').value.trim(),placa:$('#rPlaca').value.trim().toUpperCase(),peds:ids,kg:ids.reduce((a,id)=>a+pesoPed(ped(id)),0),status:'Em rota'};
   S.romaneios.push(r);ids.forEach(id=>ped(id).status='Expedido');save();render();toast('Romaneio R-'+r.num+' gerado')},
- romImp(e){const r=S.romaneios.find(x=>x.id===e.dataset.id);imprimir(`${logoImg()}<h1 style="margin-top:8px">Romaneio de entrega R-${r.num}</h1><p>${esc(S.cfg.empresa)} · ${dtf(r.data)} · Motorista: ${esc(r.mot)||'—'} · Placa: ${esc(r.placa)||'—'}</p>
-  ${r.peds.map(id=>{const p=ped(id);if(!p)return'';return `<h3 style="margin-top:14px">Pedido #${p.num} — ${esc(cli(p.cli).nome)} · ${esc(p.obra)}</h3><table><thead><tr><th>Pos.</th><th>Elemento</th><th>Ø</th><th class="n">Qtd</th><th class="n">kg</th></tr></thead><tbody>${p.pecas.map(x=>`<tr><td>${esc(x.pos)}</td><td>${esc(x.elem)}</td><td>${String(x.bit).replace('.',',')}</td><td class="n">${x.qtd}</td><td class="n">${nf(pesoPeca(x),1)}</td></tr>`).join('')}</tbody></table>`}).join('')}
-  <h3 style="margin-top:14px">Peso total da carga: ${nf(r.kg)} kg</h3><p style="margin-top:40px">Recebido por: ______________________________ Data: ___/___/____</p>`)},
+ // romaneio de entrega (conferência de carga/descarga), uma folha por pedido; cores e logo da empresa (Identidade visual)
+ romImp(e){const r=S.romaneios.find(x=>x.id===e.dataset.id);if(!r)return;
+  const ic=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${{ped:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',cli:'<path d="M4 21V5h10v16M14 9h6v12M2 21h20M7 8h1M10 8h1M7 12h1M10 12h1M7 16h1M10 16h1M17 13h1M17 17h1"/>',obra:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',data:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 15l2 2 3-4"/>',orig:'<path d="M3 21V11l5 3V9l5 3V7l8 4v10z"/>',cam:'<path d="M2 6h12v10H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',placa:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 12h12"/>',obs:'<path d="M4 4h16v12H8l-4 4z"/><path d="M8 9h8M8 12h5"/>',pes:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>'}[k]}</svg>`;
+  const marca=S.cfg.logoCli?`<span class="re-logo"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'')}"></span>`:`<span class="re-qx">Quantix<b>Pro</b><small>PLANILHAMENTO E GESTÃO ESTRUTURAL</small></span>`;
+  imprimir(`<style>@page{size:A4;margin:8mm}</style>`+r.peds.map((id,i)=>{const p=ped(id);if(!p)return'';const c=cli(p.cli),pecas=p.pecas,kg=pecas.reduce((a,x)=>a+pesoPeca(x),0),qt=pecas.reduce((a,x)=>a+(+x.qtd||0),0);
+   return `<section class="re"${i?' style="break-before:page;page-break-before:always"':''}>
+   <header class="re-h">${marca}<span class="re-sep"></span><span class="re-tt">${ic('cam')}<span><b>Romaneio de Entrega</b><small>Conferência de Carga / Descarga</small></span></span><i class="re-risco"></i></header>
+   <div class="re-info"><div class="re-l1"><div>${ic('ped')}<span>Pedido / OS<b class="g">#${String(p.num).padStart(6,'0')}</b></span></div><div>${ic('cli')}<span>Cliente<b>${esc(c.nome)}</b></span></div><div>${ic('obra')}<span>Projeto / Obra<b>${esc(p.obra||'—')}</b></span></div></div>
+    <div class="re-l2"><div>${ic('data')}<span>Data da Entrega<b>${dtf(p.entrega)}</b></span></div><div>${ic('orig')}<span>Origem<b>${esc(S.cfg.empresa||'—')}</b></span></div><div>${ic('cam')}<span>Motorista<b>${esc(r.mot)||'—'}</b></span></div><div>${ic('placa')}<span>Placa<b>${esc(r.placa)||'—'}</b></span></div></div></div>
+   <table class="re-t"><thead><tr><th rowspan="2">Pos.</th><th rowspan="2">Elemento</th><th rowspan="2">Ø (mm)</th><th rowspan="2">Compr. (m)</th><th rowspan="2">Qtd.</th><th rowspan="2">Peso (kg)</th><th colspan="2" class="cf">Conferência</th></tr><tr><th class="am">Carregamento<br>(Saída)</th><th class="am">Descarregamento<br>(Chegada)</th></tr></thead>
+    <tbody>${pecas.map(x=>`<tr><td><b>${esc(x.pos)}</b></td><td>${esc(x.elem||'')}</td><td>${bitTxt(x.bit)}</td><td>${mt(compCm(x))}</td><td>${x.qtd}</td><td>${nf(pesoPeca(x),1)}</td><td><span class="re-ck"></span></td><td><span class="re-ck"></span></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td colspan="4">Totais do Pedido</td><td>${nf(qt)}</td><td>${nf(kg,1)} kg</td><td colspan="2"></td></tr></tfoot></table>
+   <div class="re-b"><div class="re-res"><h4>${ic('ped')}Resumo da Conferência</h4><table><tr><td>Quantidade Total de OS</td><td>${pecas.length}</td></tr><tr><td>Quantidade de Peças</td><td>${nf(qt)}</td></tr><tr><td>Peso Total</td><td>${nf(kg,1)} kg</td></tr></table></div>
+    <div class="re-obs"><h4>${ic('obs')}Observações</h4><i></i><i></i><i></i><i></i></div></div>
+   <div class="re-ass">${['Conferente (Carregamento)','Conferente (Descarregamento)','Motorista'].map((t,j)=>`<div><h5>${ic(j===2?'cam':'pes')}${t}</h5><span>Assinatura / Nome</span></div>`).join('')}</div>
+   <footer class="re-f"><i></i><span>${S.cfg.logoCli?esc(S.cfg.empresa||''):'Quantix<b>Pro</b>'}</span></footer></section>`}).join(''))},
  entregue(e){const r=S.romaneios.find(x=>x.id===e.dataset.id);r.status='Entregue';r.entregueEm=hoje();r.peds.forEach(id=>{const p=ped(id);if(p)p.status='Entregue'});save();render()},
  entrada(){const kg=+$('#eKg').value,pr=+$('#ePr').value;if(!kg||!pr)return toast('Informe peso e preço');S.mov.push({id:uid(),data:$('#eData').value,tipo:'E',bit:+$('#eBit').value,kg,precoKg:pr,nf:$('#eNf').value.trim(),forn:$('#eForn').value.trim(),ref:'Entrada'});save();render();toast('Entrada lançada')},
  delMov(e){confirmar('Excluir esta entrada de estoque?',()=>{S.mov=S.mov.filter(m=>m.id!==e.dataset.id);save();render()})},
@@ -2012,6 +2048,11 @@ document.addEventListener('change',e=>{const t=e.target;
  if(IMP&&t.id==='iCli'){IMP.cli=t.value;IMP.orc='';render()}// atualiza valor e a lista de orçamentos do cliente
  if(IMP&&t.id==='iOrc'){IMP.orc=t.value;const o=S.orcamentos.find(x=>x.id===t.value);if(o){IMP.obra=o.obra;$('#iObra').value=o.obra}}
  if(t.id==='fOrcCli'){filtroOrcCli=t.value;render()}
+ // expedição: situação da carga por seletor (voltar de "entregue" para "em rota", ou desfazer a carga)
+ if(t.dataset.sitrom){const r=S.romaneios.find(x=>x.id===t.dataset.sitrom);if(!r)return;const v=t.value;
+  if(v==='desfazer'){render();return confirmar(`Desfazer a carga R-${r.num}? Os pedidos voltam para CONCLUÍDO (prontos para expedir).`,()=>{r.peds.forEach(id=>{const p=ped(id);if(p)p.status='Pronto'});S.romaneios=S.romaneios.filter(x=>x.id!==r.id);save();render();toast(`Carga R-${r.num} desfeita`)})}
+  r.status=v;if(v==='Entregue')r.entregueEm=hoje();else delete r.entregueEm;
+  r.peds.forEach(id=>{const p=ped(id);if(p)p.status=v==='Entregue'?'Entregue':'Expedido'});save();render();toast(`R-${r.num}: ${v==='Entregue'?'entregue':'em rota'}`);return}
  // produção: data de entrega na linha e bitolas cortadas (data do corte → produção do dia)
  if(t.dataset.entped){const p=ped(t.dataset.entped);if(p&&t.value){p.entrega=t.value;save();render();toast(`Pedido #${p.num}: entrega ${dtf(t.value)}`)}return}
  if(t.dataset.cortebit){const p=ped(t.dataset.cortebit),b=t.dataset.b;if(!p)return;p.cortes={...(p.cortes||{})};if(t.checked)p.cortes[b]=hoje();else delete p.cortes[b];
