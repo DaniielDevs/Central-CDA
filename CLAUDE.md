@@ -27,7 +27,13 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
   (arredonda ao cm).
 - Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro,
   Regras e preços, Configurações.
-- **Regras e preços** (`#regras`, `S.cfg.regras` + `S.cfg.bitolas[bit] = {kgm, aco, cd, arm, acr, rolo}`; `rolo` = bitola
+- **Produção**: planilha por pedido (peso por bitola), situação por seletor; clicar no pedido marca as bitolas cortadas
+  (`p.cortes[bit] = data`, "cortado hoje"); todas cortadas → Concluído; entrega editável na linha. Pedidos começam no nº 1 (`cfg.ped1`).
+- **Romaneio de corte**: modelo da empresa, separado por bitola (folha por bitola), medidas em metros; etiquetas do tamanho de
+  `cfg.etq` com 2 faixas destacáveis "Pedido Nr. / O.S.".
+- **Regras e preços** (`#regras`, `S.cfg.regras` + `S.cfg.bitolas[bit] = {kgm, aco, cd, arm, acr, gan, trp, dgs, rolo}`;
+  gan/trp/dgs = gancho do estribo, transpasse do estribo redondo e dobra do grampo S da bitola em cm (vazio = padrão 10φ, mín. 7);
+  `cfg.precosHist` = histórico de mudanças de preço; `rolo` = bitola
   cortada do rolo pela máquina: plano e estudo de corte sem barras e sem perda): gancho do estribo
   (× bitola, mín. cm), transpasse do estribo redondo, dobra do grampo S, peso por metro (vazio = NBR 7480) e preços por kg.
   Valor = peso de cobrança × (aço + corte e dobra), etapa **Armado** soma também o armado. Não há mais preço R$/kg por
