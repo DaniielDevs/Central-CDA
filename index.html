@@ -398,6 +398,13 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearT
 
 function compCm(p){if(+p.comp>0)return +p.comp;const a=+p.a||0,b=+p.b||0,c=+p.c||0,f=+p.bit;
  switch(p.fmt){case 'L':return a+b;case 'U':return a+b+c;case 'Estribo':return 2*a+2*b+2*ganchoE(f);case 'Gancho':return a+2*0.8*f;case 'GrampoS':return a+2*dobraS(f);case 'Circular':return r1(Math.PI*a+(b||traspC(f)));case 'Grampo':return 2*a+b;case 'Suspensao':return 2*a+2*b+c;default:return a}}
+// desconto por dobra (Regras e preços, por bitola, em cm): só no ROMANEIO DE CORTE (e nas etiquetas dele).
+// Comprimento de corte no romaneio = corte calculado − nº de dobras × desconto da bitola. Peso, cobrança e plano de corte não mudam.
+// Dobras por formato: L 1 · U 2 · Grampo 2 · Grampo S 2 · Gancho 2 · Suspensão 4 · Estribo 5 (4 cantos + o canto do fechamento); reta e circular 0.
+const NDOBRAS={L:1,U:2,Grampo:2,GrampoS:2,Gancho:2,Suspensao:4,Estribo:5};
+const nDobras=p=>NDOBRAS[p.fmt]||0;
+const descDobra=b=>porBit(b,"dsc")||0;
+const compRom=p=>{const c=compCm(p),d=nDobras(p)*descDobra(+p.bit);return d>0?Math.max(0,r1(c-d)):c};
 // cobrança (regras 4 e 5): barras pela soma das cotas; estribo = perímetro + acréscimo por bitola
 const fmtNome=f=>f==='Suspensao'?'Suspensão':f==='Gancho'?'Gancho 2 pontas':f==='GrampoS'?'Grampo S':f==='Circular'?'Estribo circular':f;
 // grampo de pilar em S (ex.: "24 N3 ø5.0 C=24", desenho sem cota): atravessa o estribo do mesmo elemento.
@@ -1535,14 +1542,15 @@ V.regras=()=>{const hist=[...(S.cfg.precosHist||[])].reverse();
  <div class="card"><h3 style="margin:0 0 4px">Tabela por bitola</h3>
   <p class="note"><b>Peso</b>: deixe em branco para usar a norma NBR 7480. <b>Preços por kg</b>: Corte e Dobra = aço + corte e dobra; Armado = aço + corte e dobra + armado.
   <b>Gancho do estribo</b> (cada ponta), <b>transpasse do estribo redondo</b> e <b>dobra do grampo S</b> em metros: em branco vale o padrão mostrado em cinza (10 × a bitola, mín. 0,07).
-  <b>Acréscimo do estribo</b>: somado ao perímetro na cobrança.</p>
+  <b>Acréscimo do estribo</b>: somado ao perímetro na cobrança. <b>Desconto por dobra</b>: tirado do comprimento de corte, uma vez por dobra
+  (L 1, U 2, grampo 2, grampo S 2, gancho 2, suspensão 4, estribo 5), <b>só no romaneio de corte</b>; peso e cobrança não mudam.</p>
   <div class="scroll"><table class="tab-bit"><thead><tr><th>Bitola</th><th class="n">Peso (kg/m)</th><th class="n">Aço (R$/kg)</th><th class="n">Corte e dobra (R$/kg)</th><th class="n">Armado (R$/kg)</th><th class="n">Total corte e dobra</th><th class="n">Total armado</th>
-   <th class="n">Gancho do estribo (m)</th><th class="n">Transpasse est. redondo (m)</th><th class="n">Dobra grampo S (m)</th><th class="n">Acréscimo estribo (m)</th><th title="Bitola cortada direto do rolo na máquina: sem barra de 12 m e sem perda">Corta do rolo</th></tr></thead><tbody>
+   <th class="n">Gancho do estribo (m)</th><th class="n">Transpasse est. redondo (m)</th><th class="n">Dobra grampo S (m)</th><th class="n">Acréscimo estribo (m)</th><th class="n" title="Descontado do comprimento de corte, uma vez por dobra da peça, só no romaneio de corte">Desconto por dobra (m)</th><th title="Bitola cortada direto do rolo na máquina: sem barra de 12 m e sem perda">Corta do rolo</th></tr></thead><tbody>
   ${BITS.map(b=>{const t=tabBit(b),inp=(k,v,ph)=>`<input type="text" inputmode="decimal" autocomplete="off" data-rb="${b}" data-k="${k}" value="${v}" placeholder="${ph}" aria-label="${k} Ø ${bitTxt(b)}">`,m=k=>t[k]!=null&&t[k]!==''?mt(t[k]):'';
    return `<tr><td><b>Ø ${bitTxt(b)} mm</b></td><td class="n">${inp('kgm',val(t.kgm,3),nf(KGM[b],3))}</td><td class="n">${inp('aco',val(t.aco,2),'0,00')}</td><td class="n">${inp('cd',val(t.cd,2),'0,00')}</td><td class="n">${inp('arm',val(t.arm,2),'0,00')}</td>
     <td class="n tot">${brl(precoBit(b,'cd'))}</td><td class="n tot">${brl(precoBit(b,'arm'))}</td>
     <td class="n">${inp('gan',m('gan'),mt(ganchoR(b)))}</td><td class="n">${inp('trp',m('trp'),mt(traspR(b)))}</td><td class="n">${inp('dgs',m('dgs'),mt(dobraR(b)))}</td>
-    <td class="n">${inp('acr',m('acr'),ACR_ESTRIBO[b]!=null?mt(ACR_ESTRIBO[b]):'—')}</td><td><label class="rolo-ck"><input type="checkbox" data-rb="${b}" data-k="rolo" ${t.rolo?'checked':''} aria-label="Ø ${bitTxt(b)} cortada do rolo"> rolo</label></td></tr>`}).join('')}</tbody></table></div>
+    <td class="n">${inp('acr',m('acr'),ACR_ESTRIBO[b]!=null?mt(ACR_ESTRIBO[b]):'—')}</td><td class="n">${inp('dsc',t.dsc>0?nf(t.dsc/100,(Math.round(t.dsc*10)%10)?3:2):'','0,00')}</td><td><label class="rolo-ck"><input type="checkbox" data-rb="${b}" data-k="rolo" ${t.rolo?'checked':''} aria-label="Ø ${bitTxt(b)} cortada do rolo"> rolo</label></td></tr>`}).join('')}</tbody></table></div>
   <p class="note">As regras valem para os próximos projetos lidos e para as peças que você editar; peças já lidas mantêm o corte calculado. Os preços valem na hora para todos os orçamentos em aberto.</p></div>
  <div class="reg-grid">
   <div class="card"><h3>Etiqueta das peças</h3><p class="note">Tamanho da etiqueta da impressora (uma etiqueta por folha). As letras se ajustam ao tamanho.</p>
@@ -2322,13 +2330,13 @@ function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p
   <div class="rom-ord"><span class="lab">Separado por bitola, em ordem</span>
    <div class="seg2" role="group" aria-label="Sentido"><button class="${ROMF.dir==='asc'?'on':''}" data-act="romDir" data-k="asc" aria-pressed="${ROMF.dir==='asc'}">Crescente</button><button class="${ROMF.dir==='desc'?'on':''}" data-act="romDir" data-k="desc" aria-pressed="${ROMF.dir==='desc'}">Decrescente</button></div>
    <span class="note">${xs.length} posições · ${nf(kg,1)} kg</span></div></div>`;
- const dados=({x,os})=>{const cu=compCm(x);return {cu,os,peso:nf(pesoPeca(x),3),bit:(+x.bit).toFixed(1),obs:obsPeca(p,x),ct:nf(cu*x.qtd/100,2),cun:mt(cu)}};
+ const dados=({x,os})=>{const cu=compRom(x);/* com o desconto por dobra da bitola (Regras e preços) */return {cu,os,peso:nf(pesoPeca(x),3),bit:(+x.bit).toFixed(1),obs:obsPeca(p,x),ct:nf(cu*x.qtd/100,2),cun:mt(cu)}};
  const grupos=[];for(const it of xs){const g=grupos[grupos.length-1];if(g&&g.b===+it.x.bit)g.its.push(it);else grupos.push({b:+it.x.bit,its:[it]})}
  const topo=`<div class="rcx-top"><h2>ROMANEIO DE CORTE</h2>${S.cfg.fone?`<div class="rcx-fone"><b>${esc(S.cfg.fone)}</b><small>(Serviço de Atendimento ao Cliente)</small></div>`:''}</div>`;
  let corpo;
  if(!xs.length)corpo='<p class="muted">Nenhuma posição neste pedido.</p>';
  else if(!et)corpo=`<style>@page{size:A4;margin:10mm}</style>${grupos.map((g,gi)=>`<section class="rcx-bit"${gi?' style="break-before:page;page-break-before:always"':''}>${topo}
-  <div class="rcx-sep">Ø ${(+g.b).toFixed(1)} mm — ${[...new Set(g.its.map(i=>acoDe(i.x)))].join(' / ')} · ${g.its.length} posições · ${nf(g.its.reduce((a,i)=>a+pesoPeca(i.x),0),1)} kg · Pedido ${nf(p.num)}</div>
+  <div class="rcx-sep">Ø ${(+g.b).toFixed(1)} mm — ${[...new Set(g.its.map(i=>acoDe(i.x)))].join(' / ')} · ${g.its.length} posições · ${nf(g.its.reduce((a,i)=>a+pesoPeca(i.x),0),1)} kg · Pedido ${nf(p.num)}${descDobra(g.b)?` · comprimento já descontado ${nf(descDobra(g.b)/100,3)} m por dobra`:''}</div>
   <div class="rcx-lista">${g.its.map(it=>{const x=it.x,d=dados(it);return `<div class="rcx"><div class="rcx-d">
    <div class="rcx-h"><span>Desenho</span><span>Posição</span><span>Bitola</span><span>Tipo Aço</span><span>Qtde Total</span><span>Comp.Unit. (m)</span></div>
    <div class="rcx-v"><span>${esc(x.elem||'')}</span><span>${esc(x.pos)}</span><span>${d.bit}</span><span>${acoDe(x)}</span><span>${x.qtd}</span><span>${d.cun}</span></div>
@@ -2408,7 +2416,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.rb){const b=t.dataset.rb,k=t.dataset.k,v=t.value.trim();S.cfg.bitolas={...(S.cfg.bitolas||{})};const x={...(S.cfg.bitolas[b]||{})},antes=x[k];
   // aceita "5,40", "5.40" e "1.234,56"; medidas (gancho, transpasse, dobra, acréscimo) digitadas em metros
   const num=s=>{s=String(s).replace(/\s/g,'');if(/,/.test(s))s=s.replace(/\./g,'').replace(',','.');return +s||0};
-  if(v==='')delete x[k];else x[k]=['acr','gan','trp','dgs'].includes(k)?deM(String(num(v))):num(v);
+  // desconto por dobra: em metros, guardado em cm com 1 casa (0,005 m = 0,5 cm)
+  if(v==='')delete x[k];else x[k]=k==='dsc'?Math.round(num(v)*1000)/10:['acr','gan','trp','dgs'].includes(k)?deM(String(num(v))):num(v);
   // histórico de preços (o aço varia muito): guarda quem mudou, quando, de quanto para quanto
   if(ITEM_PRECO[k]&&(+antes||0)!==(+x[k]||0))S.cfg.precosHist=[...(S.cfg.precosHist||[]),{d:isoLocal().slice(0,16),b:+b,k,de:antes!=null&&antes!==''?+antes:null,para:x[k]!=null?+x[k]:null,u:USR?.email||''}].slice(-500);
   S.cfg.bitolas[b]=x;save();render();toast(`Ø ${bitTxt(b)} salva`)}
