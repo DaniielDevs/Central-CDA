@@ -107,6 +107,7 @@ table.pecas-el td{vertical-align:middle}table.pecas-el input[data-k=pos],table.p
 .cores-ed{display:flex;flex-wrap:wrap;gap:10px}.cores-ed label{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
 .cores-ed input[type=color]{width:42px;height:34px;padding:0;border:0;background:none;cursor:pointer}.cores-ed span{font-size:13px;font-weight:600}.cores-ed small{display:block;color:var(--mut);font-weight:500}
 @media(max-width:700px){.ident{grid-template-columns:1fr}}
+.rolo-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.rolo-ck input{width:auto;min-height:0}
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
 .reg-grid .card h3{margin:0 0 4px;font-size:17px}.reg-grid .card .form{margin-top:10px}
 table.tab-bit input{width:96px;text-align:right}table.tab-bit td.tot{font-weight:700}
@@ -209,6 +210,7 @@ const BITS=Object.keys(KGM).map(Number).sort((a,b)=>a-b);
 const REG0={ganchoMult:10,ganchoMin:7,circMult:10,circMin:7,grampoSMult:10};
 const regra=()=>({...REG0,...((typeof S!=='undefined'&&S.cfg&&S.cfg.regras)||{})});
 const tabBit=b=>((typeof S!=='undefined'&&S.cfg&&S.cfg.bitolas)||{})[b]||{};
+const rolo=b=>!!tabBit(b).rolo;// bitola cortada do rolo pela máquina (sem perda)
 const kgm=b=>{const v=+tabBit(b).kgm;return v>0?v:KGM[b]??((+b||0)**2*0.0061654)};
 // gancho do estribo (cada ponta): mult × bitola, no mínimo X cm (padrão 10φ, mín. 7 → ø5 = 7 cm, ø8 = 8 cm)
 const ganchoE=bit=>Math.max(regra().ganchoMult*(+bit)/10,regra().ganchoMin);
@@ -962,6 +964,8 @@ function otimizar(pedIds){const L=S.cfg.barra*100,ponta=+S.cfg.ponta||100,res={}
  for(const id of pedIds){const p=ped(id);for(const x of p.pecas){const len=Math.round(compCm(x)*10)/10;
   for(let i=0;i<x.qtd;i++){(res[x.bit]??={itens:[],emendas:0}).itens.push({len,pos:(x.elem&&x.elem.length<=5?x.elem+' ':'')+x.pos,num:p.num,elem:x.elem});}}}
  for(const b in res){const r=res[b];const its=[];
+  // bitola cortada do rolo (Regras e preços): sem barras, sem emenda e sem perda — consome o peso das peças
+  if(rolo(b)){const usado=r.itens.reduce((a,c)=>a+c.len,0);Object.assign(r,{rolo:true,barras:0,grupos:[],kgBarras:usado/100*kgm(b),kgPecas:usado/100*kgm(b),perda:0,pontasCm:0,pecas:r.itens.length,emendas:0});delete r.itens;continue}
   for(const it of r.itens){if(it.len>L){const k=Math.floor(it.len/L);r.emendas+=k;for(let j=0;j<k;j++)its.push({...it,len:L,emenda:1});const rest=it.len-k*L;if(rest>0)its.push({...it,len:rest,emenda:1})}else its.push(it)}
   its.sort((a,b)=>b.len-a.len);const barras=[];
   for(const it of its){let bb=null,best=1e9;for(const br of barras){const sobra=br.livre-it.len;if(sobra>=0&&sobra<best){best=sobra;bb=br}}
@@ -979,8 +983,8 @@ V.plano=()=>{const ab=S.pedidos.filter(p=>p.status==='Aberto');if(!selPlano)selP
  ${selPlano.size?`<button class="p" data-act="confPlano">Confirmar e liberar para produção</button>`:''}</div>
  <div class="card"><b>Pedidos em aberto no plano</b><div class="row" style="margin-top:8px">${ab.map(p=>`<label class="tag" style="padding:8px 12px;cursor:pointer"><input type="checkbox" data-act="selPl" data-id="${p.id}" ${selPlano.has(p.id)?'checked':''} style="width:auto;min-height:0;margin-right:6px">#${p.num} ${esc(cli(p.cli).nome)} · ${nf(pesoPed(p))} kg</label>`).join('')||'<span class="muted">Não há pedidos em aberto.</span>'}</div></div>
  ${selPlano.size?`<div class="kpis"><div class="kpi"><b>${nf(tot.b)}</b><span>barras de ${nf(S.cfg.barra)} m</span></div><div class="kpi"><b>${nf(tot.kb)} kg</b><span>aço consumido</span></div><div class="kpi"><b>${nf(tot.kp)} kg</b><span>peso das peças</span></div><div class="kpi"><b>${nf(tot.kb?(1-tot.kp/tot.kb)*100:0,1)}%</b><span>diferença (perda + pontas)</span></div></div>
- ${Object.keys(res).sort((a,b)=>a-b).map(b=>{const r=res[b],falta=r.kgBarras>s[b].saldo;return `<h2>Ø ${String(b).replace('.',',')} mm <span class="tag">${r.barras} barras · ${r.pecas} cortes · ${nf(r.kgBarras)} kg</span> <span class="tag ${r.perda>8?'t-w':'t-ok'}">perda ${nf(r.perda,1)}%</span>${falta?` <span class="tag t-a">estoque insuficiente (${nf(s[b].saldo)} kg)</span>`:''}${r.emendas?` <span class="tag t-w">${r.emendas} emenda(s) — peça maior que a barra</span>`:''}</h2>
- ${r.grupos.map(g=>`<div class="row" style="flex-wrap:nowrap"><b style="width:48px;flex:none">${g.n}×</b><div class="bar" style="flex:1">${g.br.cortes.map(c=>`<div class="seg" style="width:${c.len/(S.cfg.barra)}%" title="${esc(c.pos)} pedido #${c.num} — ${mt(c.len)} m">${esc(c.pos)} ${mt(c.len)}</div>`).join('')}${g.br.livre>0?`<div class="seg ${g.br.livre>=S.cfg.ponta?'r':'l'}" style="width:${g.br.livre/(S.cfg.barra)}%">${g.br.livre>=S.cfg.ponta?'sobra '+nf(g.br.livre):''}</div>`:''}</div></div>`).join('')}`}).join('')}
+ ${Object.keys(res).sort((a,b)=>a-b).map(b=>{const r=res[b],falta=r.kgBarras>s[b].saldo;return `<h2>Ø ${String(b).replace('.',',')} mm ${r.rolo?`<span class="tag">rolo · ${r.pecas} cortes · ${nf(r.kgBarras)} kg</span> <span class="tag t-ok">sem perda</span>`:`<span class="tag">${r.barras} barras · ${r.pecas} cortes · ${nf(r.kgBarras)} kg</span> <span class="tag ${r.perda>8?'t-w':'t-ok'}">perda ${nf(r.perda,1)}%</span>`}${falta?` <span class="tag t-a">estoque insuficiente (${nf(s[b].saldo)} kg)</span>`:''}${r.emendas?` <span class="tag t-w">${r.emendas} emenda(s) — peça maior que a barra</span>`:''}</h2>
+ ${r.rolo?`<p class="note">Cortada do rolo na máquina: ${nf(r.pecas)} cortes, sem barras de ${nf(S.cfg.barra)} m e sem perda (Regras e preços).</p>`:""}${r.grupos.map(g=>`<div class="row" style="flex-wrap:nowrap"><b style="width:48px;flex:none">${g.n}×</b><div class="bar" style="flex:1">${g.br.cortes.map(c=>`<div class="seg" style="width:${c.len/(S.cfg.barra)}%" title="${esc(c.pos)} pedido #${c.num} — ${mt(c.len)} m">${esc(c.pos)} ${mt(c.len)}</div>`).join('')}${g.br.livre>0?`<div class="seg ${g.br.livre>=S.cfg.ponta?'r':'l'}" style="width:${g.br.livre/(S.cfg.barra)}%">${g.br.livre>=S.cfg.ponta?'sobra '+nf(g.br.livre):''}</div>`:''}</div></div>`).join('')}`}).join('')}
  <p class="note">Verde = ponta reaproveitável. Comprimento de corte calculado pela soma dos lados, sem desconto de dobra — ajuste conforme o padrão da sua dobradeira.</p>`:''}`};
 
 // ----- produção -----
@@ -1136,10 +1140,10 @@ V.regras=()=>{const R=regra(),ex=(m,mn)=>[5,6.3,8,10,12.5].map(b=>`ø${bitTxt(b)
    <div class="form">${campo('grampoSMult','Dobra (× bitola)','ex.: 10 = 10φ')}</div><p class="note" id="rgx-grampoSMult">${ex(R.grampoSMult,0)} m</p></div></div>
  <div class="card"><h3 style="margin:0 0 4px">Tabela por bitola</h3>
   <p class="note">Peso por metro (deixe em branco para usar a norma NBR 7480) e preços por kg. <b>Corte e Dobra</b> = aço + corte e dobra. <b>Armado</b> = aço + corte e dobra + armado. Acréscimo do estribo: metros somados ao perímetro na cobrança do estribo.</p>
-  <div class="scroll"><table class="tab-bit"><thead><tr><th>Bitola</th><th class="n">Peso (kg/m)</th><th class="n">Aço (R$/kg)</th><th class="n">Corte e dobra (R$/kg)</th><th class="n">Armado (R$/kg)</th><th class="n">Total corte e dobra</th><th class="n">Total armado</th><th class="n">Acréscimo estribo (m)</th></tr></thead><tbody>
+  <div class="scroll"><table class="tab-bit"><thead><tr><th>Bitola</th><th class="n">Peso (kg/m)</th><th class="n">Aço (R$/kg)</th><th class="n">Corte e dobra (R$/kg)</th><th class="n">Armado (R$/kg)</th><th class="n">Total corte e dobra</th><th class="n">Total armado</th><th class="n">Acréscimo estribo (m)</th><th title="Bitola cortada direto do rolo na máquina: sem barra de 12 m e sem perda">Corta do rolo</th></tr></thead><tbody>
   ${BITS.map(b=>{const t=tabBit(b),inp=(k,ph,st='0.01')=>`<input type="number" min="0" step="${st}" data-rb="${b}" data-k="${k}" value="${t[k]!=null&&t[k]!==''?(k==='acr'?mIn(t[k])||'0.00':esc(t[k])):''}" placeholder="${ph}" aria-label="${k} Ø ${bitTxt(b)}">`;
    return `<tr><td><b>Ø ${bitTxt(b)} mm</b></td><td class="n">${inp('kgm',nf(KGM[b],3),'0.001')}</td><td class="n">${inp('aco','0,00')}</td><td class="n">${inp('cd','0,00')}</td><td class="n">${inp('arm','0,00')}</td>
-    <td class="n tot">${brl(precoBit(b,'cd'))}</td><td class="n tot">${brl(precoBit(b,'arm'))}</td><td class="n">${inp('acr',ACR_ESTRIBO[b]!=null?mt(ACR_ESTRIBO[b]):'—','0.01')}</td></tr>`}).join('')}</tbody></table></div>
+    <td class="n tot">${brl(precoBit(b,'cd'))}</td><td class="n tot">${brl(precoBit(b,'arm'))}</td><td class="n">${inp('acr',ACR_ESTRIBO[b]!=null?mt(ACR_ESTRIBO[b]):'—','0.01')}</td><td><label class="rolo-ck"><input type="checkbox" data-rb="${b}" data-k="rolo" ${t.rolo?'checked':''} aria-label="Ø ${bitTxt(b)} cortada do rolo"> rolo</label></td></tr>`}).join('')}</tbody></table></div>
   <p class="note">As regras valem para os próximos projetos lidos e para as peças que você editar; peças já lidas mantêm o corte calculado. Os preços valem na hora para todos os orçamentos em aberto.</p></div>`};
 V.config=()=>{const c=S.cfg;return`<div class="top"><div><h1>Configurações</h1><p class="sub">Dados da empresa, parâmetros de corte e banco de dados</p></div></div>
  <div class="card"><div class="form"><div><label>Empresa</label><input id="cEmp" value="${esc(c.empresa)}"></div><div><label>Barra comercial (m)</label><input id="cBarra" type="number" step="0.5" value="${esc(c.barra)}"></div><div><label>Ponta reaproveitável a partir de (m)</label><input id="cPonta" type="number" step="0.01" value="${mIn(c.ponta)}"></div></div></div>
@@ -1403,6 +1407,7 @@ function estudoCorte(ls){const L=(+S.cfg.barra||12)*100,ponta=+S.cfg.ponta||100,
  for(const l of ls){const len=Math.round(compCm({...l,qtd:l.q})*10)/10;const r=(res[l.bit]??={its:[],emendas:0});
   for(let i=0;i<l.q;i++){if(len>L){const k=Math.floor(len/L);r.emendas+=k;for(let j=0;j<k;j++)r.its.push(L);if(len-k*L>0)r.its.push(len-k*L)}else r.its.push(len)}}
  return Object.keys(res).map(Number).sort((a,b)=>a-b).map(b=>{const its=res[b].its.sort((x,y)=>y-x),barras=[];
+  if(rolo(b)){const u=its.reduce((a,x)=>a+x,0);return {b,rolo:true,pecas:its.length,barras:0,kgBarras:u/100*kgm(b),kgPecas:u/100*kgm(b),perda:0,pontas:0,emendas:0}}
   for(const len of its){let bb=null,melhor=1e9;for(const br of barras){const s=br-len;if(s>=0&&s<melhor){melhor=s;bb=barras.indexOf(br)}}if(bb==null)barras.push(L-len);else barras[bb]=Math.round((barras[bb]-len)*10)/10}
   const usado=its.reduce((a,x)=>a+x,0),total=barras.length*L,pontas=barras.reduce((a,x)=>a+(x>=ponta?x:0),0);
   return {b,pecas:its.length,barras:barras.length,kgBarras:total/100*kgm(b),kgPecas:usado/100*kgm(b),perda:total?(total-usado-pontas)/total*100:0,pontas,emendas:res[b].emendas}})}
@@ -1567,7 +1572,7 @@ function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),ed=et.status!==
  else if(abaEt==='materiais')corpo=`<h3 class="sec">Materiais por bitola</h3><div class="pad">${tabelaResumo(resumoBits(et.linhas))}<p class="note">Lido de: ${linkPdfs(et.refs,et.arquivos)}</p></div>`;
  else{const est=estudoCorte(et.linhas),tb=est.reduce((a,x)=>({b:a.b+x.barras,kb:a.kb+x.kgBarras,kp:a.kp+x.kgPecas}),{b:0,kb:0,kp:0});
   corpo=`<h3 class="sec">Estudo de corte (barras de ${nf(S.cfg.barra||12)} m)</h3><div class="pad"><div class="scroll"><table><thead><tr><th>Bitola</th><th class="n">Peças</th><th class="n">Barras</th><th class="n">Aço consumido</th><th class="n">Peso das peças</th><th class="n">Perda</th><th class="n">Pontas reaproveitáveis</th></tr></thead><tbody>
-  ${est.map(x=>`<tr><td>Ø ${String(x.b).replace('.',',')}</td><td class="n">${nf(x.pecas)}</td><td class="n">${nf(x.barras)}${x.emendas?` <span class="tag t-w">${x.emendas} emenda(s)</span>`:''}</td><td class="n">${nf(x.kgBarras,1)} kg</td><td class="n">${nf(x.kgPecas,1)} kg</td><td class="n"><span class="tag ${x.perda>8?'t-w':'t-ok'}">${nf(x.perda,1)}%</span></td><td class="n">${nf(x.pontas/100,1)} m</td></tr>`).join('')}</tbody>
+  ${est.map(x=>`<tr><td>Ø ${String(x.b).replace('.',',')}</td><td class="n">${nf(x.pecas)}</td><td class="n">${x.rolo?`<span class="tag">rolo</span>`:nf(x.barras)}${x.emendas?` <span class="tag t-w">${x.emendas} emenda(s)</span>`:''}</td><td class="n">${nf(x.kgBarras,1)} kg</td><td class="n">${nf(x.kgPecas,1)} kg</td><td class="n"><span class="tag ${x.perda>8?'t-w':'t-ok'}">${nf(x.perda,1)}%</span></td><td class="n">${nf(x.pontas/100,1)} m</td></tr>`).join('')}</tbody>
   <tfoot><tr><td><b>Total</b></td><td></td><td class="n"><b>${nf(tb.b)}</b></td><td class="n"><b>${nf(tb.kb,1)} kg</b></td><td class="n"><b>${nf(tb.kp,1)} kg</b></td><td class="n"><b>${tb.kb?nf((1-tb.kp/tb.kb)*100,1):0}%</b></td><td></td></tr></tfoot></table></div>
   <p class="note">Estimativa de compra de aço para esta etapa. Pontas a partir de ${mt(S.cfg.ponta||100)} m voltam como sobra.</p>${gruposVar(et.linhas).length?'<h3 style="margin-top:14px">Distribuição das barras variáveis</h3>'+desenhosDist(et.linhas):''}</div>`}
  return `<section class="painel det"><div class="det-h"><span class="det-ico">${ico(et.nome,'i34')}</span><div class="det-t"><h2>${esc(et.nome)}</h2>
@@ -1855,6 +1860,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.cor){S.cfg.cores={...(S.cfg.cores||CORES0),[t.dataset.cor]:t.value.toUpperCase()};save();render();toast('Cor salva')}
  // Regras e preços: salva ao sair do campo (regras gerais e tabela por bitola)
  if(t.dataset.rg){S.cfg.regras={...(S.cfg.regras||{})};const v=t.value.trim();if(v==='')delete S.cfg.regras[t.dataset.rg];else S.cfg.regras[t.dataset.rg]=/Min$/.test(t.dataset.rg)?deM(v):+v.replace(',','.')||0;save();render();toast('Regra salva')}
+ if(t.dataset.rb&&t.type==='checkbox'){const b=t.dataset.rb;S.cfg.bitolas={...(S.cfg.bitolas||{})};const x={...(S.cfg.bitolas[b]||{})};if(t.checked)x.rolo=true;else delete x.rolo;S.cfg.bitolas[b]=x;save();render();toast(`Ø ${bitTxt(b)}: ${t.checked?'cortada do rolo (sem perda)':'cortada de barra'}`);return}
  if(t.dataset.rb){const b=t.dataset.rb,k=t.dataset.k,v=t.value.trim();S.cfg.bitolas={...(S.cfg.bitolas||{})};const x={...(S.cfg.bitolas[b]||{})};
   if(v==='')delete x[k];else x[k]=k==='acr'?deM(v):+v.replace(',','.')||0;S.cfg.bitolas[b]=x;save();render();toast(`Ø ${bitTxt(b)} salva`)}
  // dados do orçamento aberto salvam ao sair do campo

@@ -27,7 +27,8 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
   (arredonda ao cm).
 - Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro,
   Regras e preços, Configurações.
-- **Regras e preços** (`#regras`, `S.cfg.regras` + `S.cfg.bitolas[bit] = {kgm, aco, cd, arm, acr}`): gancho do estribo
+- **Regras e preços** (`#regras`, `S.cfg.regras` + `S.cfg.bitolas[bit] = {kgm, aco, cd, arm, acr, rolo}`; `rolo` = bitola
+  cortada do rolo pela máquina: plano e estudo de corte sem barras e sem perda): gancho do estribo
   (× bitola, mín. cm), transpasse do estribo redondo, dobra do grampo S, peso por metro (vazio = NBR 7480) e preços por kg.
   Valor = peso de cobrança × (aço + corte e dobra), etapa **Armado** soma também o armado. Não há mais preço R$/kg por
   orçamento (o do cliente só vale para pedido manual). Pedido gerado da etapa guarda o R$/kg médio.
