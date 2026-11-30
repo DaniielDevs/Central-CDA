@@ -337,7 +337,9 @@ function coresDaLogo(img){const c=document.createElement('canvas'),k=Math.min(1,
 function aplicaTema(){const st=document.documentElement.style,c=S.cfg&&S.cfg.cores;
  if(c){st.setProperty('--steel',c.steel);st.setProperty('--acc',c.acc);st.setProperty('--blue',c.blue);st.setProperty('--accInk',luz(c.acc)>.3?(luz(c.steel)<.2?c.steel:'#0A1F44'):'#FFFFFF')}
  else for(const v of ['--steel','--acc','--blue','--accInk'])st.removeProperty(v);
- const m=document.getElementById('marca');if(m){const h=(S.cfg&&S.cfg.logoCli?`<span class="logo-cli"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo do cliente')}"></span>`:'')+'<div class="qx">Quantix<b>Pro</b><small>Planilhamento e gestão estrutural</small></div>';if(m.innerHTML!==h)m.innerHTML=h}}
+ // com a logo do cliente, a marca QuantixPro sai do menu
+ const m=document.getElementById('marca');if(m){const h=S.cfg&&S.cfg.logoCli?`<span class="logo-cli"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo da empresa')}"></span>`:'<div class="qx">Quantix<b>Pro</b><small>Planilhamento e gestão estrutural</small></div>';if(m.innerHTML!==h)m.innerHTML=h}
+ const tit=S.cfg&&S.cfg.logoCli&&S.cfg.empresa&&S.cfg.empresa!=='QuantixPro'?S.cfg.empresa:'QuantixPro';if(document.title!==tit)document.title=tit}
 // logo enviada: reduz (até 600×200) e guarda junto das configurações da empresa
 function lerLogo(file){return new Promise((ok,erro)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,600/img.width,200/img.height),c=document.createElement('canvas');
  c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
@@ -1780,14 +1782,14 @@ const A={
    return `<section class="re"${i?' style="break-before:page;page-break-before:always"':''}>
    <header class="re-h">${marca}<span class="re-sep"></span><span class="re-tt">${ic('cam')}<span><b>Romaneio de Entrega</b><small>Conferência de Carga / Descarga</small></span></span><i class="re-risco"></i></header>
    <div class="re-info"><div class="re-l1"><div>${ic('ped')}<span>Pedido / OS<b class="g">#${String(p.num).padStart(6,'0')}</b></span></div><div>${ic('cli')}<span>Cliente<b>${esc(c.nome)}</b></span></div><div>${ic('obra')}<span>Projeto / Obra<b>${esc(p.obra||'—')}</b></span></div></div>
-    <div class="re-l2"><div>${ic('data')}<span>Data da Entrega<b>${dtf(p.entrega)}</b></span></div><div>${ic('orig')}<span>Origem<b>${esc(S.cfg.empresa||'—')}</b></span></div><div>${ic('cam')}<span>Motorista<b>${esc(r.mot)||'—'}</b></span></div><div>${ic('placa')}<span>Placa<b>${esc(r.placa)||'—'}</b></span></div></div></div>
+    <div class="re-l2"><div>${ic('data')}<span>Data da Entrega<b>${dtf(p.entrega)}</b></span></div><div>${ic('orig')}<span>Origem<b>${esc(S.cfg.empresa&&!(S.cfg.logoCli&&S.cfg.empresa==='QuantixPro')?S.cfg.empresa:'—')}</b></span></div><div>${ic('cam')}<span>Motorista<b>${esc(r.mot)||'—'}</b></span></div><div>${ic('placa')}<span>Placa<b>${esc(r.placa)||'—'}</b></span></div></div></div>
    <table class="re-t"><thead><tr><th rowspan="2">Pos.</th><th rowspan="2">Elemento</th><th rowspan="2">Ø (mm)</th><th rowspan="2">Compr. (m)</th><th rowspan="2">Qtd.</th><th rowspan="2">Peso (kg)</th><th colspan="2" class="cf">Conferência</th></tr><tr><th class="am">Carregamento<br>(Saída)</th><th class="am">Descarregamento<br>(Chegada)</th></tr></thead>
     <tbody>${pecas.map(x=>`<tr><td><b>${esc(x.pos)}</b></td><td>${esc(x.elem||'')}</td><td>${bitTxt(x.bit)}</td><td>${mt(compCm(x))}</td><td>${x.qtd}</td><td>${nf(pesoPeca(x),1)}</td><td><span class="re-ck"></span></td><td><span class="re-ck"></span></td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="4">Totais do Pedido</td><td>${nf(qt)}</td><td>${nf(kg,1)} kg</td><td colspan="2"></td></tr></tfoot></table>
    <div class="re-b"><div class="re-res"><h4>${ic('ped')}Resumo da Conferência</h4><table><tr><td>Quantidade Total de OS</td><td>${pecas.length}</td></tr><tr><td>Quantidade de Peças</td><td>${nf(qt)}</td></tr><tr><td>Peso Total</td><td>${nf(kg,1)} kg</td></tr></table></div>
     <div class="re-obs"><h4>${ic('obs')}Observações</h4><i></i><i></i><i></i><i></i></div></div>
    <div class="re-ass">${['Conferente (Carregamento)','Conferente (Descarregamento)','Motorista'].map((t,j)=>`<div><h5>${ic(j===2?'cam':'pes')}${t}</h5><span>Assinatura / Nome</span></div>`).join('')}</div>
-   <footer class="re-f"><i></i><span>${S.cfg.logoCli?esc(S.cfg.empresa||''):'Quantix<b>Pro</b>'}</span></footer></section>`}).join(''))},
+   <footer class="re-f"><i></i><span>${S.cfg.logoCli?(S.cfg.empresa&&S.cfg.empresa!=='QuantixPro'?esc(S.cfg.empresa):''):'Quantix<b>Pro</b>'}</span></footer></section>`}).join(''))},
  entregue(e){const r=S.romaneios.find(x=>x.id===e.dataset.id);r.status='Entregue';r.entregueEm=hoje();r.peds.forEach(id=>{const p=ped(id);if(p)p.status='Entregue'});save();render()},
  entrada(){const kg=+$('#eKg').value,pr=+$('#ePr').value;if(!kg||!pr)return toast('Informe peso e preço');S.mov.push({id:uid(),data:$('#eData').value,tipo:'E',bit:+$('#eBit').value,kg,precoKg:pr,nf:$('#eNf').value.trim(),forn:$('#eForn').value.trim(),ref:'Entrada'});save();render();toast('Entrada lançada')},
  delMov(e){confirmar('Excluir esta entrada de estoque?',()=>{S.mov=S.mov.filter(m=>m.id!==e.dataset.id);save();render()})},
