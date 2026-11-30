@@ -370,13 +370,13 @@ function exemplo(){
  return {cfg:{empresa:'QuantixPro',barra:12,ponta:100,sbUrl:'',sbKey:'',empresaId:'empresa-demo'},
  clientes:[c1,c2,c3],
  pedidos:[
-  {id:uid(),num:1001,cli:c1.id,obra:'Ed. Aurora — Bloco A',entrega:d(4),status:'Aberto',fin:'A faturar',nf:'',pecas:[
+  {id:uid(),num:1,cli:c1.id,obra:'Ed. Aurora — Bloco A',entrega:d(4),status:'Aberto',fin:'A faturar',nf:'',pecas:[
    pc('Viga V1','N1',12.5,'Reta',580,0,0,8),pc('Viga V1','N2',10,'L',420,30,0,6),pc('Viga V1','N3',6.3,'Estribo',15,35,0,60),
    pc('Pilar P1','N4',16,'L',310,40,0,16),pc('Pilar P1','N5',5,'Estribo',15,15,0,90)]},
-  {id:uid(),num:1002,cli:c2.id,obra:'Galpão Logístico 3',entrega:d(7),status:'Aberto',fin:'A faturar',nf:'',pecas:[
+  {id:uid(),num:2,cli:c2.id,obra:'Galpão Logístico 3',entrega:d(7),status:'Aberto',fin:'A faturar',nf:'',pecas:[
    pc('Sapata S1','N1',10,'U',30,180,30,40),pc('Sapata S1','N2',10,'U',30,160,30,40),pc('Viga V5','N3',20,'Reta',1050,0,0,6),
    pc('Viga V5','N4',8,'Estribo',20,50,0,70)]},
-  {id:uid(),num:1003,cli:c3.id,obra:'Casa Lote 14',entrega:d(2),status:'Aberto',fin:'A faturar',nf:'',pecas:[
+  {id:uid(),num:3,cli:c3.id,obra:'Casa Lote 14',entrega:d(2),status:'Aberto',fin:'A faturar',nf:'',pecas:[
    pc('Baldrame','N1',8,'Reta',600,0,0,24),pc('Baldrame','N2',5,'Estribo',10,25,0,150),pc('Laje','N3',6.3,'Gancho',380,0,0,50)]}],
  planos:[],romaneios:[],orcamentos:[],
  mov:[5,6.3,8,10,12.5,16,20].map((b,i)=>({id:uid(),data:hoje(),tipo:'E',bit:b,kg:[800,1200,1500,2500,1800,1200,900][i],nf:'NF 45'+(10+i),forn:'Distribuidora Aço Forte',precoKg:[6.1,5.9,5.7,5.5,5.4,5.4,5.5][i],ref:'Entrada'}))};
@@ -389,6 +389,7 @@ if(!S||!S.pedidos)S=exemplo();
 if(!S.correcoes)S.correcoes=[];
 if(!S.orcamentos)S.orcamentos=[];
 const COLS=['cfg','clientes','pedidos','planos','romaneios','mov','correcoes','orcamentos'];
+normaliza();// ajustes de versões antigas também nos dados só do navegador
 const SYNC_KEY=KEY+'_sync',CONN_KEY='vsoft_conexao';
 // Nuvem (Supabase): cada usuário entra com e-mail e senha; o banco só entrega os dados das empresas
 // às quais ele está vinculado (tabela cda_membros). Cada chave tem um número de versão: se outra pessoa
@@ -405,7 +406,10 @@ const dadosDe=k=>k==='cfg'?Object.fromEntries(Object.entries(S.cfg).filter(([n])
 function poeDados(k,v){if(k==='cfg')S.cfg={...exemplo().cfg,...(v||{}),sbUrl:S.cfg.sbUrl,sbKey:S.cfg.sbKey,empresaId:EMP||S.cfg.empresaId};else S[k]=Array.isArray(v)?v:[]}
 function vazio(){return {cfg:{...exemplo().cfg,sbUrl:S.cfg.sbUrl,sbKey:S.cfg.sbKey,empresaId:''},clientes:[],pedidos:[],planos:[],romaneios:[],mov:[],correcoes:[],orcamentos:[]}}
 function normaliza(){for(const k of COLS)if(k!=='cfg'&&!Array.isArray(S[k]))S[k]=[];if(S.cfg&&S.cfg.empresa==='V SOFT')S.cfg.empresa='QuantixPro';
- for(const p of S.pedidos||[])for(const x of p.pecas||[])if(x.st==='Cortado'||x.st==='Dobrado')x.st='Cortado e dobrado'}// etapas juntas// nome antigo do sistema
+ for(const p of S.pedidos||[])for(const x of p.pecas||[])if(x.st==='Cortado'||x.st==='Dobrado')x.st='Cortado e dobrado';// etapas juntas
+ // pedidos passam a começar no nº 1: os antigos (1001, 1002…) viram 1, 2… uma vez só, mantendo o vínculo com o orçamento
+ if(S.cfg&&!S.cfg.ped1&&(S.pedidos||[]).length){if(S.pedidos.every(p=>+p.num>1000)){for(const o of S.orcamentos||[])for(const et of o.etapas||[])if(+et.pedido>1000)et.pedido-=1000;
+  for(const p of S.pedidos)p.num-=1000}S.cfg.ped1=true}}
 const pendente=()=>COLS.some(k=>SY.base[k]==null||js(dadosDe(k))!==SY.base[k]);
 
 // junção em 3 vias: b = última versão comum, m = a deste aparelho, t = a que está no banco.
@@ -1670,7 +1674,7 @@ function reabrirPed(id){modal(telaPedido(ped(id)))}
 const A={
  fechar,
  novoPed(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
-  const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;const p={id:uid(),num,cli:S.clientes[0].id,obra:'',entrega:hoje(),data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',pecas:[]};
+  const num=Math.max(0,...S.pedidos.map(p=>+p.num||0))+1;const p={id:uid(),num,cli:S.clientes[0].id,obra:'',entrega:hoje(),data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',pecas:[]};
   S.pedidos.push(p);save();reabrirPed(p.id);render()},
  abrirPed:e=>reabrirPed(e.dataset.id),
  salvarPed(e){const p=ped(e.dataset.id);p.cli=$('#pCli').value;p.obra=$('#pObra').value.trim();p.entrega=$('#pEnt').value;save();render();toast('Pedido salvo')},
@@ -1854,7 +1858,7 @@ Object.assign(A,{
   modal(`<h3>Cliente fechou: ${esc(et.nome)}</h3><p>${esc(cli(o.cli).nome)} · ${esc(o.obra)}<br>${nf(te.pecas)} peças · ${nf(te.kgC,1)} kg · <b>${brl(te.valor)}</b></p>
   <p class="note">Vai gerar um pedido só com esta etapa, liberado para o plano de corte.</p><div class="form" style="margin:12px 0"><div><label>Entrega</label><input id="fEnt" type="date" value="${hoje()}"></div></div>
   <p class="row"><button class="p" id="fEtOk">Gerar pedido</button><button data-act="fechar">Cancelar</button></p>`);
-  $('#fEtOk').onclick=()=>{const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
+  $('#fEtOk').onclick=()=>{const num=Math.max(0,...S.pedidos.map(p=>+p.num||0))+1;
    S.pedidos.push({id:uid(),num,cli:o.cli,obra:`${o.obra} — ${et.nome}`,entrega:$('#fEnt').value||hoje(),data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',precoKg:te.kgC?Math.round(te.valor/te.kgC*10000)/10000:0,serv:et.serv||'cd',orc:o.id,etapa:et.nome,origem:'Orçamento #'+o.num,arquivos:[...(et.arquivos||[])],refs:[...(et.refs||[])],
     pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))});
    Object.assign(et,{status:'Fechada',pedido:num,fechadaEm:hoje()});save();fechar();render();toast(`${et.nome} fechada · pedido #${num} criado`)}},
@@ -1872,7 +1876,7 @@ Object.assign(A,{
  async impGerar(){if(!S.clientes.length){toast('Cadastre um cliente primeiro');return A.clientes()}
   const cliId=$('#iCli').value,obra=$('#iObra').value.trim(),ent=$('#iEnt').value;
   if(IMP.guardando){toast('Guardando o arquivo na nuvem…');await IMP.guardando}
-  const num=Math.max(1000,...S.pedidos.map(p=>p.num))+1;
+  const num=Math.max(0,...S.pedidos.map(p=>+p.num||0))+1;
   const p={id:uid(),num,cli:cliId,obra,entrega:ent,data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),arquivos:IMP.arquivos.map(a=>a.nome),refs:Object.values(IMP.refs||{}).filter(Boolean),
    pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))};
   const nc=registrarCorrecoes(IMP);S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado'+(nc?' · '+nc+' correção(ões) guardada(s) para as próximas importações':''));location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
@@ -1913,8 +1917,8 @@ function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p
    <div class="etq-t"><div class="etq-logo">${logoImg()}</div><div class="etq-os"><span>O.S.</span><b>${d.os}</b><span>Pedido</span><b>${nf(p.num)}</b></div></div>
    <div class="etq-cli"><b>${esc(c.nome)}</b><span>${esc(p.obra)}</span></div>
    <div class="etq-el"><span>Elemento</span><b>${esc(x.elem||'—')}</b><span>Posição</span><b>${esc(x.pos)}</b></div>
-   <div class="etq-g">${desenho(x,true,true)}</div>
-   <div class="etq-n"><div><span>Bitola</span><b>${d.bit}</b></div><div><span>Aço</span><b>${acoDe(x)}</b></div><div><span>Qtde</span><b>${x.qtd}</b></div><div><span>Comp.Unit.</span><b>${d.cun}</b></div><div><span>Comp.Total</span><b>${d.ct}</b></div><div><span>Peso</span><b>${d.peso}</b></div></div>
+   <div class="etq-g">${desenho(x,true)}</div>
+   <div class="etq-n"><div><span>Bitola</span><b>${d.bit}</b></div><div><span>Aço</span><b>${acoDe(x)}</b></div><div><span>Qtde</span><b>${x.qtd}</b></div><div><span>Comp.Unit. (m)</span><b>${mt(d.cu)}</b></div><div><span>Comp.Total (m)</span><b>${d.ct}</b></div><div><span>Peso (kg)</span><b>${d.peso}</b></div></div>
    <div class="etq-o"><span><b>OBS:</b> ${esc([p.obra,d.obs].filter(Boolean).join(' · '))}</span>${S.cfg.fone?`<span>${esc(S.cfg.fone)}</span>`:''}</div>
    <div class="etq-dest" aria-label="Partes destacáveis para conferência">${[1,2].map(()=>`<div class="etq-tc"><span>Pedido Nr.: <b>${nf(p.num)}</b></span><span>O.S.: <b>${d.os}</b></span></div>`).join('')}</div></div>`}).join('')}</div>`;
  imprimir(filtros+corpo)}
