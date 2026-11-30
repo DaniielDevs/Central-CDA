@@ -1,4 +1,4 @@
-# V SOFT — planilhamento de projetos estruturais (corte e dobra de aço)
+# QuantixPro (antigo V SOFT) — planilhamento e gestão estrutural (corte e dobra de aço)
 
 Sistema web de um arquivo só (`index.html`), publicado no GitHub Pages pelo repositório
 **DaniielDevs/Central-CDA** (público). Banco e arquivos no Supabase (projeto "Controle de CDA").
@@ -19,6 +19,9 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
 (ex.: "projeto-dwg-rev06"), nunca o nome do arquivo/obra/cliente original.
 
 ## Como funciona (resumo)
+- **Marca**: QuantixPro (paleta #0A1F44 · #1E5EFF · #FFC300 · #F4F6FA · #C9D1DA · #2E3440). Em Configurações → Identidade visual
+  o cliente põe a logo (`S.cfg.logoCli`, reduzida a 600×200) e as cores saem dela (`coresDaLogo` → `S.cfg.cores = {steel, acc, blue}`,
+  ajustáveis); `aplicaTema()` aplica no render. Chaves do localStorage continuam `vsoft_*` (não trocar: perde dados).
 - **Medidas na tela: sempre em metros com 2 casas** (55 cm → 0,55; 300 → 3,00), pedido do usuário. Por dentro tudo
   continua em **cm** (leitores, regras, pesos). Mostrar com `mt(cm)`, campo com `mIn(cm)` e ler o digitado com `deM(m)`
   (arredonda ao cm).
