@@ -1051,19 +1051,17 @@ V.producao=()=>{const todos=S.pedidos.filter(p=>['Aberto','Em produção','Pront
  const pesos=new Map(lst.map(p=>[p.id,pb(p)]));
  const bits=[...new Set([...BITS_PROD,...lst.flatMap(p=>Object.keys(pesos.get(p.id)).map(Number))])].sort((a,b)=>a-b);
  const tot=b=>lst.reduce((a,p)=>a+(pesos.get(p.id)[b]||0),0),kgSit=s=>todos.filter(p=>p.status===s).reduce((a,p)=>a+pesoPed(p),0);
- return `<div class="top"><div><h1>Produção</h1><p class="sub">Pedidos em espera, em produção e concluídos com o peso por bitola. Mude a situação no seletor; clique na linha para ver as posições.</p></div>
+ return `<div class="top"><div><h1>Produção</h1><p class="sub">Pedidos em espera, em produção e concluídos com o peso por bitola. Mude a situação no seletor; a produção corta o pedido inteiro de cada bitola.</p></div>
  <span class="row"><select id="fProd" style="width:auto" aria-label="Filtrar por situação"><option value="">Todas as situações</option>${SIT_PED.map(([v,n])=>`<option value="${v}" ${v===filtroProd?'selected':''}>${n}</option>`).join('')}</select>${lst.length?'<button data-act="etiquetas">Etiquetas</button>':''}</span></div>
  <div class="kpis">${SIT_PED.map(([v,n])=>`<div class="kpi"><b>${todos.filter(p=>p.status===v).length}</b><span>${n.toLowerCase()} · ${nf(kgSit(v))} kg</span></div>`).join('')}<div class="kpi"><b>${nf(lst.reduce((a,p)=>a+pesoPed(p),0))} kg</b><span>total na lista</span></div></div>
- <div class="scroll prod-tab"><table><thead><tr><th>Data</th><th>Pedido</th><th>Nome do cliente</th><th>Tipo</th><th>Entrega</th><th>Situação</th>${bits.map(b=>`<th class="n">${(+b).toFixed(1).replace('.',',')}</th>`).join('')}<th class="n">Total</th></tr>
- <tr class="tot"><th colspan="6">Total (kg)</th>${bits.map(b=>`<th class="n">${tot(b)?nf(tot(b),3):''}</th>`).join('')}<th class="n">${nf(lst.reduce((a,p)=>a+pesoPed(p),0),3)}</th></tr></thead><tbody>
- ${lst.map(p=>{const ps=pesos.get(p.id),ab=prodAberto.has(p.id),sc=p.status==='Aberto'?'esp':p.status==='Em produção'?'prod':'ok';
-  return `<tr class="lin ${sc}${ab?' ab':''}" data-act="prodLinha" data-id="${p.id}" aria-expanded="${ab}"><td>${dtHora(p.data)}</td><td><b>${p.num}</b></td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${p.serv==='arm'?'ARMADO':'CORTE E DOBRA'}</td><td>${dtf(p.entrega)}</td>
+ <div class="scroll prod-tab"><table><thead><tr><th>Data</th><th>Pedido</th><th>Nome do cliente</th><th>Tipo</th><th>Entrega</th><th>Situação</th>${bits.map(b=>`<th class="n">${(+b).toFixed(1).replace('.',',')}</th>`).join('')}<th class="n">Total</th><th>Imprimir</th></tr>
+ <tr class="tot"><th colspan="6">Total (kg)</th>${bits.map(b=>`<th class="n">${tot(b)?nf(tot(b),3):''}</th>`).join('')}<th class="n">${nf(lst.reduce((a,p)=>a+pesoPed(p),0),3)}</th><th></th></tr></thead><tbody>
+ ${lst.map(p=>{const ps=pesos.get(p.id),sc=p.status==='Aberto'?'esp':p.status==='Em produção'?'prod':'ok';
+  // só o peso de cada bitola: a produção corta o pedido inteiro da bitola, sem aprovar posição por posição
+  return `<tr class="lin ${sc}"><td>${dtHora(p.data)}</td><td><b>${p.num}</b></td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${p.serv==='arm'?'ARMADO':'CORTE E DOBRA'}</td><td>${dtf(p.entrega)}</td>
   <td><select class="sit-sel" data-sitped="${p.id}" aria-label="Situação do pedido ${p.num}">${SIT_PED.map(([v,n])=>`<option value="${v}" ${v===p.status?'selected':''}>${n.toUpperCase()}</option>`).join('')}</select></td>
-  ${bits.map(b=>`<td class="n">${ps[b]?nf(ps[b],2):''}</td>`).join('')}<td class="n"><b>${nf(pesoPed(p),2)}</b></td></tr>
-  ${ab?`<tr class="pos-lin"><td colspan="${bits.length+7}"><div class="pos-box"><table class="stack"><thead><tr><th>Pos.</th><th>Elemento</th><th>Ø</th><th>Formato</th><th class="n">Corte (m)</th><th class="n">Qtd</th><th class="n">kg</th><th>Etapa</th></tr></thead><tbody>
-   ${p.pecas.map(x=>`<tr><td><b>${esc(x.pos)}</b></td><td>${esc(x.elem)}</td><td>${bitTxt(x.bit)}</td><td>${esc(fmtNome(x.fmt))}</td><td class="n">${mt(compCm(x))}</td><td class="n">${x.qtd}</td><td class="n">${nf(pesoPeca(x),1)}</td>
-    <td><select class="sit-sel ${x.st==='Pronto'?'ok':x.st==='Aguardando'?'':'prod'}" data-sitpc="${p.id}" data-pc="${x.id}" aria-label="Etapa da posição ${esc(x.pos)}"${p.status==='Aberto'?' disabled title="Coloque o pedido em produção primeiro"':''}>${PST.map(s=>`<option ${s===x.st?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
-   <p class="row" style="margin:10px 0 0"><button class="s" data-act="romCorte" data-id="${p.id}">Romaneio de corte</button><button class="s" data-act="fichas" data-id="${p.id}">Etiquetas</button></p></div></td></tr>`:''}`}).join('')||`<tr><td colspan="${bits.length+7}" class="muted" style="padding:16px">Nenhum pedido ${filtroProd?'nesta situação':'em espera, em produção ou concluído'}.</td></tr>`}</tbody></table></div>`};
+  ${bits.map(b=>`<td class="n">${ps[b]?nf(ps[b],2):''}</td>`).join('')}<td class="n"><b>${nf(pesoPed(p),2)}</b></td>
+  <td><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="s" data-act="romCorte" data-id="${p.id}">Romaneio</button><button class="s" data-act="fichas" data-id="${p.id}">Etiquetas</button></span></td></tr>`}).join('')||`<tr><td colspan="${bits.length+8}" class="muted" style="padding:16px">Nenhum pedido ${filtroProd?'nesta situação':'em espera, em produção ou concluído'}.</td></tr>`}</tbody></table></div>`};
 
 // ----- expedição -----
 V.expedicao=()=>{const pr=S.pedidos.filter(p=>p.status==='Pronto');
