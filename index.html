@@ -13,8 +13,8 @@
    PICTURE: barras de aço desenhadas em segmentos no plano de corte; painel com saldo por bitola
    COLOUR and TYPE: marca QuantixPro — azul #0A1F44, azul #1E5EFF, amarelo #FFC300, cinzas #F4F6FA/#C9D1DA/#2E3440 (ou as cores da logo do cliente); Montserrat + Inter
    LAYOUT: barra lateral de módulos, conteúdo em faixas; empilha no celular */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#071426);--ink:light-dark(#2E3440,#e8eef6);--mut:light-dark(#64748B,#94a3b8);
---steel:light-dark(#0A1F44,#030d1a);--pan:light-dark(#F4F6FA,#0f2138);--line:light-dark(#C9D1DA,#1f3550);--acc:#FFC300;--accInk:#0A1F44;--blue:light-dark(#1E5EFF,#7aa2ff);--head:light-dark(var(--steel),#f1f5fb);--ok:light-dark(#00873f,#3ddc84);--warn:light-dark(#a86200,#f0b048);--hot:light-dark(#d9480f,#ff7a45)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,var(--bgD,#071426));--ink:light-dark(#2E3440,#e8eef6);--mut:light-dark(#64748B,#94a3b8);
+--steel:light-dark(#0A1F44,#030d1a);--pan:light-dark(#F4F6FA,var(--panD,#0f2138));--line:light-dark(#C9D1DA,var(--lineD,#1f3550));--acc:#FFC300;--accInk:#0A1F44;--blue:light-dark(#1E5EFF,#7aa2ff);--head:light-dark(var(--steel),#f1f5fb);--ok:light-dark(#00873f,#3ddc84);--warn:light-dark(#a86200,#f0b048);--hot:light-dark(#d9480f,#ff7a45)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}summary::-webkit-details-marker{display:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -324,6 +324,9 @@ const logoEscura=()=>{const i=S.cfg&&S.cfg.logoInfo;return !!(i&&i.transp&&i.luz
 // impressões (papel branco): logo clara sem fundo ganha um fundo escuro na cor da empresa
 const logoImg=()=>S.cfg&&S.cfg.logoCli?(logoClara()?`<span style="display:inline-block;background:var(--steel);border-radius:6px;padding:4px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact">`:'')+`<img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo')}" style="max-height:56px;max-width:240px;display:block">`+(logoClara()?'</span>':''):marcaQx();
 const CORES0={steel:'#0A1F44',acc:'#FFC300',blue:'#1E5EFF'};
+// fundo do tema escuro: o escolhido na paleta ou um tom bem escuro da cor dos menus
+const escuroDe=c=>{if(c&&c.escuro)return c.escuro;const [h,s]=rgbHsl(...hexRgb((c&&c.steel)||CORES0.steel));return c?hslHex(h,Math.min(s,.3),.07):'#071426'};
+const corPadrao=k=>k==='escuro'?escuroDe(S.cfg.cores):CORES0[k];
 const hexRgb=h=>{const m=String(h).replace('#','').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);return m?m.slice(1).map(x=>parseInt(x,16)):[0,0,0]};
 const rgbHex=(r,g,b)=>'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('').toUpperCase();
 function rgbHsl(r,g,b){r/=255;g/=255;b/=255;const M=Math.max(r,g,b),m=Math.min(r,g,b),l=(M+m)/2;if(M===m)return [0,0,l];const d=M-m,s=l>.5?d/(2-M-m):d/(M+m);
@@ -347,6 +350,9 @@ function coresDaLogo(img){const c=document.createElement('canvas'),k=Math.min(1,
  return {steel,acc,blue:hslHex(h0,.75,.4)}}
 // aplica as cores (da logo ou as do QuantixPro) e a logo do cliente na barra lateral
 function aplicaTema(){const st=document.documentElement.style,c=S.cfg&&S.cfg.cores;
+ // tema escuro: fundo, cartões e linhas no tom da cor principal da empresa (bem escuros), não no azul do QuantixPro
+ if(c){const bg=escuroDe(c),[hh,ss,ll]=rgbHsl(...hexRgb(bg));st.setProperty('--bgD',bg);st.setProperty('--panD',hslHex(hh,Math.min(ss,.3),Math.min(.9,ll+.05)));st.setProperty('--lineD',hslHex(hh,Math.min(ss,.25),Math.min(.9,ll+.15)))}
+ else for(const v of ['--bgD','--panD','--lineD'])st.removeProperty(v);
  if(c){st.setProperty('--steel',c.steel);st.setProperty('--acc',c.acc);st.setProperty('--blue',c.blue);st.setProperty('--accInk',luz(c.acc)>.3?(luz(c.steel)<.2?c.steel:'#0A1F44'):'#FFFFFF')}
  else for(const v of ['--steel','--acc','--blue','--accInk'])st.removeProperty(v);
  // logo enviada antes desta versão: analisa uma vez (sem fundo? clara?) para escolher o fundo
@@ -563,7 +569,7 @@ try{const cx=JSON.parse(localStorage.getItem(CONN_KEY));if(cx){S.cfg.sbUrl=cx.ur
 if(S.cfg.sbUrl&&S.cfg.sbKey)AUTH='carregando';// não mostra dados guardados antes de saber quem é o usuário
 let recuperando=/type=recovery/.test(location.hash),authMsg='',primeiroAcesso=false;
 function estado(){const t=$('#dbst');if(!t)return;
- t.textContent=nuvem()?`Nuvem · ${USR.email||''} · ${EMP} · ${ADMIN?'administrador':PERM.papel==='gerente'?'gerente':'usuário'}`:AUTH==='carregando'?'Conectando…':AUTH==='login'||AUTH==='senha'?'Entre para ver os dados':AUTH==='semEmpresa'?'Conta sem empresa vinculada':sbErro?'Supabase indisponível — dados no navegador':'Dados no navegador';
+ t.textContent=nuvem()?`Nuvem · ${USR.email||''} · ${S.cfg.empresa&&S.cfg.empresa!=='QuantixPro'?S.cfg.empresa:EMP} · ${ADMIN?'administrador':PERM.papel==='gerente'?'gerente':'usuário'}`:AUTH==='carregando'?'Conectando…':AUTH==='login'||AUTH==='senha'?'Entre para ver os dados':AUTH==='semEmpresa'?'Conta sem empresa vinculada':sbErro?'Supabase indisponível — dados no navegador':'Dados no navegador';
  $('#sair').hidden=!USR}
 async function conectar(){const c=S.cfg;sbErro='';USR=null;EMP=null;
  if(!c.sbUrl||!c.sbKey){sb=null;AUTH='';estado();return render()}
@@ -1512,7 +1518,7 @@ V.config=()=>{const c=S.cfg,G=ehGerente(),ADM=!nuvem()||ADMIN;// usuário: só a
   <p class="note">Coloque a logo da empresa: ela aparece no menu e nas impressões (orçamento, romaneio, levantamento), e o sistema adapta as cores à logo. Você pode ajustar cada cor depois.</p>
   <div class="ident"><div class="logo-prev${logoClara()?' escuro':''}">${c.logoCli?`<img src="${c.logoCli}" alt="Logo da empresa">`:'<span class="muted">Sem logo</span>'}</div>
    <div class="ident-c"><p class="row" style="margin:0"><label class="botao-arq">${ico('upload')}${c.logoCli?'Trocar logo':'Escolher logo'}<input id="cLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>${c.logoCli?'<button class="s" data-act="tiraLogo">Remover logo</button>':''}</p>
-    <div class="cores-ed">${[['steel','Menus e cabeçalhos'],['acc','Destaque (botões e item ativo)'],['blue','Links e seleções']].map(([k,n])=>`<label><input type="color" data-cor="${k}" value="${((c.cores||CORES0)[k]||CORES0[k]).toLowerCase()}" aria-label="${n}"><span>${n}<small>${((c.cores||CORES0)[k]||CORES0[k]).toUpperCase()}</small></span></label>`).join('')}</div>
+    <div class="cores-ed">${[['steel','Menus e cabeçalhos'],['acc','Destaque (botões e item ativo)'],['blue','Links e seleções'],['escuro','Fundo do tema escuro']].map(([k,n])=>`<label><input type="color" data-cor="${k}" value="${((c.cores||CORES0)[k]||corPadrao(k)).toLowerCase()}" aria-label="${n}"><span>${n}<small>${((c.cores||CORES0)[k]||corPadrao(k)).toUpperCase()}</small></span></label>`).join('')}</div>
     <p class="row" style="margin:0">${c.logoCli?'<button class="s" data-act="coresLogo">Usar as cores da logo</button>':''}<button class="s" data-act="coresPadrao"${c.cores?'':' disabled'}>Voltar às cores do QuantixPro</button></p>
     <div class="fav-ed"><span class="fav-prev">${c.favicon?`<img src="${c.favicon}" alt="Ícone atual">`:'<img src="'+FAV0+'" alt="Ícone padrão">'}</span><span><b>Ícone da aba (favicon)</b><small>Imagem quadrada, de preferência PNG (aparece na aba do navegador e nos favoritos).</small></span>
      <label class="botao-arq">${ico('upload')}${c.favicon?'Trocar ícone':'Escolher ícone'}<input id="cFav" type="file" accept="image/png,image/x-icon,image/svg+xml,image/jpeg,image/webp"></label>${c.favicon?'<button class="s" data-act="tiraFav">Remover ícone</button>':''}</div></div></div></div>`:''}${G&&nuvem()?cardUsuarios():''}${ADM&&nuvem()?cardAdmin():''}${ADM?`
@@ -1995,7 +2001,9 @@ function admEmpresa(){const d=$('#admEmp');if(!d)return;
  const lst=[...new Set([...(ADMIN?EMPRESAS||[]:[]),...MINHAS,EMP])].filter(Boolean).sort();
  const h=`<label for="selEmp">Empresa</label><select id="selEmp">${lst.map(e=>`<option value="${esc(e)}" ${e===EMP?'selected':''}>${esc(e)}</option>`).join('')}${ADMIN?'<option value="+">+ nova empresa…</option>':''}</select>`;
  if(d.innerHTML!==h)d.innerHTML=h}
-function trocaEmpresa(e){e=String(e||'').trim().toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'');if(!e)return;
+// código da empresa: minúsculas, sem acento, sem espaço ("São José Ferragem" → "sao-jose-ferragem")
+function codEmp(s){return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'')}
+function trocaEmpresa(e){e=codEmp(e);if(!e)return;
  try{localStorage.setItem('vsoft_emp',e)}catch(x){}toast('Abrindo a empresa '+e+'…');conectar()}
 // permissões dos botões (o gerente libera para cada usuário)
 const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
@@ -2072,7 +2080,7 @@ const A={
  // níveis de acesso (Configurações)
  salvaAcesso(e){const u=e.dataset.u,abas=[...document.querySelectorAll(`[data-acu="${u}"][data-tipo=aba]:checked`)].map(i=>i.value),pod=[...document.querySelectorAll(`[data-acu="${u}"][data-tipo=poder]:checked`)].map(i=>i.value);
   (async()=>{const r=await sb.rpc('cda_definir_acesso',{p_user:u,p_emp:e.dataset.e,p_abas:abas,p_poderes:pod});if(r.error)return toast(explicaAcesso(r.error));MEMB=null;ADMMEMB=null;render();toast('Acesso salvo')})()},
- admVincular(){const em=$('#avEm').value.trim(),emp=$('#avEmp').value.trim().toLowerCase(),pap=$('#avPap').value;if(!em||!emp)return toast('Informe o e-mail e a empresa');
+ admVincular(){const em=$('#avEm').value.trim(),emp=codEmp($('#avEmp').value),pap=$('#avPap').value;if(!em||!emp)return toast('Informe o e-mail e a empresa');
   (async()=>{const r=await sb.rpc('cda_admin_vincular',{p_email:em,p_emp:emp,p_papel:pap});if(r.error)return toast(explicaAcesso(r.error));
    if(!(EMPRESAS||[]).includes(emp))EMPRESAS=[...(EMPRESAS||[]),emp];MEMB=null;ADMMEMB=null;render();toast(`${em} ligado à empresa ${emp} como ${pap==='gerente'?'gerente':'usuário'}`)})()},
  admDesvincular(e){confirmar(`Tirar o acesso de ${e.dataset.em} à empresa ${e.dataset.e}?`,async()=>{const r=await sb.rpc('cda_admin_desvincular',{p_user:e.dataset.u,p_emp:e.dataset.e});if(r.error)return toast(explicaAcesso(r.error));MEMB=null;ADMMEMB=null;render();toast('Acesso retirado')})},
