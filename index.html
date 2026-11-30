@@ -2003,7 +2003,8 @@ function admEmpresa(){const d=$('#admEmp');if(!d)return;
  if(d.innerHTML!==h)d.innerHTML=h}
 // código da empresa: minúsculas, sem acento, sem espaço ("São José Ferragem" → "sao-jose-ferragem")
 function codEmp(s){return String(s||'').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'')}
-function trocaEmpresa(e){e=codEmp(e);if(!e)return;
+// abre a empresa com o código EXATO (empresas que já existem); "nova" limpa acentos e espaços do código digitado
+function trocaEmpresa(e,nova){e=nova?codEmp(e):String(e||'').trim();if(!e)return;
  try{localStorage.setItem('vsoft_emp',e)}catch(x){}toast('Abrindo a empresa '+e+'…');conectar()}
 // permissões dos botões (o gerente libera para cada usuário)
 const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
@@ -2080,7 +2081,7 @@ const A={
  // níveis de acesso (Configurações)
  salvaAcesso(e){const u=e.dataset.u,abas=[...document.querySelectorAll(`[data-acu="${u}"][data-tipo=aba]:checked`)].map(i=>i.value),pod=[...document.querySelectorAll(`[data-acu="${u}"][data-tipo=poder]:checked`)].map(i=>i.value);
   (async()=>{const r=await sb.rpc('cda_definir_acesso',{p_user:u,p_emp:e.dataset.e,p_abas:abas,p_poderes:pod});if(r.error)return toast(explicaAcesso(r.error));MEMB=null;ADMMEMB=null;render();toast('Acesso salvo')})()},
- admVincular(){const em=$('#avEm').value.trim(),emp=codEmp($('#avEmp').value),pap=$('#avPap').value;if(!em||!emp)return toast('Informe o e-mail e a empresa');
+ admVincular(){const em=$('#avEm').value.trim(),emp=(v=>[...(EMPRESAS||[]),...(Array.isArray(ADMMEMB)?ADMMEMB.map(m=>m.empresa_id):[]),EMP].includes(v)?v:codEmp(v))($('#avEmp').value.trim()),pap=$('#avPap').value;if(!em||!emp)return toast('Informe o e-mail e a empresa');
   (async()=>{const r=await sb.rpc('cda_admin_vincular',{p_email:em,p_emp:emp,p_papel:pap});if(r.error)return toast(explicaAcesso(r.error));
    if(!(EMPRESAS||[]).includes(emp))EMPRESAS=[...(EMPRESAS||[]),emp];MEMB=null;ADMMEMB=null;render();toast(`${em} ligado à empresa ${emp} como ${pap==='gerente'?'gerente':'usuário'}`)})()},
  admDesvincular(e){confirmar(`Tirar o acesso de ${e.dataset.em} à empresa ${e.dataset.e}?`,async()=>{const r=await sb.rpc('cda_admin_desvincular',{p_user:e.dataset.u,p_emp:e.dataset.e});if(r.error)return toast(explicaAcesso(r.error));MEMB=null;ADMMEMB=null;render();toast('Acesso retirado')})},
@@ -2335,7 +2336,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(IMP&&t.id==='iCli'){IMP.cli=t.value;IMP.orc='';render()}// atualiza valor e a lista de orçamentos do cliente
  if(IMP&&t.id==='iOrc'){IMP.orc=t.value;const o=S.orcamentos.find(x=>x.id===t.value);if(o){IMP.obra=o.obra;$('#iObra').value=o.obra}}
  // empresa (administrador): troca ou cria
- if(t.id==='selEmp'){if(t.value==='+'){modal(`<h3>Nova empresa</h3><p class="note">Código curto, sem espaço nem acento (ex.: marsivan). Depois ligue as contas dela em Configurações → Empresas e usuários.</p><div class="form" style="margin-top:10px"><div><label for="nvEmp">Código da empresa</label><input id="nvEmp" placeholder="marsivan"></div></div><p class="row" style="margin-top:14px"><button class="p" id="nvOk">Criar e abrir</button><button data-act="fechar">Cancelar</button></p>`);$('#nvOk').onclick=()=>{const v=$('#nvEmp').value;fechar();trocaEmpresa(v)};render();return}trocaEmpresa(t.value);return}
+ if(t.id==='selEmp'){if(t.value==='+'){modal(`<h3>Nova empresa</h3><p class="note">Código curto, sem espaço nem acento (ex.: marsivan). Depois ligue as contas dela em Configurações → Empresas e usuários.</p><div class="form" style="margin-top:10px"><div><label for="nvEmp">Código da empresa</label><input id="nvEmp" placeholder="marsivan"></div></div><p class="row" style="margin-top:14px"><button class="p" id="nvOk">Criar e abrir</button><button data-act="fechar">Cancelar</button></p>`);$('#nvOk').onclick=()=>{const v=$('#nvEmp').value;fechar();trocaEmpresa(v,true)};render();return}trocaEmpresa(t.value);return}
  // produção e expedição: só quem tem a permissão muda situação, bitolas cortadas e entrega
  if((t.dataset.sitped||t.dataset.cortebit||t.dataset.entped||t.dataset.sitrom||t.dataset.sitpc)&&!pode('producao')){semPerm();render();return}
  if(t.id==='fOrcCli'){filtroOrcCli=t.value;render()}
