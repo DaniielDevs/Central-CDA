@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QuantixPro</title>
+<link rel="icon" id="fav" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%230A1F44%27/%3E%3Ctext x=%2732%27 y=%2746%27 font-family=%27Arial%27 font-weight=%27800%27 font-size=%2740%27 text-anchor=%27middle%27 fill=%27%23FFC300%27%3EQ%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -181,7 +182,8 @@ input.ent-in{width:auto;min-height:30px;padding:2px 6px;font-size:12px;backgroun
 .re-f{position:relative;height:34px;background:var(--steel);overflow:hidden;display:flex;justify-content:flex-end;align-items:center;padding:0 18px}.re-f i{position:absolute;left:0;top:0;height:4px;width:100%;background:var(--acc)}.re-f span{font:800 18px Montserrat,Arial,sans-serif;color:#fff}.re-f b{color:var(--acc)}
 .re-logo.sem-fundo{background:transparent;padding:0}.logo-prev.escuro{background:var(--steel)}
 .adm-emp{padding:10px 12px 0}.adm-emp label{display:block;font-size:11px;color:#8fa0ab;margin-bottom:4px}.adm-emp select{width:100%;background:#ffffff14;color:#fff;border-color:#ffffff33;min-height:36px;font-size:13px}.adm-emp option{color:#000}
-.usr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.usr.ger{background:var(--pan)}.usr-h{display:flex;gap:10px;align-items:center}.usr-g{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:13px}.usr-g .lab{font-weight:700;min-width:90px}.usr-g label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}.usr-g input{width:auto;min-height:0}
+.usr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.usr.ger{background:var(--pan)}.usr-h{display:flex;gap:10px;align-items:center}.usr-g{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:13px}.usr-g .lab{font-weight:700;min-width:90px;border:0;padding:0;background:none;box-shadow:none;outline:0}.usr-g label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}.usr-g input{width:auto;min-height:0}
+.fav-ed{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}.fav-prev img{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);display:block;background:var(--pan)}.fav-ed>span:nth-child(2){flex:1;min-width:200px}.fav-ed small{display:block;color:var(--mut);font-size:12px}
 .rolo-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.rolo-ck input{width:auto;min-height:0}
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
 .reg-grid .card h3{margin:0 0 4px;font-size:17px}.reg-grid .card .form{margin-top:10px}
@@ -351,8 +353,14 @@ function aplicaTema(){const st=document.documentElement.style,c=S.cfg&&S.cfg.cor
  if(S.cfg&&S.cfg.logoCli&&!S.cfg.logoInfo&&!aplicaTema.lendo){aplicaTema.lendo=1;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);S.cfg.logoInfo=analisaLogo(c);aplicaTema.lendo=0;save();render()};im.src=S.cfg.logoCli}
  // com a logo do cliente, a marca QuantixPro sai do menu
  const m=document.getElementById('marca');if(m){const h=S.cfg&&S.cfg.logoCli?`<span class="logo-cli${logoClara()?' sem-fundo':''}"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo da empresa')}"></span>`:'<div class="qx">Quantix<b>Pro</b><small>Planilhamento e gestão estrutural</small></div>';if(m.innerHTML!==h)m.innerHTML=h}
- const tit=S.cfg&&S.cfg.logoCli&&S.cfg.empresa&&S.cfg.empresa!=='QuantixPro'?S.cfg.empresa:'QuantixPro';if(document.title!==tit)document.title=tit}
+ const tit=S.cfg&&S.cfg.logoCli&&S.cfg.empresa&&S.cfg.empresa!=='QuantixPro'?S.cfg.empresa:'QuantixPro';if(document.title!==tit)document.title=tit;
+ const fv=document.getElementById('fav'),fu=(S.cfg&&S.cfg.favicon)||FAV0;if(fv&&fv.getAttribute('href')!==fu)fv.setAttribute('href',fu)}
 // logo enviada: reduz (até 600×200) e guarda junto das configurações da empresa
+// ícone da aba (favicon) de cada empresa: guardado em 64×64 PNG; sem ícone, o "Q" do QuantixPro
+const FAV0=(document.getElementById('fav')||{}).href||'';
+function lerFavicon(file){return new Promise((ok,erro)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=64;
+ const k=Math.min(64/img.width,64/img.height),w=img.width*k,h=img.height*k;c.getContext('2d').drawImage(img,(64-w)/2,(64-h)/2,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/png'))};
+ img.onerror=()=>{URL.revokeObjectURL(u);erro(new Error('Não consegui abrir esta imagem'))};img.src=u})}
 function lerLogo(file){return new Promise((ok,erro)=>{const u=URL.createObjectURL(file),img=new Image();img.onload=()=>{const k=Math.min(1,600/img.width,200/img.height),c=document.createElement('canvas');
  c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
  ok({url:c.toDataURL('image/png'),cores:coresDaLogo(c),info:analisaLogo(c)})};img.onerror=()=>{URL.revokeObjectURL(u);erro(new Error('Não consegui abrir esta imagem'))};img.src=u})}
@@ -1505,7 +1513,9 @@ V.config=()=>{const c=S.cfg,G=ehGerente(),ADM=!nuvem()||ADMIN;// usuário: só a
   <div class="ident"><div class="logo-prev${logoClara()?' escuro':''}">${c.logoCli?`<img src="${c.logoCli}" alt="Logo da empresa">`:'<span class="muted">Sem logo</span>'}</div>
    <div class="ident-c"><p class="row" style="margin:0"><label class="botao-arq">${ico('upload')}${c.logoCli?'Trocar logo':'Escolher logo'}<input id="cLogo" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>${c.logoCli?'<button class="s" data-act="tiraLogo">Remover logo</button>':''}</p>
     <div class="cores-ed">${[['steel','Menus e cabeçalhos'],['acc','Destaque (botões e item ativo)'],['blue','Links e seleções']].map(([k,n])=>`<label><input type="color" data-cor="${k}" value="${((c.cores||CORES0)[k]||CORES0[k]).toLowerCase()}" aria-label="${n}"><span>${n}<small>${((c.cores||CORES0)[k]||CORES0[k]).toUpperCase()}</small></span></label>`).join('')}</div>
-    <p class="row" style="margin:0">${c.logoCli?'<button class="s" data-act="coresLogo">Usar as cores da logo</button>':''}<button class="s" data-act="coresPadrao"${c.cores?'':' disabled'}>Voltar às cores do QuantixPro</button></p></div></div></div>`:''}${G&&nuvem()?cardUsuarios():''}${ADM&&nuvem()?cardAdmin():''}${ADM?`
+    <p class="row" style="margin:0">${c.logoCli?'<button class="s" data-act="coresLogo">Usar as cores da logo</button>':''}<button class="s" data-act="coresPadrao"${c.cores?'':' disabled'}>Voltar às cores do QuantixPro</button></p>
+    <div class="fav-ed"><span class="fav-prev">${c.favicon?`<img src="${c.favicon}" alt="Ícone atual">`:'<img src="'+FAV0+'" alt="Ícone padrão">'}</span><span><b>Ícone da aba (favicon)</b><small>Imagem quadrada, de preferência PNG (aparece na aba do navegador e nos favoritos).</small></span>
+     <label class="botao-arq">${ico('upload')}${c.favicon?'Trocar ícone':'Escolher ícone'}<input id="cFav" type="file" accept="image/png,image/x-icon,image/svg+xml,image/jpeg,image/webp"></label>${c.favicon?'<button class="s" data-act="tiraFav">Remover ícone</button>':''}</div></div></div></div>`:''}${G&&nuvem()?cardUsuarios():''}${ADM&&nuvem()?cardAdmin():''}${ADM?`
  <div class="card"><b>Supabase</b><p class="note">Deixe em branco para salvar só no navegador, sem login. Com o Supabase, cada pessoa entra com e-mail e senha e só vê os dados da própria empresa. No GitHub Pages, o config.js ao lado do index.html já preenche a conexão para todos.</p>
  ${nuvem()?`<p class="tag t-ok" style="margin:0 0 10px">Conectado · ${esc(USR.email)} · empresa ${esc(EMP)}</p>`:sbErro?`<p style="margin:0 0 10px;padding:10px;border-radius:6px;background:color-mix(in srgb,var(--hot) 12%,transparent);color:var(--hot)"><b>Não conectou:</b> ${esc(sbErro)}</p>`:''}
  <div class="form"><div><label>Project URL</label><input id="cUrl" autocomplete="off" name="sb-project-url" value="${esc(c.sbUrl)}" placeholder="https://xxxx.supabase.co"></div><div><label>Anon / publishable key</label><input id="cKey" type="password" autocomplete="new-password" name="sb-anon-key" value="${esc(c.sbKey)}"></div></div>
@@ -2056,6 +2066,7 @@ const A={
  receber(e){ped(e.dataset.id).fin='Recebido';save();render()},
  // identidade visual (Configurações)
  tiraLogo(){confirmar('Remover a logo da empresa? As cores voltam às do QuantixPro.',()=>{S.cfg.logoCli=null;S.cfg.logoInfo=null;S.cfg.cores=null;save();render();toast('Logo removida')})},
+ tiraFav(){S.cfg.favicon=null;save();render();toast('Ícone removido: volta o padrão')},
  coresPadrao(){S.cfg.cores=null;save();render();toast('Cores do QuantixPro')},
  coresLogo(){if(!S.cfg.logoCli)return;const img=new Image();img.onload=()=>{const c=coresDaLogo(img);if(!c)return toast('A logo não tem cores fortes: mantive as cores atuais');S.cfg.cores=c;save();render();toast('Cores tiradas da logo')};img.src=S.cfg.logoCli},
  // níveis de acesso (Configurações)
@@ -2341,6 +2352,7 @@ document.addEventListener('change',e=>{const t=e.target;
  // logo da empresa: guarda reduzida e já aplica as cores dela
  if(t.id==='cLogo'&&t.files&&t.files[0]){const f=t.files[0];if(f.size>8e6)return toast('Imagem muito grande (máx. 8 MB)');
   lerLogo(f).then(({url,cores,info})=>{S.cfg.logoCli=url;S.cfg.logoInfo=info;if(cores)S.cfg.cores=cores;save();render();toast(cores?'Logo salva · cores do sistema tiradas da logo':'Logo salva · a logo não tem cores fortes, mantive as cores atuais')}).catch(e=>toast(e.message))}
+ if(t.id==='cFav'&&t.files&&t.files[0]){lerFavicon(t.files[0]).then(u=>{S.cfg.favicon=u;save();render();toast('Ícone da aba salvo')}).catch(x=>toast(x.message))}
  if(t.dataset.cor){S.cfg.cores={...(S.cfg.cores||CORES0),[t.dataset.cor]:t.value.toUpperCase()};save();render();toast('Cor salva')}
  // Regras e preços: salva ao sair do campo (regras gerais e tabela por bitola)
  if(t.dataset.rg){S.cfg.regras={...(S.cfg.regras||{})};const v=t.value.trim();if(v==='')delete S.cfg.regras[t.dataset.rg];else S.cfg.regras[t.dataset.rg]=/Min$/.test(t.dataset.rg)?deM(v):+v.replace(',','.')||0;save();render();toast('Regra salva')}
