@@ -58,3 +58,11 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
 - Conferência: ø8 confere · **ø6,3 17,0 m × 1.461 m diverge** (erro do projeto: o resumo tem ø6,3 que a tabela não
   detalha) · **ø10 107,2 m × 100 m diverge** (porque a N4 vale o desenho, e não a tabela) — os "2 a revisar"
 - Formatos entram como reta (o desenho não traz as dobras)
+
+## armacao-terreo-secoes-r01.pdf — vigas V100…V108, tabela por seções com títulos curtos (leitor 2026-11-30a)
+- Títulos de seção curtos ("V100") à esquerda da tabela; texto de desenho vizinho na mesma altura não atrapalha (V107)
+- **93 posições em 9 elementos (V100…V108) · 1.062 peças · 1.575,8 kg** · "2 a revisar" (bitolas do desenho ≠ resumo)
+- Chamadas em pedaços ("3" "N1" "Ø 12.5" + "C=895" na linha de baixo; "2x3 N5 Ø 5") montadas e ligadas à viga pelo
+  título grande mais próximo; a numeração do desenho NÃO é a da tabela → liga por elemento + C (folga 1%) + bitola
+- **Vale o desenho** (usuário): C, bitola e formato do desenho; quantidade da tabela (aviso se a soma do desenho difere)
+- V100 N1 L 865/30 C=895 (tabela 900) · V100 N6 Estribo 13×54 ø5 C=162 (tabela ø6,3 C=163) · V104 N14 ø8 Estribo 13×54
