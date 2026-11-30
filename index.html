@@ -122,15 +122,21 @@ button.chip-f{min-height:30px;padding:3px 12px;border-radius:999px;font-size:12p
 .rcx-c{display:flex;flex-direction:column;align-items:center;padding-top:6px}.rcx-c b{font-size:14px}.rcx-c span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:11px;margin-top:6px}
 .rcx-g{display:flex;align-items:center;justify-content:center;overflow:hidden}.rcx-g svg.dz{width:78%;height:auto;max-height:28mm}
 .rcx-s{display:grid;grid-template-rows:1fr 1fr}.rcx-s>div{display:flex;flex-direction:column;justify-content:center;padding:0 8px;font-size:13px;text-align:center}.rcx-s>div+div{border-top:1px solid #000}.rcx-s .n{text-align:right}
-.etqs{display:flex;flex-wrap:wrap;gap:8px;background:#fff;color:#000;font-family:Arial,sans-serif}
-.etq{width:110mm;height:110mm;box-sizing:border-box;padding:5mm;border:1px dashed #999;display:grid;grid-template-rows:auto auto auto 1fr auto auto;gap:2mm;break-after:page;page-break-after:always;background:#fff;color:#000}
-.etq-t{display:flex;justify-content:space-between;align-items:flex-start;gap:4mm}.etq-logo img{max-height:14mm;max-width:52mm}.etq-logo span{font-size:20px!important}
-.etq-os{display:grid;grid-template-columns:auto auto;gap:0 3mm;align-items:baseline;text-align:right;font-size:10px}.etq-os b{font-size:16px}
-.etq-cli{border-top:2px solid #000;padding-top:1.5mm}.etq-cli b{display:block;font-size:15px}.etq-cli span{font-size:11px}
-.etq-el{display:grid;grid-template-columns:auto 1fr auto auto;gap:0 3mm;align-items:baseline;font-size:10px}.etq-el b{font-size:20px}
-.etq-g{display:flex;align-items:center;justify-content:center;border:1px solid #000;border-radius:2mm;min-height:0}.etq-g svg.dz{width:85%;height:auto;max-height:36mm}
-.etq-n{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #000}.etq-n>div{padding:1mm 1.5mm;text-align:center}.etq-n>div+div{border-left:1px solid #000}.etq-n span{display:block;font-size:8px}.etq-n b{font-size:13px}
-.etq-o{display:flex;justify-content:space-between;gap:3mm;font-size:9px}
+.etqs{display:flex;flex-direction:column;align-items:center;gap:12px;background:transparent;color:#000;font-family:Arial,sans-serif}
+.etq{box-sizing:border-box;padding:1.5em 1.5em 0;border:1px dashed #999;display:flex;flex-direction:column;gap:.55em;overflow:hidden;break-after:page;page-break-after:always;background:#fff;color:#000}
+.etq:last-child{break-after:auto;page-break-after:auto}
+.etq-t{display:flex;justify-content:space-between;align-items:flex-start;gap:1em}.etq-logo img{max-height:4.2em;max-width:16em;display:block}.etq-logo>span{font-size:2em!important}
+.etq-os{display:grid;grid-template-columns:auto auto;gap:0 .8em;align-items:baseline;text-align:right;font-size:1em}.etq-os b{font-size:1.6em}
+.etq-cli{border-top:.2em solid #000;padding-top:.4em}.etq-cli b{display:block;font-size:1.45em;line-height:1.15}.etq-cli span{font-size:1.05em}
+.etq-el{display:grid;grid-template-columns:auto 1fr auto auto;gap:0 .8em;align-items:baseline;font-size:1em}.etq-el b{font-size:2em;line-height:1}
+.etq-g{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border:.1em solid #000;border-radius:.6em}.etq-g svg.dz{width:85%;height:100%;max-height:100%}
+.etq-n{display:grid;grid-template-columns:repeat(5,1fr);border:.1em solid #000}.etq-n>div{padding:.25em .4em;text-align:center}.etq-n>div+div{border-left:.1em solid #000}.etq-n span{display:block;font-size:.8em}.etq-n b{font-size:1.25em}
+.etq-o{display:flex;justify-content:space-between;gap:1em;font-size:.9em}
+/* duas partes destacáveis (conferência): linha pontilhada de corte com tesoura */
+.etq-dest{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:.4em -1.5em 0;border-top:.15em dashed #000;flex:none;height:6.4em}
+.etq-dest::before{content:'✂';position:absolute;left:.6em;top:-.85em;font-size:1.3em;background:#fff;line-height:1;padding:0 .15em}
+.etq-tc{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.15em;font-size:1.05em;line-height:1.15;padding:.3em 0}.etq-tc+.etq-tc{border-left:.15em dashed #000}.etq-tc b{font-size:1.35em}.etq-tc small{font-size:.8em}
+.rom-ord{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rom-ord select{width:auto;min-width:220px}.rom-ord label{font-weight:600;font-size:13px}
 @media print{.etqs{display:block}.etq{border:0}.rcx-lista,.etqs{margin:0}}
 .rolo-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}.rolo-ck input{width:auto;min-height:0}
 .reg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
@@ -1165,7 +1171,9 @@ V.regras=()=>{const R=regra(),ex=(m,mn)=>[5,6.3,8,10,12.5].map(b=>`ø${bitTxt(b)
   <div class="card"><h3>Estribo redondo (circular)</h3><p class="note">Corte = π × diâmetro + transpasse. Transpasse = multiplicador × bitola, com um mínimo.</p>
    <div class="form">${campo('circMult','Transpasse (× bitola)','ex.: 10 = 10φ')}${campo('circMin','Mínimo (m)','')}</div><p class="note" id="rgx-circMult">${ex(R.circMult,R.circMin)} m</p></div>
   <div class="card"><h3>Grampo S (grampo de pilar)</h3><p class="note">Duas dobras invertidas a 45°. Cada dobra = multiplicador × bitola. Corte = A + 2 dobras.</p>
-   <div class="form">${campo('grampoSMult','Dobra (× bitola)','ex.: 10 = 10φ')}</div><p class="note" id="rgx-grampoSMult">${ex(R.grampoSMult,0)} m</p></div></div>
+   <div class="form">${campo('grampoSMult','Dobra (× bitola)','ex.: 10 = 10φ')}</div><p class="note" id="rgx-grampoSMult">${ex(R.grampoSMult,0)} m</p></div>
+  <div class="card"><h3>Etiqueta das peças</h3><p class="note">Tamanho da etiqueta da impressora (uma etiqueta por folha). As letras se ajustam ao tamanho.</p>
+   <div class="form"><div><label for="etW">Largura (cm)</label><input id="etW" type="number" min="4" max="30" step="0.5" data-etq="w" value="${tamEtq().w}"></div><div><label for="etH">Altura (cm)</label><input id="etH" type="number" min="4" max="30" step="0.5" data-etq="h" value="${tamEtq().h}"></div></div><p class="note">Padrão: 11 × 11 cm. Embaixo saem 2 partes destacáveis com a O.S. e o pedido.</p></div></div>
  <div class="card"><h3 style="margin:0 0 4px">Tabela por bitola</h3>
   <p class="note">Peso por metro (deixe em branco para usar a norma NBR 7480) e preços por kg. <b>Corte e Dobra</b> = aço + corte e dobra. <b>Armado</b> = aço + corte e dobra + armado. Acréscimo do estribo: metros somados ao perímetro na cobrança do estribo.</p>
   <div class="scroll"><table class="tab-bit"><thead><tr><th>Bitola</th><th class="n">Peso (kg/m)</th><th class="n">Aço (R$/kg)</th><th class="n">Corte e dobra (R$/kg)</th><th class="n">Armado (R$/kg)</th><th class="n">Total corte e dobra</th><th class="n">Total armado</th><th class="n">Acréscimo estribo (m)</th><th title="Bitola cortada direto do rolo na máquina: sem barra de 12 m e sem perda">Corta do rolo</th></tr></thead><tbody>
@@ -1699,9 +1707,8 @@ Object.assign(A,{
  delCorr(e){confirmar('Excluir esta correção guardada? Na próxima importação o leitor volta a ler esta posição sozinho.',()=>{S.correcoes=S.correcoes.filter(c=>c.id!==e.dataset.id);save();render()})},
  // romaneio de corte e fichas: mesma tela (modelo da empresa, um cartão por posição), com filtros e etiquetas
  fichas(e){romaneioCorte(ped(e.dataset.id),'rom')},
- romFiltro(e){const k=e.dataset.k,v=k==='bit'?+e.dataset.v:e.dataset.v;ROMF[k].has(v)?ROMF[k].delete(v):ROMF[k].add(v);telaRomCorte()},
- romLimpa(){ROMF.el.clear();ROMF.pos.clear();ROMF.bit.clear();telaRomCorte()},
  romModo(e){ROMF.modo=e.dataset.k;telaRomCorte()},
+ romDir(e){ROMF.dir=e.dataset.k;telaRomCorte()},
  impLimpar(){IMP=null;impDestino=null;render()},
  abrirPdf(e){abrirPdf(e.dataset.path)},
  // desenho da distribuição das barras variáveis (procura na importação, nos orçamentos e nos pedidos)
@@ -1849,17 +1856,18 @@ let ROMF=null;
 const ordNum=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true});
 function obsPeca(p,x){const o=p.orc&&orc(p.orc),et=o&&(o.etapas.find(e=>e.pedido===p.num)||o.etapas.find(e=>e.nome===p.etapa)),d=et&&et.elems&&et.elems[x.elem]&&et.elems[x.elem].desc;
  return [d||x.elem,x.obs].filter(Boolean).join(' · ')}
-function romaneioCorte(p,modo){ROMF={id:p.id,modo:modo||'rom',el:new Set(),pos:new Set(),bit:new Set()};telaRomCorte()}
+function romaneioCorte(p,modo){ROMF={id:p.id,modo:modo||'rom',ord:'pedido',dir:'asc'};telaRomCorte()}
+const tamEtq=()=>{const e=S.cfg.etq||{};return {w:+e.w>0?+e.w:11,h:+e.h>0?+e.h:11}};// tamanho da etiqueta em cm (Regras e preços)
 function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p.cli);
- const els=[...new Set(p.pecas.map(x=>x.elem||'—'))].sort(ordNum),poss=[...new Set(p.pecas.map(x=>String(x.pos)))].sort(ordNum),bits=[...new Set(p.pecas.map(x=>+x.bit))].sort((a,b)=>a-b);
- const passa=x=>(!ROMF.el.size||ROMF.el.has(x.elem||'—'))&&(!ROMF.pos.size||ROMF.pos.has(String(x.pos)))&&(!ROMF.bit.size||ROMF.bit.has(+x.bit));
- const xs=p.pecas.map((x,i)=>({x,os:i+1})).filter(({x})=>passa(x));
- const chips=(k,vs,f)=>vs.map(v=>`<button class="chip-f ${ROMF[k].has(v)?'on':''}" data-act="romFiltro" data-k="${k}" data-v="${esc(String(v))}" aria-pressed="${ROMF[k].has(v)}">${esc(f?f(v):v)}</button>`).join('');
- const kg=xs.reduce((a,{x})=>a+pesoPeca(x),0),et=ROMF.modo==='etq';
+ // ordem: a do pedido, por bitola ou por nome do elemento (V1, V2…), crescente ou decrescente. O.S. = nº da peça no pedido.
+ const cmpEl=(a,b)=>ordNum(a.x.elem||'',b.x.elem||'')||ordNum(a.x.pos,b.x.pos),cmp={pedido:(a,b)=>a.os-b.os,bit:(a,b)=>(+a.x.bit- +b.x.bit)||cmpEl(a,b),elem:(a,b)=>cmpEl(a,b)||(+a.x.bit- +b.x.bit)}[ROMF.ord];
+ const xs=p.pecas.map((x,i)=>({x,os:i+1})).sort((a,b)=>ROMF.dir==='desc'?cmp(b,a):cmp(a,b));
+ const kg=xs.reduce((a,{x})=>a+pesoPeca(x),0),et=ROMF.modo==='etq',T=tamEtq();
  const filtros=`<div class="rom-f noprint">
-  <div class="seg2" role="group" aria-label="O que imprimir"><button class="${et?'':'on'}" data-act="romModo" data-k="rom" aria-pressed="${!et}">Romaneio de corte</button><button class="${et?'on':''}" data-act="romModo" data-k="etq" aria-pressed="${et}">Etiquetas 11 × 11 cm</button></div>
-  <div><b>Elementos</b>${chips('el',els)}</div><div><b>Posições</b>${chips('pos',poss)}</div><div><b>Bitolas</b>${chips('bit',bits,b=>'Ø '+bitTxt(b))}</div>
-  <p class="row" style="margin:0"><span class="note">${xs.length} de ${p.pecas.length} posições · ${nf(kg,1)} kg${ROMF.el.size||ROMF.pos.size||ROMF.bit.size?' · filtrado':''}</span>${ROMF.el.size||ROMF.pos.size||ROMF.bit.size?'<button class="s" data-act="romLimpa">Limpar filtros</button>':''}</p></div>`;
+  <div class="seg2" role="group" aria-label="O que imprimir"><button class="${et?'':'on'}" data-act="romModo" data-k="rom" aria-pressed="${!et}">Romaneio de corte</button><button class="${et?'on':''}" data-act="romModo" data-k="etq" aria-pressed="${et}">Etiquetas ${nf(T.w,(T.w%1)?1:0)} × ${nf(T.h,(T.h%1)?1:0)} cm</button></div>
+  <div class="rom-ord"><label for="romOrd">Ordenar por</label><select id="romOrd"><option value="pedido" ${ROMF.ord==='pedido'?'selected':''}>Ordem do pedido</option><option value="bit" ${ROMF.ord==='bit'?'selected':''}>Bitola</option><option value="elem" ${ROMF.ord==='elem'?'selected':''}>Nome do elemento (V1, V2…)</option></select>
+   <div class="seg2" role="group" aria-label="Sentido"><button class="${ROMF.dir==='asc'?'on':''}" data-act="romDir" data-k="asc" aria-pressed="${ROMF.dir==='asc'}">Crescente</button><button class="${ROMF.dir==='desc'?'on':''}" data-act="romDir" data-k="desc" aria-pressed="${ROMF.dir==='desc'}">Decrescente</button></div>
+   <span class="note">${xs.length} posições · ${nf(kg,1)} kg</span></div></div>`;
  const dados=({x,os})=>{const cu=compCm(x);return {cu,os,peso:nf(pesoPeca(x),3),bit:(+x.bit).toFixed(1),obs:obsPeca(p,x),ct:nf(cu*x.qtd/100,2),cun:nf(cu,(cu%1)?1:0)}};
  let corpo;
  if(!xs.length)corpo='<p class="muted">Nenhuma posição com esses filtros.</p>';
@@ -1871,13 +1879,15 @@ function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p
    <div class="rcx-o"><span><span class="ob">OBS:</span> <small>${esc(d.obs)}</small></span><span class="ct">Comp.Total<br>${d.ct}</span></div></div>
    <div class="rcx-c"><b>01</b><span>Conjunto Nr.:</span></div><div class="rcx-g">${desenho(x,true,true)}</div>
    <div class="rcx-s"><div><b>O.S.</b><b class="n">${d.os}</b></div><div><b>Pedido</b><b class="n">${nf(p.num)}</b></div></div></div>`}).join('')}</div>`;
- else corpo=`<style>@page{size:110mm 110mm;margin:0}</style><div class="etqs">${xs.map(it=>{const x=it.x,d=dados(it);return `<div class="etq">
+ // etiqueta: uma por folha, a folha do tamanho da etiqueta (Regras e preços); letras proporcionais ao tamanho
+ else corpo=`<style>@page{size:${T.w}cm ${T.h}cm;margin:0}</style><div class="etqs">${xs.map(it=>{const x=it.x,d=dados(it);return `<div class="etq" style="width:${T.w}cm;height:${T.h}cm;font-size:${(Math.min(T.w,T.h)/11*10).toFixed(2)}px">
    <div class="etq-t"><div class="etq-logo">${logoImg()}</div><div class="etq-os"><span>O.S.</span><b>${d.os}</b><span>Pedido</span><b>${nf(p.num)}</b></div></div>
    <div class="etq-cli"><b>${esc(c.nome)}</b><span>${esc(p.obra)}</span></div>
    <div class="etq-el"><span>Elemento</span><b>${esc(x.elem||'—')}</b><span>Posição</span><b>${esc(x.pos)}</b></div>
    <div class="etq-g">${desenho(x,true,true)}</div>
    <div class="etq-n"><div><span>Bitola</span><b>Ø ${d.bit}</b></div><div><span>Aço</span><b>${acoDe(x)}</b></div><div><span>Qtde</span><b>${x.qtd}</b></div><div><span>Comp. unit.</span><b>${d.cun}</b></div><div><span>Peso (kg)</span><b>${d.peso}</b></div></div>
-   <div class="etq-o">${esc(d.obs)}${S.cfg.fone?`<span>${esc(S.cfg.fone)}</span>`:''}</div></div>`}).join('')}</div>`;
+   <div class="etq-o">${esc(d.obs)}${S.cfg.fone?`<span>${esc(S.cfg.fone)}</span>`:''}</div>
+   <div class="etq-dest" aria-label="Partes destacáveis para conferência">${[1,2].map(()=>`<div class="etq-tc"><span>O.S. <b>${d.os}</b></span><span>Pedido <b>${nf(p.num)}</b></span><small>${esc(x.elem||'')} ${esc(x.pos)} · Ø ${d.bit}</small></div>`).join('')}</div></div>`}).join('')}</div>`;
  imprimir(filtros+corpo)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
  if(a==='selPl'){t.checked?selPlano.add(t.dataset.id):selPlano.delete(t.dataset.id);render();return}
@@ -1906,6 +1916,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(IMP&&t.id==='iCli'){IMP.cli=t.value;IMP.orc='';render()}// atualiza valor e a lista de orçamentos do cliente
  if(IMP&&t.id==='iOrc'){IMP.orc=t.value;const o=S.orcamentos.find(x=>x.id===t.value);if(o){IMP.obra=o.obra;$('#iObra').value=o.obra}}
  if(t.id==='fOrcCli'){filtroOrcCli=t.value;render()}
+ if(t.id==='romOrd'&&ROMF){ROMF.ord=t.value;telaRomCorte()}
+ if(t.dataset.etq){const v=+String(t.value).replace(',','.');S.cfg.etq={...(S.cfg.etq||{}),[t.dataset.etq]:v>=4&&v<=30?v:11};save();render();toast('Tamanho da etiqueta salvo')}
  // logo da empresa: guarda reduzida e já aplica as cores dela
  if(t.id==='cLogo'&&t.files&&t.files[0]){const f=t.files[0];if(f.size>8e6)return toast('Imagem muito grande (máx. 8 MB)');
   lerLogo(f).then(({url,cores})=>{S.cfg.logoCli=url;if(cores)S.cfg.cores=cores;save();render();toast(cores?'Logo salva · cores do sistema tiradas da logo':'Logo salva · a logo não tem cores fortes, mantive as cores atuais')}).catch(e=>toast(e.message))}
