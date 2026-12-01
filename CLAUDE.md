@@ -149,3 +149,7 @@ Nunca publicar sem o usuário aprovar.
 - **Observações da peça** (topo dos Detalhes do Item, no lugar de Valor Unit./Total): 3 linhas automáticas — nome do projeto (obra),
   nome do item com "(n X)" e "N pos" (`obsPadrao`); o que o usuário altera fica só na peça em `l.ob`. Ao fechar a etapa vão para a peça
   do pedido em `obs3` e saem no OBS do romaneio de corte e da etiqueta (`obsPeca`).
+- Formatos criados: até **8 dobras** (medidas A a I, `LETRAS`). No desenho do formato (sem medidas) cada letra fica numa bolinha sobre o
+  próprio trecho; na peça (ficha, romaneio, etiqueta) a medida fica ao lado do trecho, numa caixa que não encosta na barra nem em outro
+  texto, e a moldura (viewBox) abraça barra + textos. No editor, o trecho/dobra do campo em edição fica amarelo (`FE.hl`).
+- Cuidado ao editar com sed: comentário `//` no meio de uma linha desliga o resto dela (já aconteceu 2×); usar `/* */`.

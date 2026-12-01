@@ -77,7 +77,7 @@ button.it-add svg,.sec-h button svg{width:16px;height:16px}.sec-h{display:flex;a
 .fe-g{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:20px;align-items:start}.fe-f{grid-template-columns:90px 1fr 140px 120px}
 .fe-t{width:100%}.fe-t th{text-align:left}.fe-t tbody th{font-size:18px;font-family:Montserrat,Arial,sans-serif;width:56px}.fe-t td{padding:6px 8px;vertical-align:middle}.fe-t input{width:90px;min-height:36px;text-align:right}
 .fe-t td>*{vertical-align:middle}.fe-dob{display:inline-block;width:64px;color:var(--mut);font-size:13px}.fe-t .seg2{margin-left:8px}.fe-t .seg2 button{padding:4px 12px;min-height:32px;font-size:16px}
-.fe-prev{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--pan);position:sticky;top:0}#fePrev{display:flex;justify-content:center;align-items:center;min-height:260px;background:var(--bg);border-radius:10px;margin-top:8px;padding:10px}#fePrev svg{width:100%;max-width:420px;height:auto;max-height:300px}#fePrev svg.dz-l{height:260px;width:auto}
+.fe-prev{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--pan);position:sticky;top:0}#fePrev{display:flex;justify-content:center;align-items:center;min-height:260px;background:var(--bg);border-radius:10px;margin-top:8px;padding:10px}#fePrev svg{width:100%;max-width:420px;height:auto;max-height:300px}#fePrev svg.dz-l{height:260px;max-height:280px;width:auto;max-width:100%}
 @media(max-width:900px){.fe-g{grid-template-columns:1fr}.fe-f{grid-template-columns:1fr 1fr}}
 svg.dz-l{max-height:72px;width:auto!important;max-width:100%}#fDes svg.dz-l{max-height:200px;height:200px}.fmt-d svg.dz-l{height:70px}
 .card button svg,.mats-et button svg,.inc-bit button svg{width:18px;height:18px;flex:none;vertical-align:-3px;margin-right:4px}.card button.p,.mats-et button.s,.inc-bit button.s{display:inline-flex;align-items:center;gap:4px}
@@ -345,7 +345,7 @@ const FMTS={Reta:'A',L:'A + B','U':'A + B + C',Grampo:'2A + B (perna A, fundo B)
 // = [{id, cod, nome, segs:[{m, ang}]}] — m = medida só para o desenho caber na tela; ang = grau da dobra no fim do trecho (negativo = dobra para o outro lado).
 // Na peça, formato criado = 'F:'+id; as medidas reais (A, B, C, D, E, F) vêm do projeto e o corte é a soma delas.
 const FCOD={Reta:'01',L:'02',U:'03',Estribo:'04',Circular:'05',Grampo:'06',GrampoS:'07',Gancho:'08',Suspensao:'09'};
-const LETRAS='abcdef';
+const LETRAS='abcdefghi';// até 8 dobras = 9 trechos (A a I)
 const ehLivre=f=>typeof f==='string'&&f.startsWith('F:');
 var FE=null;// rascunho do formato que está sendo criado/editado em Regras e preços (desenho ao vivo)
 const fmtLivre=f=>f==='F:__novo'?FE:ehLivre(f)?((typeof S!=='undefined'&&S.cfg&&S.cfg.formatos)||[]).find(x=>'F:'+x.id===f)||null:null;
@@ -360,16 +360,36 @@ function desLivre(F,p,f,t,L){const sg=F.segs&&F.segs.length?F.segs:[{m:1}];let x
  sg.forEach(s=>{const m=Math.max(0.1,+s.m||1);x+=Math.cos(a)*m;y-=Math.sin(a)*m;pts.push([x,y]);a+=(+s.ang||0)*Math.PI/180});
  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
  // escala: o lado maior do formato vale 120; a caixa do desenho (viewBox) acompanha a proporção do formato, com folga para os textos
- const k=120/Math.max(w,h,1e-6),P=pts.map(([px,py])=>[(px-x0)*k,(py-y0)*k]),pad=44;desLivre.vb=`${-pad} ${-pad} ${w*k+2*pad} ${h*k+2*pad}`;
+ const k=120/Math.max(w,h,1e-6),P=pts.map(([px,py])=>[(px-x0)*k,(py-y0)*k]),comMed=sg.some((s,i)=>+p[LETRAS[i]]>0),pad=comMed?40:16;/* com medidas precisa de folga para os números */desLivre.vb=`${-pad} ${-pad} ${w*k+2*pad} ${h*k+2*pad}`;
  let g=`<path ${L} d="M${P.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}"/>`;
- const usados=[];// textos que cairiam no mesmo lugar (trechos sobrepostos) vão mais para fora
- sg.forEach((s,i)=>{const [x1,y1]=P[i],[x2,y2]=P[i+1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,v=+p[LETRAS[i]];let o=14,tx,ty;do{tx=(x1+x2)/2+dy/len*o;ty=(y1+y2)/2-dx/len*o+5;o+=16}while(usados.some(([a,b])=>Math.hypot(a-tx,b-ty)<14)&&o<80);usados.push([tx,ty]);
-  g+=t(tx,ty,v>0?f(v):LETRAS[i].toUpperCase())});
+ // textos de cada trecho: sem medida (desenho do formato) = letra numa bolinha EM CIMA do trecho; com medida (peça) = valor ao lado
+ // do trecho, no 1º lugar livre: a caixa do texto não pode encostar em outro texto nem na barra. F.hl = trecho/dobra em edição (amarelo).
+ const dSeg=(px,py,[ax,ay],[bx,by])=>{const vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy||1,u=Math.max(0,Math.min(1,((px-ax)*vx+(py-ay)*vy)/l2));return Math.hypot(px-ax-u*vx,py-ay-u*vy)},
+  dBarra=(px,py)=>Math.min(...P.slice(1).map((q,j)=>dSeg(px,py,P[j],q))),cx_=[],fx=v=>v.toFixed(1),
+  bate=(b,m=2)=>cx_.some(c=>b[0]<c[2]+m&&b[2]>c[0]-m&&b[1]<c[3]+m&&b[3]>c[1]-m),
+  // a caixa do texto não pode cortar a barra: confere pontos da caixa (cantos, meio das bordas e centro)
+  livre=(b,d)=>{const xs=[b[0],(b[0]+b[2])/2,b[2]],ys=[b[1],(b[1]+b[3])/2,b[3]];return xs.every(x=>ys.every(y=>dBarra(x,y)>=d))};
+ if(F.hl!=null&&P[F.hl+1])g=(F.hlDob?`<circle cx="${fx(P[F.hl+1][0])}" cy="${fx(P[F.hl+1][1])}" r="10" style="fill:#FFC300;opacity:.9"/>`
+  :`<path d="M${fx(P[F.hl][0])} ${fx(P[F.hl][1])}L${fx(P[F.hl+1][0])} ${fx(P[F.hl+1][1])}" style="stroke:#FFC300;stroke-width:8;stroke-linecap:round;opacity:.9;fill:none"/>`)+g;
+ const larg=v=>8+(mt(v).length+1)*6.4;// largura aproximada do texto (letra + medida); não chama f(), que conta as letras
+ sg.forEach((s,i)=>{const [x1,y1]=P[i],[x2,y2]=P[i+1],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy)||1,v=+p[LETRAS[i]],mx=(x1+x2)/2,my=(y1+y2)/2,nx=dy/len,ny=-dx/len;
+  if(!(v>0)){let tx=mx,ty=my;for(const u of [0,-.28,.28,-.42,.42]){tx=mx+dx*u;ty=my+dy*u;if(!bate([tx-8,ty-8,tx+8,ty+8],1))break}
+   cx_.push([tx-8,ty-8,tx+8,ty+8]);g+=`<circle cx="${fx(tx)}" cy="${fx(ty)}" r="7.5" style="fill:var(--bg,#fff)" stroke="currentColor" stroke-width="1.3"/><text x="${fx(tx)}" y="${fx(ty+3.5)}" text-anchor="middle" font-size="10" font-weight="800" fill="currentColor">${LETRAS[i].toUpperCase()}</text>`;return}
+  // trecho em pé: texto AO LADO (alinhado pela ponta); trecho deitado: centralizado acima/abaixo. Tenta perto primeiro, depois mais longe.
+  const vert=Math.abs(dy)>Math.abs(dx),W=larg(v),H=15;let best=null;
+  for(const o of vert?[6,-6,16,-16,28,-28]:[3,-3,14,-14,26,-26])for(const u of [0,-.3,.3]){if(best)break;
+   const tx=mx+dx*u+nx*o,ty=my+dy*u+ny*o+(vert?4:(ny*o<0?-1:11)),an=vert?(nx*o>0?'start':'end'):'middle',
+    b0=an==='start'?tx:an==='end'?tx-W:tx-W/2,b=[b0,ty-12,b0+W,ty+1];
+   if(!bate(b)&&livre(b,1.5))best=[tx,ty,an,b]}
+  if(!best){const tx=mx+nx*14,ty=my+ny*14+4;best=[tx,ty,'middle',[tx-W/2,ty-12,tx+W/2,ty+3]]}
+  cx_.push(best[3]);g+=t(fx(best[0]),fx(best[1]),f(v),best[2])});
+ // a moldura do desenho (viewBox) abraça a barra e os textos, para o desenho ocupar bem o espaço (ficha, romaneio, etiqueta)
+ {const X=[...P.map(q=>q[0]),...cx_.flatMap(b=>[b[0],b[2]])],Y=[...P.map(q=>q[1]),...cx_.flatMap(b=>[b[1],b[3]])],m=F.tipo==='estribo'?18:6,ax=Math.min(...X)-m,ay=Math.min(...Y)-m;desLivre.vb=`${fx(ax)} ${fx(ay)} ${fx(Math.max(...X)+m-ax)} ${fx(Math.max(...Y)+m-ay)}`}
  // estribo: os 2 ganchos desenhados nas pontas, entrando no estribo (dobra de 135°)
  if(F.tipo==='estribo'&&P.length>2){const sn=Math.sign(+sg[0].ang||90),hk=(p0,p1,s)=>{const dx=p1[0]-p0[0],dy=p1[1]-p0[1],l=Math.hypot(dx,dy)||1,r=s*45*Math.PI/180,ux=dx/l,uy=dy/l,hx=ux*Math.cos(r)-uy*Math.sin(r),hy=ux*Math.sin(r)+uy*Math.cos(r);return `<path ${L} d="M${p0[0].toFixed(1)} ${p0[1].toFixed(1)}l${(hx*16).toFixed(1)} ${(hy*16).toFixed(1)}"/>`};
   g+=hk(P[0],P[1],-sn)+hk(P[P.length-1],P[P.length-2],sn)}
  return g}
-const medsExtra=l=>Object.fromEntries(['d','e','f'].filter(k=>+l[k]>0).map(k=>[k,+l[k]]));
+const medsExtra=l=>Object.fromEntries([...'defghi'].filter(k=>+l[k]>0).map(k=>[k,+l[k]]));
 const TIPOS_CA=['CA-25','CA-50','CA-60'];
 // dobra mínima do grampo em S: 10 vezes a bitola (5 mm → 5 cm; 6,3 → 6,3 cm; 8 → 8 cm; 10 → 10 cm)
 const dobraR=bit=>regra().grampoSMult*(+bit)/10;
@@ -1166,7 +1186,7 @@ function formaDaChamada(c,it){it=it.filter(p=>!p.parteChamada);// pedaços de ch
 
 // desenho da peça com cotas (para o operador)
 function desenho(p,let,cm){let li=0;// let: cotas com letras (a, b, c, d) como no romaneio; cm: cotas em centímetros (romaneio de corte)
- const f=v=>{const val=cm?nf(v,(+v%1)?1:0):mt(v);return let?'\u0001'+'abcdef'[li++]+'\u0001'+val:val},
+ const f=v=>{const val=cm?nf(v,(+v%1)?1:0):mt(v);return let?'\u0001'+'abcdefghi'[li++]+'\u0001'+val:val},
   t=(x,y,v,a='middle')=>{const s=String(v),i=s.indexOf('\u0001');if(i>=0){const [,l,val]=s.slice(i).split('\u0001');return `<text x="${x}" y="${y}" text-anchor="${a}" fill="currentColor">${i?`<tspan font-size="12" font-weight="600">${esc(s.slice(0,i))}</tspan>`:''}<tspan font-size="15" font-weight="800">${esc(l)}</tspan><tspan font-size="10" font-weight="500" dx="3" dy="-5">${esc(val)}</tspan></text>`}
    return `<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" font-weight="600" fill="currentColor">${esc(s)}</text>`},L='stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"';
  let g,vb=null;const FL=fmtLivre(p.fmt);if(FL){g=desLivre(FL,p,f,t,L);vb=desLivre.vb}else switch(p.fmt){
@@ -1234,7 +1254,7 @@ function telaPedido(p){const ed=['Aberto','Planejado'].includes(p.status);
  <div><label>Quantidade</label><input id="nQ" type="number" min="1"></div><div><button class="p" data-act="addPeca" data-id="${p.id}">Adicionar</button></div></div>
  <p class="note" id="fmtHelp">Comprimento de corte: ${FMTS.Reta}</p></div>`:'<p class="note">Pedido já em produção: as peças não podem mais ser alteradas.</p>'}
  <div class="scroll"><table class="stack"><thead><tr><th>Elemento</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th class="n">A/B/C (m)</th><th class="n">Corte (m)</th><th class="n">Qtd</th><th class="n">Peso kg</th><th></th></tr></thead><tbody>
- ${p.pecas.map(x=>`<tr><td>${esc(x.elem)}</td><td>${esc(x.pos)}</td><td>${String(x.bit).replace('.',',')}</td><td>${esc(fmtNome(x.fmt))}</td><td class="n">${[x.a,x.b,x.c,x.d,x.e,x.f].filter(v=>+v).map(mt).join(' / ')}</td><td class="n">${mt(compCm(x))}</td><td class="n">${x.qtd}</td><td class="n">${nf(pesoPeca(x),1)}</td><td>${ed?`<button class="s" data-act="delPeca" data-id="${p.id}" data-pc="${x.id}">Remover</button>`:''}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">Nenhuma peça ainda.</td></tr>'}
+ ${p.pecas.map(x=>`<tr><td>${esc(x.elem)}</td><td>${esc(x.pos)}</td><td>${String(x.bit).replace('.',',')}</td><td>${esc(fmtNome(x.fmt))}</td><td class="n">${[x.a,x.b,x.c,x.d,x.e,x.f,x.g,x.h,x.i].filter(v=>+v).map(mt).join(' / ')}</td><td class="n">${mt(compCm(x))}</td><td class="n">${x.qtd}</td><td class="n">${nf(pesoPeca(x),1)}</td><td>${ed?`<button class="s" data-act="delPeca" data-id="${p.id}" data-pc="${x.id}">Remover</button>`:''}</td></tr>`).join('')||'<tr><td colspan="9" class="muted">Nenhuma peça ainda.</td></tr>'}
  </tbody><tfoot><tr><td colspan="7"><b>Total (corte)</b></td><td class="n"><b>${nf(pesoPed(p),1)}</b></td><td></td></tr><tr><td colspan="7"><b>Peso para cobrança</b> <span class="note">soma das cotas · estribo pela regra da bitola</span></td><td class="n"><b>${nf(pesoPedCobr(p),1)}</b></td><td></td></tr></tfoot></table></div>
  <p class="row" style="margin-top:14px"><button class="p" data-act="salvarPed" data-id="${p.id}">Salvar cabeçalho</button>${ed?`<button data-act="delPed" data-id="${p.id}">Excluir pedido</button>`:''}</p>`}
 
@@ -1639,12 +1659,12 @@ function cardFormatos(){const fs=S.cfg.formatos||[];
 // ----- tela "Criar / editar formato": cada trecho tem a medida do desenho; cada dobra tem o grau; o desenho atualiza enquanto digita -----
 function telaFmt(){const F=FE,n=F.segs.length-1;
  const linhas=F.segs.map((s,i)=>`<tr><th>${LETRAS[i].toUpperCase()}</th><td><input data-fe="m" data-i="${i}" inputmode="decimal" value="${nf(+s.m||0,(+s.m%1)?2:0)}" aria-label="Medida do trecho ${LETRAS[i].toUpperCase()} no desenho"></td>
-  <td>${i<n?`<span class="fe-dob">dobra ${i+1}</span><input data-fe="ang" data-i="${i}" inputmode="decimal" value="${nf(Math.abs(+s.ang||0),(+s.ang%1)?1:0)}" aria-label="Grau da dobra ${i+1}"><span class="seg2 mini" role="group" aria-label="Lado da dobra ${i+1}"><button class="${+s.ang>=0?'on':''}" data-act="feLado" data-i="${i}" data-k="1" aria-pressed="${+s.ang>=0}" title="Dobra para a esquerda">↺</button><button class="${+s.ang<0?'on':''}" data-act="feLado" data-i="${i}" data-k="-1" aria-pressed="${+s.ang<0}" title="Dobra para a direita">↻</button></span>`:'<span class="note">fim da barra</span>'}</td></tr>`).join('');
+  <td>${i<n?`<span class="fe-dob" title="Dobra ${i+1}: entre o trecho ${LETRAS[i].toUpperCase()} e o ${LETRAS[i+1].toUpperCase()}">dobra ${LETRAS[i].toUpperCase()}→${LETRAS[i+1].toUpperCase()}</span><input data-fe="ang" data-i="${i}" inputmode="decimal" value="${nf(Math.abs(+s.ang||0),(+s.ang%1)?1:0)}" aria-label="Grau da dobra ${i+1}"><span class="seg2 mini" role="group" aria-label="Lado da dobra ${i+1}"><button class="${+s.ang>=0?'on':''}" data-act="feLado" data-i="${i}" data-k="1" aria-pressed="${+s.ang>=0}" title="Dobra para a esquerda">↺</button><button class="${+s.ang<0?'on':''}" data-act="feLado" data-i="${i}" data-k="-1" aria-pressed="${+s.ang<0}" title="Dobra para a direita">↻</button></span>`:'<span class="note">fim da barra</span>'}</td></tr>`).join('');
  modal(`<div class="mx-h">${ico('esquadro','i34')}<div><h2>${F.id?'Editar formato':'Criar formato'} – <em>${esc(F.cod)}</em></h2><p>O código é gerado pelo sistema</p></div><button class="mx-x" data-act="fechar" aria-label="Fechar">✕</button></div>
  <div class="mx-b"><div class="fe-g"><div>
   <div class="form fe-f"><div><label>Código</label><input value="${esc(F.cod)}" disabled></div><div><label for="feNome">Nome</label><input id="feNome" data-fe="nome" value="${esc(F.nome||'')}" placeholder="Ex.: Z de escada"></div>
    <div><label for="feTipo">Tipo</label><select id="feTipo" data-fe="tipo">${TIPOS_FMT.map(([k,t])=>`<option value="${k}" ${F.tipo===k?'selected':''}>${t}</option>`).join('')}</select></div>
-   <div><label for="feDob">Nº de dobras</label><select id="feDob" data-fe="dob">${[1,2,3,4,5].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></div></div>
+   <div><label for="feDob">Nº de dobras</label><select id="feDob" data-fe="dob">${[1,2,3,4,5,6,7,8].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></div></div>
   <p class="note" id="feTipoN">${esc((TIPOS_FMT.find(x=>x[0]===F.tipo)||TIPOS_FMT[2])[2])}.</p>
   <table class="fe-t"><thead><tr><th>Trecho</th><th>Medida do desenho</th><th>Dobra no fim do trecho (grau e lado)</th></tr></thead><tbody>${linhas}</tbody></table>
   <p class="note">As medidas aqui servem <b>só para o desenho</b> ficar na proporção certa na tela; a medida real de cada trecho (A, B, C…) vem do projeto na peça.</p></div>
@@ -2150,7 +2170,7 @@ function mudaDR(t){const v=t.value;
   // gancho: vazio ou igual à regra = segue a regra da empresa; outro valor = medida própria desta peça
   else if(k==='gan'){const g=String(v).trim()===''?0:deM(v);if(g>0&&g!==ganRegra(l))l.gan=g;else delete l.gan}
   else l[k]=[...LETRAS].includes(k)?deM(v):+String(v).replace(',','.')||0;
-  if(k==='fmt'){for(const m of 'bcdef')if(!medDe(v).includes(m))delete l[m];if(v==='Circular'&&!(+l.b>0))l.b=traspC(l.bit);if(!temGan(v))delete l.gan}
+  if(k==='fmt'){for(const m of 'bcdefghi')if(!medDe(v).includes(m))delete l[m];if(v==='Circular'&&!(+l.b>0))l.b=traspC(l.bit);if(!temGan(v))delete l.gan}
   if(['bit','fmt','gan',...LETRAS].includes(k)){l.comp=corteDR(l);delete l.compProj}
   l._m=true;
   if(k==='fmt'){const p=$('#modal').scrollTop;telaElem();$('#modal').scrollTop=p;const f=$(`#dp-${t.dataset.dp}-${porCod?'fcod':'fmt'}`);if(f){f.focus();if(porCod)try{f.setSelectionRange(f.value.length,f.value.length)}catch(x){}}return}}// mostra só as medidas do novo formato
@@ -2695,6 +2715,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  if(PRECISA[a]&&!pode(PRECISA[a])){e.preventDefault();return semPerm()}
  if(A[a]){e.preventDefault&&t.tagName!=='INPUT'&&e.preventDefault();A[a](t)}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')fechar()});
+// criar formato: o trecho (ou a dobra) do campo em edição fica destacado no desenho
+document.addEventListener('focusin',e=>{const t=e.target;if(!FE||!t.dataset||t.dataset.fe==null||t.dataset.i==null)return;FE.hl=+t.dataset.i;FE.hlDob=t.dataset.fe==='ang';prevFmt()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!fechaConf())fechar();return}if($('#cfOv')||$('#vrOv'))return;
  // ficha da peça: Enter escolhe a peça; setas sobem e descem na lista
  const r=e.target.closest&&e.target.closest('tr[data-act=selPeca]');if(!r||!DR)return;
