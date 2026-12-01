@@ -117,3 +117,26 @@ Servir a pasta com um servidor local simples e abrir no navegador do app; import
 Hoje: o usuário sobe `index.html` (e `config.js` quando mudar) em Central-CDA → Add file → Upload files → Commit,
 e aperta Ctrl+F5 no site. Mudanças no banco: rodar o SQL em `supabase/` antes de publicar.
 Nunca publicar sem o usuário aprovar.
+
+## Mudanças de 2026-12-01 (pedidas pelo usuário)
+- **Detalhes do Item → Peças** em formato de ficha (estilo V SOFT): lista em cima; embaixo Peça · Formato (código + seletor + desenho) · Medidas.
+  Incluir peça sai **sem posição, sem quantidade e sem formato** (`pecaVazia`); salvar exige posição, formato, A e quantidade.
+  Campo **Gancho (G)** por peça (`l.gan`, cm) no estribo e no grampo S: vazio/igual à regra = regra da empresa (`ganPeca`, `ganRegra`).
+- **Formatos**: cada um tem código (`FCOD`: 01 Reta … 09 Suspensão); digitar o código na ficha troca o formato (`fmtPorCod`).
+  Formatos criados em Regras e preços: `S.cfg.formatos=[{id,cod,nome,segs:[{m,ang}]}]`, peça usa `fmt:'F:'+id`, medidas A–F
+  (`LETRAS`), corte = soma; `m` é só a proporção do desenho (`desLivre`), `ang` = grau da dobra (negativo = outro lado).
+- **Preço único** de corte e dobra e de armado: `S.cfg.precos={cd,arm}` (`precoServ`); o aço continua por bitola.
+  Sem preço único gravado, vale o valor mais repetido da tabela antiga por bitola.
+- **CA por bitola** (`S.cfg.bitolas[b].ca`, CA-25/CA-50/CA-60) é o padrão de `acoDe` quando o projeto não diz.
+- **Bitola incluída** pela empresa: `S.cfg.bitsExtra` (vale em tudo; `BITS` é refeito em `atualizaBits()` a cada render).
+- **Materiais de revenda** (preço por unidade): `S.cfg.revenda=[{id,nome,un,preco}]`; na etapa `et.mats=[{id,mat,nome,un,preco,qtd}]`
+  somam em `totEtapa().valor` (`valorMat` separado); etapa fechada guarda o preço; o pedido recebe `mats` e o R$/kg só do aço.
+- **Estoque de aço retirado** (aba, Painel, baixas no plano/produção). `S.mov` antigo continua guardado (Financeiro usa o custo médio).
+- **Cadastro** (`#cadastro`): clientes, vendedores (`S.vendedores`, nova chave na nuvem) e usuários (`S.cfg.usuarios=[{id,nome,email}]`:
+  nome de usuário mostrado nos históricos no lugar do e-mail, `nomeUsr`). Orçamento tem vendedor (`o.vend`), sai na impressão e vai ao pedido.
+- **Histórico de alterações da etapa** (`et.hist`, `logEt`, aba na tela "Itens da Etapa"): itens (diferenças por peça), serviço,
+  materiais, revisão importada, fechar e reabrir. Etapa fechada é só consulta; **Voltar para Em aberto** (`reabrirEtapa`) só se o pedido
+  ainda estiver em espera (o pedido é excluído e volta a ser gerado ao fechar de novo).
+- Clique na etapa: o 1º só seleciona; clicar de novo na selecionada abre "Itens da Etapa".
+- **Toda exclusão pede confirmação**; `confirmar(msg, fn, manter)` abre por cima da tela (Cancelar volta sem perder nada).
+- SQL de acessos: chave `vendedores` e guia `cadastro` (rodar `supabase/quantix-acessos.sql` de novo).
