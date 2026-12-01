@@ -103,9 +103,19 @@ svg.dz-l{max-height:72px;width:auto!important;max-width:100%}#fDes svg.dz-l{max-
 .mx-b button.s{display:inline-flex;align-items:center;gap:6px}.mx-b button.s svg{width:16px;height:16px;flex:none}
 table.pecas-el td{vertical-align:middle}table.pecas-el input[data-k=pos],table.pecas-el input[data-k=dsc]{text-align:left}table.pecas-el .inp-s{min-height:34px}
 /* confirmação por cima de qualquer tela */
-#cfOv,#vrOv{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:#0008}
-#cfOv .cf-box,#vrOv .cf-box{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px 24px;max-width:480px;width:100%;box-shadow:0 20px 60px #0006}#cfOv h3{margin:0;font-size:18px;line-height:1.35}
+#cfOv,#vrOv,#psOv{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:#0008}
+#cfOv .cf-box,#vrOv .cf-box,#psOv .cf-box{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px 24px;max-width:480px;width:100%;box-shadow:0 20px 60px #0006}#cfOv h3{margin:0;font-size:18px;line-height:1.35}
 #vrOv .vr-box{max-width:640px}.vr-f{grid-template-columns:1fr 1fr}.vr-f3{grid-template-columns:1fr 1fr 1fr}.vr-l{display:block;font-size:13px;color:var(--mut)}.vr-l input{display:block;width:100%;margin-top:4px}
+/* Selecionar pedido: lista de pedidos do cliente (cores pela situação, como no V SOFT) */
+.abas-l{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;border-bottom:1px solid var(--line)}.abas-l .abas{flex:1;margin:0!important;border-bottom:0}.ps-bt{white-space:nowrap}
+#psOv .ps-box{max-width:920px;padding:18px 20px}.ps-h{border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin-bottom:12px;background:var(--pan)}.ps-h span{display:block;font-size:12px;color:var(--mut)}.ps-h b{font:800 clamp(16px,2vw,22px) Montserrat,Arial,sans-serif;text-transform:uppercase}
+.ps-l{max-height:min(55vh,460px);overflow:auto;border:1px solid var(--line);border-radius:10px}.ps-t{margin:0;width:100%}.ps-t thead th{position:sticky;background:var(--steel);color:#fff;font-size:12px;z-index:1}.ps-t thead tr:first-child th{top:0}.ps-t thead tr:nth-child(2) th{top:29px}.ps-t thead th.c{text-align:center}
+.ps-t tbody tr{cursor:pointer;font-weight:600}.ps-t tbody tr:hover{background:var(--pan)}.ps-t td{white-space:nowrap}.ps-t td:nth-child(4){white-space:normal;min-width:220px}
+.ps-ab{color:light-dark(#c62828,#ff8a80)}.ps-pl{color:light-dark(#2e7d32,#7ee08a)}.ps-enc{color:light-dark(#1565c0,#90caf9)}.ps-perd{color:var(--mut)}
+.ps-t tbody tr.on,.ps-t tbody tr.on:hover{background:var(--blue);color:#fff}.ps-t tr.on .ps-s,.ps-t tr.on td{color:#fff}.ps-t tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.ps-s{font-size:12px}.ps-ag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:var(--acc);color:var(--accInk);margin-left:6px}
+.ps-p{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px}.ps-leg{border:1px solid var(--line);border-radius:10px;padding:4px 12px 8px;display:flex;gap:14px;flex-wrap:wrap;margin:0}.ps-leg legend{font-size:12px;color:var(--mut)}
+.ps-leg span{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px}.ps-leg span::before{content:'';width:14px;height:14px;border-radius:3px;background:currentColor}
 /* ficha da peça (Detalhes do Item → Peças): lista em cima, peça escolhida embaixo */
 .fp-l{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
 table.fp-t{margin:0}table.fp-t thead th{position:sticky;top:0;z-index:1;background:var(--pan)}
@@ -283,13 +293,59 @@ svg.shape{width:120px;height:60px}
 @media(max-width:800px){.app{grid-template-columns:1fr;background:none}nav{position:static;height:auto;display:flex;flex-wrap:wrap;gap:4px;padding:10px}.logo{width:100%;padding-bottom:6px}nav small{display:none}nav a{padding:8px 10px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
 @media print{:root,:root[data-theme]{color-scheme:light!important}nav,.noprint,#toast{display:none!important}.app{display:block}#modal{position:static;background:none;padding:0;display:block}#mbox{width:100%;padding:0}body>.app{display:none}body.printing>.app{display:none}}
+/* menu lateral escondido: abre por cima da tela pelo botão "☰ Menu" (em qualquer tamanho de tela) */
+.app{display:block!important;grid-template-columns:none!important;background:none!important;min-height:100vh}
+nav#nav{position:fixed!important;top:0;left:0;bottom:0;height:100vh!important;width:270px;max-width:86vw;z-index:60;display:block!important;padding:18px 12px!important;
+ transform:translateX(-105%);transition:transform .22s ease;box-shadow:0 0 40px #0008;overflow:auto;visibility:hidden}
+body.menu-on nav#nav{transform:none;visibility:visible}
+body.menu-on{overflow:hidden}
+nav#nav small{display:block!important}
+.nav-fundo{position:fixed;inset:0;background:#000a;z-index:59}
+/* barra fixa no topo (some na tela inicial): botão Menu no padrão dos botões do sistema + nome da guia */
+.topo{position:fixed;top:0;left:0;right:0;z-index:8;height:58px;display:flex;align-items:center;gap:16px;padding:0 clamp(12px,2.5vw,28px);background:var(--steel);color:#fff;box-shadow:0 2px 12px #0005}
+.bt-menu{display:inline-flex;align-items:center;gap:8px;background:transparent;color:#fff;border:1px solid #ffffff44;border-radius:6px;padding:7px 14px;min-height:40px;font-weight:600}
+.bt-menu:hover{background:#ffffff14}.bt-menu svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.topo-m{font:800 20px Montserrat,Arial,sans-serif;letter-spacing:-.01em}.topo-m b{color:var(--acc)}.topo-n{margin-left:auto;color:#dfe6ea;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bt-menu:hover{filter:brightness(1.15)}.bt-menu svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.nav-x{position:absolute;top:12px;right:10px;background:transparent;color:#fff;border:1px solid #ffffff33;width:38px;height:38px;padding:0;border-radius:10px;font-size:16px}
+/* na tela inicial os blocos já são o menu: sem o botão ☰ Menu */
+body.pg-inicio .topo{display:none}body.pg-inicio main{padding-top:clamp(18px,3vw,40px)!important}
+main{margin:0 auto;padding-top:calc(58px + clamp(16px,3vw,32px))!important}
+/* menu inicial em blocos */
+.ini-h{position:relative;overflow:hidden;border-radius:18px;padding:clamp(22px,4vw,40px) clamp(20px,4vw,44px);margin-bottom:22px;color:#fff;
+ background:radial-gradient(circle at 85% 30%,#ffffff22 0 2px,transparent 3px) 0 0/22px 22px,linear-gradient(120deg,var(--steel) 0%,var(--steel) 45%,color-mix(in srgb,var(--blue) 60%,var(--steel)) 100%)}
+.ini-h h1{margin:0;color:#fff;font-size:clamp(26px,4vw,40px);display:flex;align-items:center;gap:14px}.ini-h h1 i{display:inline-block;width:10px;height:34px;background:var(--acc);transform:skewX(-18deg);border-radius:2px;box-shadow:14px 0 0 var(--acc)}
+.ini-h p{margin:6px 0 0;color:#dfe6ea;font-size:clamp(14px,1.6vw,17px)}
+.ini-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.ini-t{display:flex;align-items:center;gap:16px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--pan);color:var(--ink);text-decoration:none;min-height:86px;box-shadow:0 2px 10px #0000000f;transition:transform .12s,box-shadow .12s}
+.ini-t:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0000001f;border-color:var(--blue)}.ini-t:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.ini-i{flex:none;width:58px;height:58px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--blue) 55%,var(--steel)),var(--steel));color:#fff}
+.ini-i svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ini-x{flex:1;min-width:0}.ini-x b{display:block;font:800 clamp(16px,1.6vw,19px) Montserrat,Arial,sans-serif}.ini-x small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.ini-s{flex:none;font-size:26px;color:var(--mut);line-height:1}
+.ini-t.sem{opacity:.72;cursor:not-allowed}.ini-t.sem .ini-i{background:var(--line);color:var(--mut)}.ini-t.sem .ini-x small{color:var(--hot,#c0392b);font-weight:600}.ini-t.sem:hover{transform:none;border-color:var(--line)}
+.sem-ac{max-width:560px;margin:8vh auto;text-align:center;padding:30px 24px;border:1px solid var(--line);border-radius:18px;background:var(--pan)}.sem-ac b{display:block;font-size:46px;line-height:1}.sem-ac h2{margin:12px 0 6px}
+.bt-ini{display:inline-block;padding:10px 18px;border-radius:10px;background:var(--acc);color:var(--accInk);font-weight:700;text-decoration:none}
+/* telas menores */
+@media(max-width:900px){main{padding-left:14px!important;padding-right:14px!important}.top{align-items:stretch}.top>*{max-width:100%}.top .row,.top>span{flex-wrap:wrap}
+ #mbox.larga{border-radius:14px}.mx-strip{grid-template-columns:1fr!important}.mx-strip>div+div{border-left:0!important;border-top:1px solid var(--line);padding-top:10px}
+ .mx-bar{flex-direction:column;align-items:stretch}.mx-bar .busca{flex:1 1 auto}.seg2{flex-wrap:wrap;border-radius:14px}.form{grid-template-columns:1fr 1fr!important}}
+@media(max-width:560px){h1{font-size:26px}.form{grid-template-columns:1fr!important}.kpis{grid-template-columns:1fr 1fr!important}#modal{padding:0}#mbox{border-radius:0!important;min-height:100vh}
+ .mx-h h2{font-size:18px}.fp-2,.fp-fmt,.vr-f,.vr-f3{grid-template-columns:1fr!important}.ini-t{padding:12px 14px;min-height:72px}.ini-i{width:48px;height:48px}.topo{gap:10px}.topo-m{font-size:17px}.topo-n{font-size:13px}
+ .abas{overflow-x:auto;flex-wrap:nowrap}.abas button{white-space:nowrap}
+ .top select,.top .busca,.top input[type=search],.ferr select,.ferr .busca{flex:1 1 100%!important;width:100%;min-width:0}.ferr{flex-wrap:wrap}.top .busca input,.ferr .busca input{width:100%}}
+@media print{.topo,.bt-menu,.nav-fundo{display:none!important}main{padding-top:0!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="app">
-<nav id="nav">
+<header class="topo" id="topo"><button id="btMenu" class="bt-menu" type="button" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><span class="topo-m">Quantix<b>Pro</b></span><span class="topo-n" id="topoNome"></span></header>
+<div id="navFundo" class="nav-fundo" hidden></div>
+<nav id="nav" aria-label="Menu">
+<button class="nav-x" id="navX" type="button" aria-label="Fechar o menu">✕</button>
 <div class="logo" id="marca"><div class="qx">Quantix<b>Pro</b><small>Planilhamento e gestão estrutural</small></div></div>
+<a href="#inicio"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Início</a>
 <a href="#painel"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Painel</a>
 <a href="#importar"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Importar projeto</a>
 <a href="#orcamentos"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Orçamentos</a>
@@ -477,7 +533,7 @@ const ABAS=[['painel','Painel'],['importar','Importar projeto'],['orcamentos','O
 const PODERES=[['valores','Ver valores em R$'],['excluir','Excluir orçamentos e pedidos'],['fechar','Fechar etapa / gerar pedido'],['producao','Mudar situação na produção e na expedição']];
 function ehGerente(){return typeof nuvem!=='function'||!nuvem()||ADMIN||PERM.papel==='gerente'||PERM.papel==='admin'}
 function pode(p){return ehGerente()||PERM.poderes.includes(p)}
-function podeAba(r){if(r==='config')return true;if(r==='regras'||r==='financeiro')return ehGerente();return ehGerente()||PERM.abas.includes(r)}
+function podeAba(r){if(r==='config'||r==='inicio')return true;if(r==='regras'||r==='financeiro')return ehGerente();return ehGerente()||PERM.abas.includes(r)}
 // o que cada um pode gravar no banco (igual à regra do banco): preços e regras (cfg) só gerente/administrador
 const GRAVA={cfg:[],orcamentos:['orcamentos','importar'],clientes:['cadastro','orcamentos','importar','pedidos'],vendedores:['cadastro','orcamentos'],pedidos:['pedidos','orcamentos','importar','plano','producao','expedicao'],planos:['plano','producao'],romaneios:['expedicao'],mov:['plano','producao'],correcoes:null};
 function podeGravar(k){return ehGerente()||GRAVA[k]===null||(GRAVA[k]||[]).some(a=>PERM.abas.includes(a))}
@@ -755,7 +811,7 @@ function fechar(){FE=null;$('#modal').classList.remove('on');$('#mbox').innerHTM
 function confirmar(msg,fn,manter){fechaConf();const d=document.createElement('div');d.id='cfOv';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
  d.innerHTML=`<div class="cf-box"><h3>${esc(msg)}</h3><p class="row" style="margin-top:16px"><button class="p" id="cfS">Confirmar</button><button id="cfN">Cancelar</button></p></div>`;document.body.appendChild(d);
  $('#cfN').onclick=fechaConf;d.onclick=e=>{if(e.target===d)fechaConf()};$('#cfS').onclick=()=>{fechaConf();if(!manter)fechar();fn()};$('#cfS').focus()}
-function fechaConf(){const d=$('#cfOv')||$('#vrOv');if(d){d.remove();return true}return false}
+function fechaConf(){const d=$('#cfOv')||$('#vrOv')||$('#psOv');if(d){if(d.id==='psOv')PS=null;d.remove();return true}return false}
 function imprimir(html){modal(`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><b>Visualização para impressão</b><span class="row"><button class="p" id="btPr">Imprimir</button><button data-act="fechar">Fechar</button></span></div>${html}`);
  $('#btPr').onclick=()=>{try{window.print()}catch(e){toast('Impressão indisponível nesta visualização — abra pelo GitHub Pages')}}}
 
@@ -2270,6 +2326,45 @@ function obsPadrao(l,ctx){const c=ctx||(DR?{obra:(orc(DR.o)||{}).obra,item:(DR.d
  return [c.obra||'',c.item?c.item+(c.n>1?` (${c.n} X)`:''):'',l.pos?`N ${l.pos}`:'']}
 const obsPeca3=(l,ctx)=>obsPadrao(l,ctx).map((p,j)=>((l.ob||{})[j]??p));
 const ctxObs=(o,et,elem)=>{const it=elemsEt(et).find(x=>x.elem===elem);return {obra:o.obra,item:it?it.desc:elem,n:it?it.n:1}};
+// ----- "Selecionar pedido" (Detalhes do Item): todos os pedidos do cliente, como no V SOFT; escolher abre a etapa e o item -----
+// Cada etapa de orçamento do cliente é um pedido (fechada = número do pedido). Pedidos feitos à mão (sem orçamento) também aparecem.
+// Situação: Em aberto (etapa ainda em orçamento) · Planilhado (fechada, pedido em espera/produção) · Encerrado (pronto, expedido ou entregue)
+const SIT_LISTA={ab:'Em aberto',pl:'Planilhado',enc:'Encerrado',perd:'Perdida'};
+const sitDoPed=p=>p&&['Pronto','Expedido','Entregue'].includes(p.status)?'enc':'pl';
+function pedidosCli(cid){const r=[];
+ for(const o of S.orcamentos.filter(o=>o.cli===cid))for(const et of o.etapas){const p=et.status==='Fechada'&&S.pedidos.find(x=>x.orc===o.id&&+x.num===+et.pedido);
+  r.push({k:'et:'+o.id+':'+et.id,o,et,num:et.pedido?nf(+et.pedido):`Orç. ${o.num}`,dl:o.data||'',dp:et.fechadaEm||'',desc:`${o.obra} — ${et.nome}`,
+   sit:et.status==='Fechada'?sitDoPed(p):et.status==='Perdida'?'perd':'ab'})}
+ for(const p of S.pedidos.filter(p=>p.cli===cid&&!p.orc))r.push({k:'p:'+p.id,p,num:nf(+p.num),dl:String(p.data||'').slice(0,10),dp:String(p.data||'').slice(0,10),desc:p.obra||'',sit:sitDoPed(p)});
+ return r.sort((a,b)=>String(a.dl).localeCompare(String(b.dl))||String(a.num).localeCompare(String(b.num),'pt',{numeric:true}))}
+let PS=null;// janela aberta: {cli, sel (chave da linha escolhida), atual (etapa aberta agora)}
+const fechaPS=()=>{const d=$('#psOv');if(d){d.remove();PS=null;return true}return false};
+function telaPS(){const d0=$('#psOv');if(d0)d0.remove();const ls=pedidosCli(PS.cli),d=document.createElement('div');
+ d.id='psOv';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Pedidos do cliente');
+ d.innerHTML=`<div class="cf-box ps-box"><div class="ps-h"><span>Cliente</span><b>${esc(cli(PS.cli).nome)}</b></div>
+ <div class="ps-l" tabindex="-1"><table class="ps-t"><thead><tr><th colspan="2" class="c">Pedido</th><th>Data</th><th rowspan="2">Descrição</th><th rowspan="2">Situação</th></tr>
+  <tr><th>Número</th><th>Dt. lançamento</th><th>Pedido</th></tr></thead><tbody>
+  ${ls.map(x=>`<tr class="ps-${x.sit}${x.k===PS.sel?' on':''}" data-k="${esc(x.k)}" tabindex="0" aria-selected="${x.k===PS.sel}" title="${SIT_LISTA[x.sit]}"><td class="n"><b>${esc(x.num)}</b></td><td>${x.dl?dtf(x.dl):'—'}</td><td>${x.dp?dtf(x.dp):'—'}</td>
+   <td>${esc(x.desc)}${x.k===PS.atual?' <span class="ps-ag">aberto agora</span>':''}</td><td><span class="ps-s">${SIT_LISTA[x.sit]}</span></td></tr>`).join('')||'<tr><td colspan="5" class="muted" style="padding:14px">Nenhum pedido deste cliente.</td></tr>'}</tbody></table></div>
+ <div class="ps-p"><fieldset class="ps-leg"><legend>Legenda</legend><span class="ps-ab">Em aberto</span><span class="ps-pl">Planilhado</span><span class="ps-enc">Encerrado</span></fieldset>
+  <span class="row"><button class="p" id="psOk">🔍 Seleciona</button><button id="psNo">Fechar</button></span></div></div>`;
+ document.body.appendChild(d);
+ const linhas=[...d.querySelectorAll('tbody tr[data-k]')],marca=tr=>{PS.sel=tr.dataset.k;linhas.forEach(x=>{const on=x===tr;x.classList.toggle('on',on);x.setAttribute('aria-selected',on)})};
+ linhas.forEach(tr=>{tr.onclick=()=>marca(tr);tr.ondblclick=()=>{marca(tr);irPS()};tr.onkeydown=e=>{if(e.key==='Enter'){marca(tr);irPS()}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const j=linhas.indexOf(tr)+(e.key==='ArrowDown'?1:-1);if(linhas[j]){marca(linhas[j]);linhas[j].focus()}}}});
+ $('#psNo').onclick=fechaPS;$('#psOk').onclick=irPS;d.onclick=e=>{if(e.target===d)fechaPS()};
+ const on=linhas.find(x=>x.dataset.k===PS.sel)||linhas[0];if(on){on.scrollIntoView({block:'center'});on.focus()}}
+// leva até o pedido escolhido: etapa do orçamento → Detalhes do Item do 1º item (sem itens: tela da etapa); pedido manual → tela do pedido
+let POS_HASH=null;// o que fazer depois de trocar de guia (o hashchange fecha as janelas)
+function irPara(h,fn){if(location.hash==='#'+h){fn()}else{POS_HASH=fn;location.hash=h}}
+function irPS(){if(!PS)return;const x=pedidosCli(PS.cli).find(y=>y.k===PS.sel);if(!x)return toast('Escolha um pedido na lista');
+ const vai=()=>{fechaPS();fechar();
+  if(x.p)return irPara('pedidos',()=>reabrirPed(x.p.id));
+  irPara('orcamentos',()=>{orcAberto=x.o.id;etSel=x.et.id;abaEt='resumo';buscaItem='';abaEtM='itens';render();const it=elemsEt(x.et)[0];
+   if(it)A.verElem({dataset:{o:x.o.id,et:x.et.id,el:it.elem}});else telaEtapa(x.o.id,x.et.id);toast(`${x.num} · ${x.desc}`)})};
+ // item com alterações ainda não salvas: pergunta antes de sair
+ const mudou=DR&&DR.ant&&(DR.ls.some(l=>l._m)||DR.ls.length!==DR.ant.ls.length||(DR.desc||'')!==(DR.ant.desc||'')||+DR.n!==+DR.ant.n||(DR.elem||'')!==(DR.ant.elem||''));
+ if(mudou)confirmar('Este item tem alterações que ainda não foram salvas. Sair sem salvar?',vai,true);else vai()}
 function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar();if(!(DR.sel>=0)||DR.sel>=DR.ls.length)DR.sel=DR.ls.length?0:-1;const ed=et.status!=='Fechada',sv=et.serv||'cd',dis=ed?'':' disabled';
  const n=Math.max(1,Math.round(+DR.n)||1),ls=DR.ls.map(l=>({...l,q:Math.round((+l.qe||0)*n)}));
  const kg=ls.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0),valor=ls.reduce((a,l)=>a+valorLinha(l,sv),0),porEl=ls.reduce((a,l)=>a+(+l.qe||0),0),tot=ls.reduce((a,l)=>a+l.q,0);
@@ -2286,7 +2381,7 @@ function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar(
   <div>${ico(et.nome)}<span>Descrição<input id="deDesc" class="inp-l" value="${esc(DR.desc)}" placeholder="${esc(DR.elem||'Ex.: Estaca E1 – Ø0,31')}"${dis}><small>Elemento <input id="deElem" class="inp-s" value="${esc(DR.elem)}" placeholder="ESTACA 4M, P1…" style="width:140px;text-align:left"${dis}></small></span></div>
   <div>${ico('hash')}<span>Quantidade<span class="qtd"><input id="deN" class="inp-l" type="number" min="1" step="1" value="${n}" style="width:90px"${dis}> un</span></span></div>
   <div class="ob-cel">${ico('obs')}<span>Observações${DR.ls[DR.sel]?` <small class="ob-de">da peça ${esc(posTxt(DR.ls[DR.sel]))} · vêm sozinhas, pode alterar</small>`:''}${DR.ls[DR.sel]?obsPadrao(DR.ls[DR.sel]).map((pd,j)=>{const ov=(DR.ls[DR.sel].ob||{})[j];return `<input id="deOb${j}" class="inp-s ob-in${ov!=null?' ob-alt':''}" data-ob="${j}" value="${esc(ov??pd)}" placeholder="${esc(pd||['Nome do projeto','Nome do item','Posição'][j])}" title="${['Nome do projeto','Nome do item','Posição'][j]}${ov!=null?' (alterado)':' (automático)'}"${dis}>`}).join(''):'<small class="note">Escolha uma peça.</small>'}</span></div></div>
- <div class="abas" role="tablist">${ab.map(([k,t,i])=>`<button role="tab" aria-selected="${DR.aba===k}" class="${DR.aba===k?'on':''}" data-act="abaElem" data-k="${k}">${ico(i)}${t}</button>`).join('')}</div>
+ <div class="abas-l"><div class="abas" role="tablist">${ab.map(([k,t,i])=>`<button role="tab" aria-selected="${DR.aba===k}" class="${DR.aba===k?'on':''}" data-act="abaElem" data-k="${k}">${ico(i)}${t}</button>`).join('')}</div><button class="s ps-bt" data-act="selPedido" title="Ver todos os pedidos deste cliente e abrir outro">🔍 Selecionar pedido</button></div>
  <div class="mx-corpo">${corpo}</div>
  <p class="row" style="margin-top:16px">${ed?`<button class="p" data-act="salvarElem">${DR.novo?'Adicionar item':'Salvar alterações'}</button>${DR.novo?'':'<button data-act="delElem">Excluir item</button>'}`:'<span class="note">Etapa fechada (já virou pedido): só consulta.</span>'}<button data-act="voltarEtapa">Voltar aos itens</button></p></div>`,'larga')}
 function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),ed=et.status!=='Fechada';
@@ -2328,7 +2423,26 @@ function printOrc(o,ets){const c=cli(o.cli);let tKg=0,tV=0;const tot=ets.map(et=
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('etapa')){d.open?etAbertas.add(d.dataset.et):etAbertas.delete(d.dataset.et);const s=d.querySelector('summary .note');if(s)s.textContent=d.open?'▴ fechar':'▾ detalhamento'}},true);
 // ---------- render / rotas ----------
 // guia sem permissão (ou inexistente) cai na primeira guia liberada
-function rota(){const h=location.hash.slice(1);if(V[h]&&podeAba(h))return h;const l=['painel',...ABAS.map(a=>a[0]).filter(a=>a!=='painel')].find(a=>podeAba(a));return l||'config'}
+// ----- menu inicial em blocos (#inicio) e aviso de "sem acesso" -----
+const TILES=[['painel','Painel','Visão geral: entregas, produção e perda no corte'],['importar','Importar projeto','Importe PDF ou DWG/DXF e leia os projetos'],
+ ['orcamentos','Orçamentos','Elabore e gerencie seus orçamentos'],['pedidos','Pedidos e romaneio','Pedidos, romaneios e separação de materiais'],
+ ['plano','Plano de corte','Otimização e geração do plano de corte'],['producao','Produção','Planilhamento, corte, dobra e acompanhamento'],
+ ['expedicao','Expedição','Controle de entregas e carregamentos'],['cadastro','Cadastro','Clientes, vendedores e usuários'],
+ ['regras','Regras e preços','Bitolas, formatos, preços e materiais de revenda'],['config','Configurações','Empresa, identidade visual, usuários e revisões']];
+const iconeAba=k=>{const s=document.querySelector(`#nav a[href="#${k}"] svg`);return s?s.outerHTML:''};
+const nomeAba=k=>(TILES.find(x=>x[0]===k)||[k,k])[1];
+const MSG_SEM='Sem acesso. Solicite a liberação para o gerente.';
+V.inicio=()=>`<div class="ini-h"><h1><i aria-hidden="true"></i>${esc(S.cfg.empresa||'QuantixPro')}</h1><p>Sistema corte e dobra · gestão completa do processo</p></div>
+ <div class="ini-g">${TILES.map(([k,t,d])=>{const ok=podeAba(k);
+  return `<a class="ini-t${ok?'':' sem'}" href="#${k}"${ok?'':` data-act="semAcesso" data-k="${k}" aria-disabled="true" title="${MSG_SEM}"`}><span class="ini-i">${iconeAba(k)}</span>
+   <span class="ini-x"><b>${t}</b><small>${ok?d:'🔒 '+MSG_SEM}</small></span><span class="ini-s" aria-hidden="true">${ok?'›':''}</span></a>`}).join('')}</div>`;
+// guia aberta pelo endereço sem ter acesso
+V.semacesso=()=>{const k=location.hash.slice(1);return `<div class="sem-ac"><b aria-hidden="true">🔒</b><h2>Sem acesso a ${esc(nomeAba(k))}</h2><p>${MSG_SEM}</p><p><a class="bt-ini" href="#inicio">Voltar ao início</a></p></div>`};
+const avisoSemAcesso=k=>modal(`<div class="sem-ac" style="margin:0 auto;border:0;background:none"><b aria-hidden="true">🔒</b><h2>Sem acesso a ${esc(nomeAba(k))}</h2><p>${MSG_SEM}</p><p class="row" style="justify-content:center"><button class="p" data-act="fechar">Entendi</button></p></div>`);
+// menu lateral por cima da tela
+function abreMenu(on){document.body.classList.toggle('menu-on',on);const b=$('#btMenu');if(b)b.setAttribute('aria-expanded',on);const f=$('#navFundo');if(f)f.hidden=!on;
+ if(on){const a=$('#nav a.on')||$('#nav a:not([hidden])');if(a)a.focus()}else if(b&&document.activeElement&&$('#nav').contains(document.activeElement))b.focus()}
+function rota(){const h=location.hash.slice(1);if(!h||h==='inicio'||!V[h])return 'inicio';return podeAba(h)?h:'semacesso'}
 // seletor de empresa no menu: administrador (todas) ou quem está em mais de uma empresa
 function admEmpresa(){const d=$('#admEmp');if(!d)return;
  if(!nuvem()||!(ADMIN||MINHAS.length>1)){if(d.innerHTML)d.innerHTML='';return}
@@ -2344,8 +2458,12 @@ function trocaEmpresa(e,nova){e=nova?codEmp(e):String(e||'').trim();if(!e)return
 const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
  fecharEtapa:'fechar',perderEtapa:'fechar',reabrirEtapa:'fechar',confPlano:'producao',planoRolo:'producao',novoRom:'producao',tudoPronto:'producao',avanca:'producao'};
 const semPerm=()=>toast('Sem permissão para isso. Peça ao gerente da empresa para liberar.');
-function render(){pendRender=false;atualizaBits();aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});admEmpresa()}
-window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+function render(){pendRender=false;atualizaBits();aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa()}
+window.addEventListener('hashchange',()=>{if($('#modal').classList.contains('on'))fechar();while(fechaConf());render();scrollTo(0,0);if(POS_HASH){const fn=POS_HASH;POS_HASH=null;fn()}});
+// menu lateral: o botão abre; o fundo escuro, o ✕, Esc ou escolher uma guia fecham
+$('#btMenu').addEventListener('click',()=>abreMenu(!document.body.classList.contains('menu-on')));
+$('#navFundo').addEventListener('click',()=>abreMenu(false));$('#navX').addEventListener('click',()=>abreMenu(false));
+$('#nav').addEventListener('click',e=>{if(e.target.closest('a'))abreMenu(false)});
 // clicar em "Orçamentos" no menu sempre volta para a lista
 $('#nav').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')==='#orcamentos'){orcAberto=null;if(location.hash==='#orcamentos')render()}});
 
@@ -2404,6 +2522,7 @@ const A={
   confirmar(`Excluir o material ${m.nome} desta etapa?`,()=>{et.mats=et.mats.filter(x=>x!==m);logEt(et,`Material ${m.nome} excluído`);save();render();telaEtapa(o.id,et.id)},true)},
  // Cadastro: clientes agora ficam na aba Cadastro
  clientes(){fechar();abaCad='clientes';if(location.hash!=='#cadastro')location.hash='cadastro';else render()},
+ semAcesso(e){avisoSemAcesso(e.dataset.k)},
  abaCad(e){abaCad=e.dataset.k;render()},
  addCad(){const k=abaCad,c=CAD[k];if(!podeCad(k))return semPerm();const x={id:uid()};
   for(const [f,,t] of c.campos){const v=($('#nc-'+f)?.value||'').trim();x[f]=t==='num'?numBr(v):v}
@@ -2581,6 +2700,8 @@ Object.assign(A,{
  // ficha da peça: escolher a peça na lista e duplicar a escolhida (a cópia ganha a próxima posição)
  ganPadrao(){const l=DR.ls[DR.sel];if(!l)return;delete l.gan;l.comp=corteDR(l);delete l.compProj;l._m=true;telaElemFicha()},
  // Variáveis: abre a janela que gera várias peças deste formato mudando só uma medida
+ // Selecionar pedido: todos os pedidos do cliente deste orçamento
+ selPedido(){const o=DR&&orc(DR.o);if(!o)return;const k='et:'+o.id+':'+DR.et;PS={cli:o.cli,sel:k,atual:k};telaPS()},
  abrirVar(){const l=DR&&DR.ls[DR.sel];if(!l)return;if(!l.fmt)return toast('Escolha o formato da peça primeiro');const ms=[...medDe(l.fmt)],k=l.varK&&ms.includes(l.varK)?l.varK:ms[0];
   const grp=l.varGrupo?DR.ls.filter(x=>x.varGrupo===l.varGrupo).sort((a,b)=>(a.varIdx||0)-(b.varIdx||0)):null;
   VR={k,modo:'lista',lista:grp?grp.map(x=>mt(x[k])).join(' '):(+l[k]>0?mt(l[k]):''),de:'',ate:'',n:'',qe:String(l.qe||'')};telaVar()},
@@ -2717,7 +2838,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')fechar()});
 // criar formato: o trecho (ou a dobra) do campo em edição fica destacado no desenho
 document.addEventListener('focusin',e=>{const t=e.target;if(!FE||!t.dataset||t.dataset.fe==null||t.dataset.i==null)return;FE.hl=+t.dataset.i;FE.hlDob=t.dataset.fe==='ang';prevFmt()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!fechaConf())fechar();return}if($('#cfOv')||$('#vrOv'))return;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('menu-on')){abreMenu(false);return}if(!fechaConf())fechar();return}if($('#cfOv')||$('#vrOv')||$('#psOv'))return;
  // ficha da peça: Enter escolhe a peça; setas sobem e descem na lista
  const r=e.target.closest&&e.target.closest('tr[data-act=selPeca]');if(!r||!DR)return;
  if(e.key==='Enter'){e.preventDefault();A.selPeca(r)}
