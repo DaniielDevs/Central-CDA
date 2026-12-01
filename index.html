@@ -89,6 +89,21 @@ button.it-add svg,.sec-h button svg{width:16px;height:16px}.sec-h{display:flex;a
 .mx-b .abas{margin:0 0 14px}.mx-corpo{min-height:120px}
 .mx-b button.s{display:inline-flex;align-items:center;gap:6px}.mx-b button.s svg{width:16px;height:16px;flex:none}
 table.pecas-el td{vertical-align:middle}table.pecas-el input[data-k=pos],table.pecas-el input[data-k=dsc]{text-align:left}table.pecas-el .inp-s{min-height:34px}
+/* ficha da peça (Detalhes do Item → Peças): lista em cima, peça escolhida embaixo */
+.fp-l{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+table.fp-t{margin:0}table.fp-t thead th{position:sticky;top:0;z-index:1;background:var(--pan)}
+table.fp-t tbody tr{cursor:pointer}table.fp-t tbody tr:hover{background:var(--pan)}table.fp-t tbody tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+table.fp-t tbody tr.on,table.fp-t tbody tr.on:hover{background:var(--blue);color:#fff}table.fp-t tr.on .note{color:#fff}table.fp-t tr.on .tp{background:#ffffff2e;color:#fff}
+.fp-bt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;margin:10px 0 14px}.fp-bt .note{margin-right:auto}
+.fp{display:grid;grid-template-columns:minmax(250px,1.1fr) minmax(240px,1.2fr) minmax(230px,1fr);gap:14px}
+.fp-c{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--pan);min-width:0}
+.fp-c h4{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}.fp-c h4 svg{width:18px;height:18px;flex:none}.fp-c h4 .note{font-weight:400}
+.fp-c label{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}.fp-c label .inp-s{display:block;width:100%;margin-top:3px;text-align:left;min-height:36px}
+.fp-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fp-d #fDes{display:flex;justify-content:center;align-items:center;min-height:200px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}.fp-d #fDes svg{width:100%;max-width:380px;height:auto}
+.fp-m table{margin:0 0 10px;width:100%}.fp-m th{width:34px;font-size:18px;font-family:Montserrat,Arial,sans-serif;background:none;padding:4px 0}.fp-m td{padding:4px 6px}.fp-m .inp-s{width:100px;min-height:36px}
+.fp-m dl{margin:0;display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}.fp-m dl div{display:flex;justify-content:space-between;gap:10px}.fp-m dt{color:var(--mut);font-size:13px}.fp-m dd{margin:0;text-align:right}
+@media(max-width:900px){.fp{grid-template-columns:1fr}}
 .tp{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .tp.lon{background:color-mix(in srgb,#3b82f6 18%,transparent);color:light-dark(#1d4ed8,#93c5fd)}.tp.est{background:color-mix(in srgb,var(--acc) 30%,transparent);color:light-dark(#7a5a00,#ffd866)}.tp.gra{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
 .des-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.des-grid figure{margin:0;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--pan)}
@@ -1967,7 +1982,7 @@ function mudaDR(t){const v=t.value;
  else if(t.id==='deElem'){DR.elem=v;if(!DR.desc)$('#deNome').textContent=v||'Novo item'}
  else if(t.id==='deN')DR.n=v;
  else if(t.dataset.dp!=null){const l=DR.ls[+t.dataset.dp],k=t.dataset.k;if(!l)return;
-  if(k==='pos')l.pos=+v.replace(/\D/g,'')||l.pos;else if(k==='dsc')l.dsc=v.trim()||undefined;else if(k==='fmt')l.fmt=v;else l[k]=['a','b','c'].includes(k)?deM(v):+String(v).replace(',','.')||0;
+  if(k==='pos')l.pos=+v.replace(/\D/g,'')||l.pos;else if(k==='aco')l.aco=v;else if(k==='dsc')l.dsc=v.trim()||undefined;else if(k==='fmt')l.fmt=v;else l[k]=['a','b','c'].includes(k)?deM(v):+String(v).replace(',','.')||0;
   if(k==='fmt'){for(const m of ['b','c'])if(!medDe(v).includes(m))l[m]=0;if(v==='Circular'&&!(+l.b>0))l.b=traspC(l.bit)}
   if(['bit','fmt','a','b','c'].includes(k)){l.comp=corteDR(l);delete l.compProj}
   l._m=true;
@@ -1976,21 +1991,48 @@ function mudaDR(t){const v=t.value;
 function atualizaElem(){if(!DR)return;const et=etapaOrc(orc(DR.o),DR.et);if(!et)return;const sv=et.serv||'cd',n=Math.max(1,Math.round(+DR.n)||1);let kg=0,valor=0,porEl=0,tot=0;
  DR.ls.forEach((d,i)=>{const l={...d,q:Math.round((+d.qe||0)*n)},k=pesoCobr({...l,qtd:l.q});kg+=k;valor+=valorLinha(l,sv);porEl+=+d.qe||0;tot+=l.q;
   const s=(id,h)=>{const x=$('#'+id);if(x)x.innerHTML=h},tp=tipoPeca(l.fmt);
-  s('dc-'+i,celCorte(l));s('dk-'+i,nf(pesoCobr({...l,qtd:+d.qe||0}),2));s('dt-'+i,`<span class="tp ${tp.c}">${tp.t}</span>`)});
+  s('dc-'+i,celCorte(l));s('dk-'+i,nf(pesoCobr({...l,qtd:+d.qe||0}),2));s('dt-'+i,`<span class="tp ${tp.c}">${tp.t}</span>`);
+  s('fl-'+i,linhaFicha(d,n));
+  if(i===DR.sel){s('fN','N'+esc(d.pos));s('fC',celCorte(d));s('fK',nf(pesoCobr({...d,qtd:+d.qe||0}),2)+' kg');s('fQt',txtQt(d.qe,n));s('fTp',`<span class="tp ${tp.c}">${tp.t}</span>`);
+   s('fDes',+d.a>0?desenho(d):'<span class="muted">Informe a medida A</span>');
+   const ac=$(`#dp-${i}-aco`);if(ac&&!d.aco)ac.value=acoDe(d);const ds=$(`#dp-${i}-dsc`);if(ds)ds.placeholder=descPeca({...d,dsc:''})}});
  const s=(id,h)=>{const x=$('#'+id);if(x)x.innerHTML=h};
  s('deVU',brl(valor/n));s('deVT',brl(valor));s('tPorEl',nf(porEl,(porEl%1)?2:0)+' un');s('tTot',nf(tot)+' un');s('tKg',nf(kg,2)+' kg');s('tVal',brl(valor))}
+// ----- aba "Peças" em formato de ficha: lista das peças em cima; embaixo a peça escolhida (dados, formato desenhado e medidas) -----
+const txtQt=(qe,n)=>{qe=+qe||0;return `Total na ordem de corte: <b>${nf(Math.round(qe*n))}</b> peça(s) (${nf(qe,(qe%1)?2:0)} × ${nf(n)} elemento(s))`};
+function linhaFicha(l,n){const q=Math.round((+l.qe||0)*n),tp=tipoPeca(l.fmt),qe=+l.qe||0;
+ return `<td><b>N${esc(l.pos)}</b>${l.varGrupo?` <span class="note">VAR ${l.varIdx}/${l.varN}</span>`:''}</td><td>${esc(descPeca(l))}</td><td><span class="tp ${tp.c}">${esc(fmtNome(l.fmt))}</span></td><td class="n">${bitTxt(l.bit)}</td><td>${acoDe(l)}</td>
+  <td class="n">${nf(qe,(qe%1)?2:0)}</td><td class="n"><b>${nf(q)}</b></td><td class="n">${mt(l.comp)}</td><td class="n">${nf(pesoCobr({...l,qtd:q}),2)}</td>`}
+// redesenha a tela do item sem perder a rolagem da tela nem da lista de peças
+function telaElemFicha(){const m=$('#modal'),p=m.scrollTop,f=$('.fp-l'),pl=f?f.scrollTop:0;telaElem();m.scrollTop=p;const g=$('.fp-l');if(g){g.scrollTop=pl;const r=$('#fl-'+DR.sel);if(r)r.scrollIntoView({block:'nearest'})}}
+function fichaPecas(ed,dis,n){if(!(DR.sel>=0)||DR.sel>=DR.ls.length)DR.sel=DR.ls.length?0:-1;
+ const i=DR.sel,l=DR.ls[i];
+ const lista=`<div class="fp-l"><table class="fp-t"><thead><tr><th>Pos.</th><th>Descrição</th><th>Formato</th><th class="n">Ø (mm)</th><th>Aço</th><th class="n" title="Quantidade desta peça em UM elemento">Qtd/elem.</th><th class="n" title="Por elemento × quantidade de elementos (vai para a ordem de corte)">Qtd total</th><th class="n">Compr. (m)</th><th class="n">Peso (kg)</th></tr></thead><tbody>
+  ${DR.ls.map((x,j)=>`<tr id="fl-${j}" class="${j===i?'on':''}" data-act="selPeca" data-i="${j}" tabindex="0" aria-selected="${j===i}" title="Ver os detalhes da peça">${linhaFicha(x,n)}</tr>`).join('')||'<tr><td colspan="9" class="muted" style="padding:14px">Nenhuma peça.</td></tr>'}</tbody></table></div>`;
+ const bts=ed?`<div class="fp-bt"><span class="note">Clique numa peça para ver o formato e as medidas.</span><button class="s" data-act="addPecaEl">${ico('mais')}Incluir</button><button class="s" data-act="dupPecaEl"${l?'':' disabled'}>Duplicar</button><button class="s" data-act="delPecaEl" data-i="${i}"${l?'':' disabled'}>Excluir</button></div>`:'<p class="note" style="margin:8px 0 12px">Clique numa peça para ver o formato e as medidas.</p>';
+ if(!l)return lista+bts;
+ const inp=(k,v,at='',t='number')=>`<input id="dp-${i}-${k}" class="inp-s" type="${t}" ${t==='number'?'min="0" step="0.01"':''} data-dp="${i}" data-k="${k}" value="${v===0||v==null?'':esc(v)}" ${at}${dis}>`;
+ const meds=['a','b','c'].filter(m=>medDe(l.fmt).includes(m)),q=Math.round((+l.qe||0)*n),tp=tipoPeca(l.fmt);
+ return lista+bts+`<div class="fp">
+  <section class="fp-c"><h4>${ico('lista')}Peça <span id="fN">N${esc(l.pos)}</span></h4>
+   <div class="fp-2"><label>Posição${inp('pos','N'+l.pos,'','text')}</label><label>Qtd por elemento${inp('qe',l.qe)}</label></div>
+   <label>Descrição${inp('dsc',l.dsc||'',`placeholder="${esc(descPeca({...l,dsc:''}))}"`,'text')}</label>
+   <div class="fp-2"><label>Bitola (mm)<select class="inp-s" id="dp-${i}-bit" data-dp="${i}" data-k="bit"${dis}>${optBits(l.bit)}</select></label>
+    <label>Aço<select class="inp-s" id="dp-${i}-aco" data-dp="${i}" data-k="aco"${dis}>${['CA-50','CA-60'].map(a=>`<option ${acoDe(l)===a?'selected':''}>${a}</option>`).join('')}</select></label></div>
+   <label>Formato<select class="inp-s" id="dp-${i}-fmt" data-dp="${i}" data-k="fmt"${dis}>${Object.keys(FMTS).map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></label>
+   <p class="note" style="margin:6px 0 0"><span id="fQt">${txtQt(l.qe,n)}</span></p></section>
+  <section class="fp-c fp-d"><h4>${ico('imagem')}Formato</h4><div id="fDes">${+l.a>0?desenho(l):'<span class="muted">Informe a medida A</span>'}</div></section>
+  <section class="fp-c fp-m"><h4>${ico('esquadro')}Medidas <span class="note">(em metros)</span></h4>
+   <table><tbody>${meds.map(m=>`<tr><th>${m.toUpperCase()}</th><td>${inp(m,mIn(l[m]),`title="${esc(nomeMed(l.fmt,m))}"`)}</td><td class="note">${esc(nomeMed(l.fmt,m))}</td></tr>`).join('')}</tbody></table>
+   <dl><div><dt>Corte</dt><dd id="fC">${celCorte(l)}</dd></div><div><dt>Peso por elemento</dt><dd id="fK">${nf(pesoCobr({...l,qtd:+l.qe||0}),2)} kg</dd></div><div><dt>Tipo</dt><dd id="fTp"><span class="tp ${tp.c}">${tp.t}</span></dd></div></dl>
+   ${l.varGrupo?`<p class="note" style="margin:8px 0 0">Barra variável ${l.varIdx} de ${l.varN}${l.varMin!=null?` (de ${mt(l.varMin)} a ${mt(l.varMax)} m)`:''}.</p>`:''}
+   <p class="note" style="margin:8px 0 0">Mudou medida, bitola ou formato → o corte é recalculado pela regra do formato.</p></section></div>`}
 function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar();const ed=et.status!=='Fechada',sv=et.serv||'cd',dis=ed?'':' disabled';
  const n=Math.max(1,Math.round(+DR.n)||1),ls=DR.ls.map(l=>({...l,q:Math.round((+l.qe||0)*n)}));
  const kg=ls.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0),valor=ls.reduce((a,l)=>a+valorLinha(l,sv),0),porEl=ls.reduce((a,l)=>a+(+l.qe||0),0),tot=ls.reduce((a,l)=>a+l.q,0);
  const nome=DR.desc||DR.elem||'Novo item',inp=(i,k,v,w='',t='number')=>`<input id="dp-${i}-${k}" class="inp-s" type="${t}" ${t==='number'?'min="0" step="0.01"':''} data-dp="${i}" data-k="${k}" value="${v===0||v==null?'':esc(v)}" style="${w}"${dis}>`;
  let corpo;
- if(DR.aba==='pecas')corpo=`<div class="scroll"><table class="pecas-el"><thead><tr><th>Pos.</th><th>Descrição da peça</th><th>Ø (mm)</th><th>Formato</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Corte (m)</th><th class="n" title="Quantidade desta peça em UM elemento (o total vai para a ordem de corte)">Quantidade</th><th class="n" title="Peso desta peça em UM elemento">Peso (kg)</th><th>Tipo</th>${ed?'<th></th>':''}</tr></thead><tbody>
-  ${ls.map((l,i)=>{const tp=tipoPeca(l.fmt);return `<tr><td>${inp(i,'pos','N'+l.pos,'width:58px','text')}</td><td>${inp(i,'dsc',l.dsc||'','min-width:150px;text-align:left','text').replace('value=""',`value="" placeholder="${esc(descPeca(l))}"`)}</td>
-   <td><select class="inp-s" id="dp-${i}-bit" data-dp="${i}" data-k="bit"${dis}>${optBits(l.bit)}</select></td><td><select class="inp-s" id="dp-${i}-fmt" data-dp="${i}" data-k="fmt" style="width:120px;text-align:left"${dis}>${Object.keys(FMTS).map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></td>
-   ${['a','b','c'].map(m=>`<td class="n">${medDe(l.fmt).includes(m)?inp(i,m,mIn(l[m]),'width:70px').replace('value=',`title="${esc(nomeMed(l.fmt,m))}" placeholder="${esc(nomeMed(l.fmt,m))}" value=`):''}</td>`).join('')}
-   <td class="n" id="dc-${i}">${celCorte(l)}</td><td class="n">${inp(i,'qe',l.qe,'width:74px')}</td><td class="n" id="dk-${i}">${nf(pesoCobr({...l,qtd:+l.qe||0}),2)}</td>
-   <td id="dt-${i}"><span class="tp ${tp.c}">${tp.t}</span></td>${ed?`<td><button class="s" data-act="delPecaEl" data-i="${i}" aria-label="Excluir peça N${esc(l.pos)}" title="Excluir peça">×</button></td>`:''}</tr>`}).join('')||`<tr><td colspan="13" class="muted" style="padding:14px">Nenhuma peça.</td></tr>`}</tbody></table></div>
-  ${ed?`<p style="margin:10px 0 0"><button class="s" data-act="addPecaEl">${ico('mais')}Adicionar peça</button> <span class="note">Mudou medida, bitola ou formato → o corte é recalculado pela regra do formato (${esc(FMTS.Estribo)}).</span></p>`:''}`;
+ if(DR.aba==='pecas')corpo=fichaPecas(ed,dis,n);
  else if(DR.aba==='resumo'){const rb={};for(const l of ls){const x=rb[l.bit]??={pc:0,kg:0,v:0};x.pc+=l.q;x.kg+=pesoCobr({...l,qtd:l.q});x.v+=valorLinha(l,sv)}
   corpo=`<div class="scroll"><table><thead><tr><th>Bitola</th><th class="n">Peças</th><th class="n">Peso (kg)</th><th class="n">Aço (R$/kg)</th><th class="n">Corte e dobra (R$/kg)</th>${sv==='arm'?'<th class="n">Armado (R$/kg)</th>':''}<th class="n">Total (R$/kg)</th><th class="n">Valor</th></tr></thead><tbody>
   ${Object.keys(rb).map(Number).sort((a,b)=>a-b).map(b=>{const x=rb[b],t=tabBit(b);return `<tr><td>Ø ${bitTxt(b)}</td><td class="n">${nf(x.pc)}</td><td class="n">${nf(x.kg,2)}</td><td class="n">${nf(+t.aco||0,2)}</td><td class="n">${nf(+t.cd||0,2)}</td>${sv==='arm'?`<td class="n">${nf(+t.arm||0,2)}</td>`:''}<td class="n"><b>${nf(precoBit(b,sv),2)}</b></td><td class="n"><b>${brl(x.v)}</b></td></tr>`}).join('')}</tbody></table></div><p class="note">Serviço da etapa: <b>${SERV[sv]}</b>. Preços por kg em Regras e preços.</p>`}
@@ -2240,8 +2282,12 @@ Object.assign(A,{
    ls:it?it.ls.map(l=>({...l,qe:Math.round(l.q/it.n*1000)/1000})):[pecaNova(et,[])]};
   $('#mbox').dataset.o=o.id;$('#mbox').dataset.et=et.id;telaElem()},
  abaElem(e){DR.aba=e.dataset.k;telaElem()},
- addPecaEl(){DR.ls.push(pecaNova(etapaOrc(orc(DR.o),DR.et),DR.ls));DR.aba='pecas';telaElem();const i=$(`#dp-${DR.ls.length-1}-a`);if(i)i.focus()},
- delPecaEl(e){DR.ls.splice(+e.dataset.i,1);telaElem()},
+ addPecaEl(){DR.ls.push(pecaNova(etapaOrc(orc(DR.o),DR.et),DR.ls));DR.aba='pecas';DR.sel=DR.ls.length-1;telaElemFicha();const i=$(`#dp-${DR.sel}-a`);if(i)i.focus()},
+ delPecaEl(e){const i=+e.dataset.i;if(!DR.ls[i])return;DR.ls.splice(i,1);if(DR.sel>=DR.ls.length)DR.sel=DR.ls.length-1;telaElemFicha()},
+ // ficha da peça: escolher a peça na lista e duplicar a escolhida (a cópia ganha a próxima posição)
+ selPeca(e){DR.sel=+e.dataset.i;telaElemFicha();const r=$('#fl-'+DR.sel);if(r)r.focus({preventScroll:true})},
+ dupPecaEl(){const l=DR.ls[DR.sel];if(!l)return;const nv=pecaNova(etapaOrc(orc(DR.o),DR.et),DR.ls);
+  const {varGrupo,varIdx,varN,varMin,varMax,varEsp,varDob,varTab,compProj,...c}=l;DR.ls.splice(DR.sel+1,0,{...c,id:nv.id,pos:nv.pos,_m:true});DR.sel++;telaElemFicha();toast(`Peça duplicada como N${nv.pos}`)},
  salvarElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et||et.status==='Fechada')return;
   if(!DR.ls.length)return toast('O item precisa de pelo menos uma peça');
   if(DR.ls.some(l=>!(+l.a>0)||!(+l.qe>0)))return toast('Cada peça precisa da medida A e da quantidade por elemento');
@@ -2360,7 +2406,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  if(PRECISA[a]&&!pode(PRECISA[a])){e.preventDefault();return semPerm()}
  if(A[a]){e.preventDefault&&t.tagName!=='INPUT'&&e.preventDefault();A[a](t)}});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')fechar()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')fechar()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fechar();
+ // ficha da peça: Enter escolhe a peça; setas sobem e descem na lista
+ const r=e.target.closest&&e.target.closest('tr[data-act=selPeca]');if(!r||!DR)return;
+ if(e.key==='Enter'){e.preventDefault();A.selPeca(r)}
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const j=+r.dataset.i+(e.key==='ArrowDown'?1:-1);if(DR.ls[j])A.selPeca({dataset:{i:j}})}});
 // busca de orçamentos: filtra enquanto digita (mantém o cursor no campo)
 // tela da etapa: busca de itens; tela do item: campos do rascunho (contas atualizam sem redesenhar)
 document.addEventListener('input',e=>{const t=e.target;
