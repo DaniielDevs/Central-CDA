@@ -140,3 +140,12 @@ Nunca publicar sem o usuário aprovar.
 - Clique na etapa: o 1º só seleciona; clicar de novo na selecionada abre "Itens da Etapa".
 - **Toda exclusão pede confirmação**; `confirmar(msg, fn, manter)` abre por cima da tela (Cancelar volta sem perder nada).
 - SQL de acessos: chave `vendedores` e guia `cadastro` (rodar `supabase/quantix-acessos.sql` de novo).
+- **Variáveis** (botão ⚡ em Medidas, `abrirVar`/`telaVar`/`gerarVar`): gera várias peças do mesmo formato mudando só UMA medida
+  (lista de medidas ou de/até com nº de peças, distribuição igual ao cm); vira grupo VAR (`varGrupo`, `varIdx/varN`, `varK` = medida que varia);
+  gancho, bitola, aço e quantidade iguais. "Desfazer variáveis" junta de volta numa peça.
+- **Criar formato** abre editor (`telaFmt`, rascunho `FE`): código gerado pelo sistema (`proxCodFmt`), tipo `estribo` (soma + 2 ganchos da regra,
+  ganchos desenhados) / `reta` / `outros`, um grau e um lado (↺/↻) por dobra, desenho ao vivo.
+- Cliente não tem mais preço R$/kg: pedido manual usa a tabela de Regras e preços (`precoPed`).
+- **Observações da peça** (topo dos Detalhes do Item, no lugar de Valor Unit./Total): 3 linhas automáticas — nome do projeto (obra),
+  nome do item com "(n X)" e "N pos" (`obsPadrao`); o que o usuário altera fica só na peça em `l.ob`. Ao fechar a etapa vão para a peça
+  do pedido em `obs3` e saem no OBS do romaneio de corte e da etiqueta (`obsPeca`).
