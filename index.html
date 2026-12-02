@@ -893,6 +893,12 @@ function fechar(){FE=null;VD=null;$('#modal').classList.remove('on');$('#mbox').
 function confirmar(msg,fn,manter){fechaConf();const d=document.createElement('div');d.id='cfOv';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
  d.innerHTML=`<div class="cf-box"><h3>${esc(msg)}</h3><p class="row" style="margin-top:16px"><button class="p" id="cfS">Confirmar</button><button id="cfN">Cancelar</button></p></div>`;document.body.appendChild(d);
  $('#cfN').onclick=fechaConf;d.onclick=e=>{if(e.target===d)fechaConf()};$('#cfS').onclick=()=>{fechaConf();if(!manter)fechar();fn()};$('#cfS').focus()}
+// pergunta uma quantidade (ex.: quantas cópias), na mesma janela por cima da tela usada pelo confirmar
+function perguntaQtd(msg,fn,manter){fechaConf();const d=document.createElement('div');d.id='cfOv';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+ d.innerHTML=`<div class="cf-box"><h3>${esc(msg)}</h3><label style="display:block;margin-top:12px;font-size:14px">Quantidade de cópias<input id="cfQ" type="number" min="1" max="99" step="1" value="1" style="margin-top:4px;max-width:140px;display:block"></label>
+  <p class="row" style="margin-top:16px"><button class="p" id="cfS">Duplicar</button><button id="cfN">Cancelar</button></p></div>`;
+ document.body.appendChild(d);const q=$('#cfQ'),ok=()=>{const n=Math.round(+q.value);if(!(n>=1&&n<=99)){toast('Informe de 1 a 99 cópias');q.focus();return}fechaConf();if(!manter)fechar();fn(n)};
+ $('#cfN').onclick=fechaConf;d.onclick=e=>{if(e.target===d)fechaConf()};$('#cfS').onclick=ok;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}};q.focus();q.select()}
 function fechaConf(){const d=$('#cfOv')||$('#vrOv')||$('#psOv');if(d){if(d.id==='psOv')PS=null;d.remove();return true}return false}
 function imprimir(html){modal(`<div class="row noprint" style="justify-content:space-between;margin-bottom:12px"><b>Visualização para impressão</b><span class="row"><button class="p" id="btPr">Imprimir</button><button data-act="fechar">Fechar</button></span></div>${html}`);
  $('#btPr').onclick=()=>{try{window.print()}catch(e){toast('Impressão indisponível nesta visualização — abra pelo GitHub Pages')}}}
@@ -2241,7 +2247,7 @@ const ordEtapas=o=>[...o.etapas].sort((a,b)=>ETAPAS.indexOf(a.nome)-ETAPAS.index
 const tagEtapa=et=>`<span class="tag ${et.status==='Fechada'?'t-ok':et.status==='Perdida'?'t-a':'t-w'}">${esc(et.status)}</span>`;
 function tabelaPos(ls){const ord=[...ls].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos||(a.varIdx||0)-(b.varIdx||0));
  return `<div class="scroll"><table><thead><tr><th>Elemento</th><th>Pos.</th><th>Ø</th><th>Aço</th><th>Formato e cotas (m)</th><th class="n">Qtd</th><th class="n">C. unit. (m)</th><th class="n">C. total (m)</th><th class="n">Peso (kg)</th></tr></thead><tbody>
- ${ord.map(l=>`<tr><td>${esc(l.elem)}</td><td>N${esc(l.pos)}${l.varGrupo?`<br><a href="#" class="note" data-act="verDist" data-g="${l.varGrupo}">VAR ${l.varIdx}/${l.varN}</a>`:''}</td><td>${String(l.bit).replace('.',',')}</td><td>${acoDe(l)}</td><td>${desenho(l)}<br><span class="note">${esc(fmtNome(l.fmt))}</span></td><td class="n">${nf(l.q)}</td><td class="n">${mt(l.comp)}</td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td></tr>`).join('')}</tbody></table></div>
+ ${ord.map(l=>`<tr><td>${esc(l.elem)}</td><td>${esc(posTxt(l))}${l.varGrupo?`<br><a href="#" class="note" data-act="verDist" data-g="${l.varGrupo}">VAR ${l.varIdx}/${l.varN}</a>`:''}</td><td>${String(l.bit).replace('.',',')}</td><td>${acoDe(l)}</td><td>${desenho(l)}<br><span class="note">${esc(fmtNome(l.fmt))}</span></td><td class="n">${nf(l.q)}</td><td class="n">${mt(l.comp)}</td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td></tr>`).join('')}</tbody></table></div>
  ${gruposVar(ls).length?'<h3 style="margin-top:14px">Distribuição das barras variáveis</h3>'+desenhosDist(ls):''}`}
 // ----- tela de orçamentos: lista no topo; embaixo, etapas do orçamento escolhido e o detalhe da etapa -----
 let etSel=null,abaEt='resumo',buscaOrc='';
@@ -2355,7 +2361,7 @@ function elemsEt(et){const m=new Map();for(const l of ordLinhas(et.linhas)){if(!
  return [...m].map(([elem,ls])=>{const md=meta[elem]||{},n=+md.n>0?+md.n:nElemPadrao(ls,elem);
   const kg=ls.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0),valor=ls.reduce((a,l)=>a+valorLinha(l,sv),0);
   const bits=[...new Set(ls.map(l=>+l.bit))].sort((a,b)=>a-b);
-  return {num:++i,elem,ls,n,kg,valor,desc:md.desc||elem,resumo:ls.map(l=>`N${l.pos} Ø${bitTxt(l.bit)}`).slice(0,3).join(' · ')+(ls.length>3?` · +${ls.length-3}`:''),bits}})}
+  return {num:++i,elem,ls,n,kg,valor,desc:md.desc||elem,resumo:ls.map(l=>`${posTxt(l)} Ø${bitTxt(l.bit)}`).slice(0,3).join(' · ')+(ls.length>3?` · +${ls.length-3}`:''),bits}})}
 // tabela de itens (elementos) da etapa: usada no painel e na tela "Itens da Etapa"
 function tabelaElems(o,et,filtro=''){const f=filtro.trim().toLowerCase(),its=elemsEt(et).filter(x=>!f||`${x.num} ${x.desc} ${x.elem} ${x.resumo}`.toLowerCase().includes(f)),te=totEtapa(o,et);
  return `<div class="scroll itens-et"><table class="stack"><thead><tr><th>Item</th><th>Descrição</th><th class="n">Quantidade</th><th class="n">Peso (kg)</th><th class="n">Valor Unit. (R$)</th><th class="n">Valor Total (R$)</th><th></th></tr></thead><tbody>
@@ -2370,10 +2376,10 @@ function difElem(ant,DRx,elem,n){const out=[],m=v=>mt(v),CAMPOS=[['pos','Posiç�
  if(elem!==ant.elem)out.push(`nome ${ant.elem} → ${elem}`);if(n!==ant.n)out.push(`quantidade ${ant.n} → ${n}`);if((DRx.desc||'')!==(ant.desc||''))out.push(`descrição "${ant.desc||'—'}" → "${DRx.desc||'—'}"`);
  const A=new Map(ant.ls.map(l=>[l.id,l]));
  const gv=new Set();// grupo de variáveis: uma linha só no histórico
- for(const l of DRx.ls){const o=A.get(l.id);if(!o){if(l.varGrupo){if(!gv.has(l.varGrupo)){gv.add(l.varGrupo);out.push(`N${l.pos} incluída: ${l.varN} variáveis de ${(l.varK||'a').toUpperCase()} ${mt(l.varMin)} a ${mt(l.varMax)} (${fmtNome(l.fmt)} Ø${bitTxt(l.bit)})`)}}else out.push(`N${l.pos} incluída (${fmtNome(l.fmt)} Ø${bitTxt(l.bit)})`);continue}A.delete(l.id);
+ for(const l of DRx.ls){const o=A.get(l.id);if(!o){if(l.varGrupo){if(!gv.has(l.varGrupo)){gv.add(l.varGrupo);out.push(`${posTxt(l)} incluída: ${l.varN} variáveis de ${(l.varK||'a').toUpperCase()} ${mt(l.varMin)} a ${mt(l.varMax)} (${fmtNome(l.fmt)} Ø${bitTxt(l.bit)})`)}}else out.push(`${posTxt(l)} incluída (${fmtNome(l.fmt)} Ø${bitTxt(l.bit)})`);continue}A.delete(l.id);
   const ch=CAMPOS.filter(([k])=>String(o[k]??'')!==String(l[k]??'')&&!(['gan','a','b','c'].includes(k)&&(+o[k]||0)===(+l[k]||0))).map(([k,nm,f])=>`${nm} ${f(o[k])} → ${f(l[k])}`);
-  if(ch.length)out.push(`N${l.pos}: ${ch.join(', ')}`)}
- for(const o of A.values()){if(o.varGrupo){if(gv.has('x'+o.varGrupo))continue;gv.add('x'+o.varGrupo)}out.push(`N${o.pos}${o.varGrupo?' (variáveis)':''} excluída`)}
+  if(ch.length)out.push(`${posTxt(l)}: ${ch.join(', ')}`)}
+ for(const o of A.values()){if(o.varGrupo){if(gv.has('x'+o.varGrupo))continue;gv.add('x'+o.varGrupo)}out.push(`${posTxt(o)}${o.varGrupo?' (variáveis)':''} excluída`)}
  return out.length?`Item ${elem}: ${out.join('; ')}`:''}
 function tabelaHist(et){const h=[...(et.hist||[])].reverse();
  return h.length?`<div class="scroll"><table class="stack hist-t"><thead><tr><th>Data</th><th>Usuário</th><th>Alteração</th></tr></thead><tbody>${h.map(x=>`<tr><td style="white-space:nowrap">${dtHora(x.d)}</td><td><b>${esc(nomeUsr(x.u)||'—')}</b></td><td>${esc(x.t)}</td></tr>`).join('')}</tbody></table></div>`
@@ -2418,7 +2424,7 @@ function mudaDR(t){const v=t.value;
  else if(t.dataset.dp!=null){const l=DR.ls[+t.dataset.dp];let k=t.dataset.k,v=t.value;if(!l)return;
   // código do formato: ao digitar um código que existe, troca o formato (ex.: 04 = Estribo)
   const porCod=k==='fcod';if(porCod){const f=fmtPorCod(v);if(!f||f===l.fmt)return;k='fmt';v=f}
-  if(k==='pos')l.pos=+v.replace(/\D/g,'')||l.pos;else if(k==='aco')l.aco=v;else if(k==='dsc')l.dsc=v.trim()||undefined;else if(k==='fmt')l.fmt=v;
+  if(k==='pos'){const d=v.replace(/\D/g,'');l.pos=d?+d:''}else if(k==='aco')l.aco=v;/* posição N é opcional: apagar deixa a peça sem N */else if(k==='dsc')l.dsc=v.trim()||undefined;else if(k==='fmt')l.fmt=v;
   // gancho: vazio ou igual à regra = segue a regra da empresa; outro valor = medida própria desta peça
   else if(k==='gan'){const g=String(v).trim()===''?0:deM(v);if(g>0&&g!==ganRegra(l))l.gan=g;else delete l.gan}
   else l[k]=[...LETRAS].includes(k)?deM(v):+String(v).replace(',','.')||0;
@@ -2571,7 +2577,7 @@ function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar(
  else if(DR.aba==='resumo'){const rb={};for(const l of ls){const x=rb[l.bit]??={pc:0,kg:0,v:0};x.pc+=l.q;x.kg+=pesoCobr({...l,qtd:l.q});x.v+=valorLinha(l,sv)}
   corpo=`<div class="scroll"><table><thead><tr><th>Bitola</th><th class="n">Peças</th><th class="n">Peso (kg)</th><th class="n">Aço (R$/kg)</th><th class="n">Corte e dobra (R$/kg)</th>${sv==='arm'?'<th class="n">Armado (R$/kg)</th>':''}<th class="n">Total (R$/kg)</th><th class="n">Valor</th></tr></thead><tbody>
   ${Object.keys(rb).map(Number).sort((a,b)=>a-b).map(b=>{const x=rb[b],t=tabBit(b);return `<tr><td>Ø ${bitTxt(b)}</td><td class="n">${nf(x.pc)}</td><td class="n">${nf(x.kg,2)}</td><td class="n">${nf(+t.aco||0,2)}</td><td class="n">${nf(precoServ('cd'),2)}</td>${sv==='arm'?`<td class="n">${nf(precoServ('arm'),2)}</td>`:''}<td class="n"><b>${nf(precoBit(b,sv),2)}</b></td><td class="n"><b>${brl(x.v)}</b></td></tr>`}).join('')}</tbody></table></div><p class="note">Serviço da etapa: <b>${SERV[sv]}</b>. Preços por kg em Regras e preços.</p>`}
- else corpo=`<div class="des-grid">${ls.map(l=>`<figure><div>${+l.a>0&&l.fmt?desenho(l):'<span class="muted">sem medidas</span>'}</div><figcaption><b>N${esc(l.pos)}</b> · Ø${bitTxt(l.bit)} · ${esc(fmtNome(l.fmt))}<br><span class="note">corte ${mt(l.comp)} m · ${nf(l.qe)} por elemento</span></figcaption></figure>`).join('')}</div>`;
+ else corpo=`<div class="des-grid">${ls.map(l=>`<figure><div>${+l.a>0&&l.fmt?desenho(l):'<span class="muted">sem medidas</span>'}</div><figcaption><b>${esc(posTxt(l))}</b> · Ø${bitTxt(l.bit)} · ${esc(fmtNome(l.fmt))}<br><span class="note">corte ${mt(l.comp)} m · ${nf(l.qe)} por elemento</span></figcaption></figure>`).join('')}</div>`;
  const ab=[['pecas','Peças do elemento','lista'],['resumo','Resumo','resumo'],['desenho','Desenho','imagem']];
  modal(`<div class="mx-h">${ico('camadas','i34')}<div><h2>Detalhes do Item – <em id="deNome">${esc(nome)}</em></h2><p>Etapa: ${esc(et.nome)}${et.rom?` <span>|</span> ${romTxt(et.rom)}`:''} <span>|</span> Item: ${DR.num}${DR.novo?' (novo)':''}</p></div><button class="mx-x" data-act="voltarEtapa" aria-label="Voltar para os itens da etapa">✕</button></div>
  <div class="mx-b"><div class="mx-strip el">
@@ -2589,7 +2595,7 @@ const pedDaEt=(o,et)=>et.pedido?S.pedidos.find(x=>x.orc===o.id&&+x.num===+et.ped
 const codCli=id=>{const i=S.clientes.findIndex(c=>c.id===id);return i>=0?String(i+1).padStart(5,'0'):'—'};
 function vsPrincipal(o,et){const c=cli(o.cli),ed=et.status!=='Fechada',ls=ordLinhas(et.linhas),its=elemsEt(et),nEl=Object.fromEntries(its.map(x=>[x.elem,x]));
  if(!ls.some(l=>l.id===OSSEL))OSSEL=ls[0]?ls[0].id:null;const l=ls.find(x=>x.id===OSSEL),it=l&&nEl[l.elem],sv=SERV[et.serv||'cd'].toUpperCase();
- const desc=`PED${et.rom?nf(+et.rom):''} - ${String(et.nome).toUpperCase()}${it&&it.n>1?` ${it.n} X`:''} ${String(o.obra||'').toUpperCase()}${(et.serv||'cd')==='arm'?' P/ ARMAR':' P/ MONTAR'}`;
+ const desc=`PED${et.rom?nf(+et.rom):''} - ${String(et.nome).toUpperCase()}${it&&it.n>1?` ${it.n} X`:''} ${String(o.obra||'').toUpperCase()}`;
  const p=pedDaEt(o,et),btP=(act,txt,extra='')=>`<button class="vs-rel" data-act="${act}" data-o="${o.id}" data-et="${et.id}"${p?` data-id="${p.id}"`:''}${extra}>${PRN}${txt}</button>`;
  const meds=l?[...medDe(l.fmt)]:[],varK=l&&l.varGrupo?(l.varK||'a'):null;
  const ob=l?obsPeca3(l,ctxObs(o,et,l.elem)):['','',''];
@@ -2599,8 +2605,8 @@ function vsPrincipal(o,et){const c=cli(o.cli),ed=et.status!=='Fechada',ls=ordLin
   <div class="vs-lin"><span class="vs-lb">${ico('pasta')}<b>Pedido</b></span><span class="vs-cod">${nf(+o.num)}</span><button class="vs-lupa" data-act="vsSelPed" data-o="${o.id}" data-et="${et.id}" title="Pedidos deste cliente" aria-label="Pedidos deste cliente">${ico('busca')}</button><span class="vs-txt">${esc(desc)}</span>
    <button class="vs-selped" data-act="vsSelPed" data-o="${o.id}" data-et="${et.id}">${ico('busca')}Seleciona Pedido</button></div></div>
  <div class="vs-meio"><div class="vs-grade"><table class="vs-t"><thead><tr><th>O.S.</th><th>Descrição</th><th>Conjunto</th><th>Nome</th><th>Qtde</th><th>Desenho</th><th>Posição</th><th>Bitola</th><th>Aço</th><th>Qtde</th><th>Compr. (m)</th></tr></thead><tbody>
-  ${ls.map((x,i)=>{const e=nEl[x.elem];return `<tr class="${x.id===OSSEL?'on':''}" data-act="vsSel" data-id="${x.id}" tabindex="0" aria-selected="${x.id===OSSEL}"><td class="n">${i+1}</td><td>${(et.serv||'cd')==='arm'?'ARMADO':'CORTE DOBRA'}</td><td>${esc(x.elem||'')}</td><td>${esc(e&&e.desc!==x.elem?e.desc:'')}</td><td class="n">${nf(e?e.n:1)}</td>
-   <td class="n">${esc(codFmt(x.fmt))}</td><td>N${esc(x.pos)}${x.varGrupo?` <small>VAR ${x.varIdx}/${x.varN}</small>`:''}</td><td class="n">${nf(+x.bit,1)}</td><td>${acoDe(x)}</td><td class="n">${nf(+x.q||0)}</td><td class="n">${mt(x.comp)}</td></tr>`}).join('')||'<tr><td colspan="11" class="muted" style="padding:14px">Nenhuma peça nesta etapa. Clique em Incluir.</td></tr>'}</tbody></table></div>
+  ${ls.map((x,i)=>{const e=nEl[x.elem];return `<tr class="${x.id===OSSEL?'on':''}" data-act="vsSel" data-id="${x.id}" tabindex="0" aria-selected="${x.id===OSSEL}" title="Clique para ver a peça; dois cliques para alterar"><td class="n">${i+1}</td><td>${(et.serv||'cd')==='arm'?'ARMADO':'CORTE DOBRA'}</td><td>${esc(x.elem||'')}</td><td>${esc(e&&e.desc!==x.elem?e.desc:'')}</td><td class="n">${nf(e?e.n:1)}</td>
+   <td class="n">${esc(codFmt(x.fmt))}</td><td>${esc(posTxt(x))}${x.varGrupo?` <small>VAR ${x.varIdx}/${x.varN}</small>`:''}</td><td class="n">${nf(+x.bit,1)}</td><td>${acoDe(x)}</td><td class="n">${nf(+x.q||0)}</td><td class="n">${mt(x.comp)}</td></tr>`}).join('')||'<tr><td colspan="11" class="muted" style="padding:14px">Nenhuma peça nesta etapa. Clique em Incluir.</td></tr>'}</tbody></table></div>
   <div class="vs-box vs-rels"><h4>${ico('lista')}Relatórios</h4>${btP('vsResumo','Imprime Resumo de Entrega')}${btP('vsRomaneio','Imprime Romaneio')}${btP('vsOS','Imprime Ordens de Serviço')}
    ${p?'':`<p class="note">Romaneio e ordens de serviço: feche a etapa (gera o pedido) pelo menu ⋯.</p>`}</div></div>
  <div class="vs-obs-l"><div class="vs-box vs-obs"><h4>${ico('obs')}Observações</h4>${ob.map(t=>`<div class="vs-ob">${esc(t||'')}</div>`).join('')}</div>
@@ -2684,6 +2690,9 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.pvf==='q'){PVF.q=t.value;const p=t.selectionStart;render();const i=$('#pvQ');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT')return;if(t.dataset.pvf){PVF[t.dataset.pvf]=t.value;PVSEL=null;render()}else if(VD&&t.dataset.vd)VD[t.dataset.vd]=t.value;else if(VD&&(t.id==='naBit'||t.id==='naServ')){const q=$('#naQtd');if(q)q.dispatchEvent(new Event('input',{bubbles:true}))}});
 document.addEventListener('dblclick',e=>{const tr=e.target.closest&&e.target.closest('tr[data-act=selPV]');if(tr)A.editPV({dataset:{id:tr.dataset.id}})});
+// quadro da etapa: dois cliques (ou Enter) numa peça da grade de O.S. abre a alteração (Detalhes do Item já nessa peça)
+document.addEventListener('dblclick',e=>{const tr=e.target.closest&&e.target.closest('tr[data-act=vsSel]');if(!tr)return;OSSEL=tr.dataset.id;const b=document.querySelector('[data-act=vsAlterar]');if(b)A.vsAlterar(b)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const tr=e.target.closest&&e.target.closest('tr[data-act=vsSel]');if(!tr)return;e.preventDefault();OSSEL=tr.dataset.id;const b=document.querySelector('[data-act=vsAlterar]');if(b)A.vsAlterar(b)});
 // quadro da etapa: data do planilhamento e setas na grade de O.S.
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vsdata)return;const o=orc(t.dataset.o),et=o&&etapaOrc(o,t.dataset.vsdata);if(!et||et.status==='Fechada')return;et.dataPlan=t.value;save();toast('Data do planilhamento salva')});
 document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('tr[data-act=vsSel]');if(!tr||(e.key!=='ArrowDown'&&e.key!=='ArrowUp'))return;e.preventDefault();const nx=e.key==='ArrowDown'?tr.nextElementSibling:tr.previousElementSibling;if(nx&&nx.dataset.id)A.vsSel(nx)});
@@ -2780,11 +2789,12 @@ const A={
  vsAlterar(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et),l=et&&et.linhas.find(x=>x.id===OSSEL);if(!l)return;
   A.verElem({dataset:{o:o.id,et:et.id,el:l.elem}});const i=DR?DR.ls.findIndex(x=>x.id===l.id):-1;if(i>=0){DR.sel=i;telaElemFicha()}},
  vsDuplicar(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et),l=et&&et.linhas.find(x=>x.id===OSSEL);if(!l||et.status==='Fechada')return;
-  const pos=Math.max(0,...et.linhas.map(x=>+x.pos||0))+1,{varGrupo,varIdx,varN,varMin,varMax,varEsp,varDob,varTab,varK,...c}=l,nv={...c,id:uid(),pos,edit:true};
-  et.linhas.splice(et.linhas.indexOf(l)+1,0,nv);logEt(et,`Item ${l.elem}: N${l.pos} duplicada como N${pos}`);OSSEL=nv.id;save();render();toast(`Peça duplicada como N${pos}`)},
+  perguntaQtd(`Quantas cópias da peça ${posTxt(l)} (${l.elem}, Ø${bitTxt(l.bit)}, ${fmtNome(l.fmt)})?`,n=>{
+   const novas=Array.from({length:n},()=>({...JSON.parse(JSON.stringify(l)),id:uid(),edit:true}));et.linhas.splice(et.linhas.indexOf(l)+1,0,...novas);
+   logEt(et,`Item ${l.elem}: ${posTxt(l)} duplicada ${n} vez(es)`);OSSEL=novas[novas.length-1].id;save();render();toast(`${n} cópia(s) da peça ${posTxt(l)}`)},true)},
  vsExcluir(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et),l=et&&et.linhas.find(x=>x.id===OSSEL);if(!l||et.status==='Fechada')return;
-  confirmar(`Excluir a peça N${l.pos} (${l.elem}, Ø${bitTxt(l.bit)}, ${fmtNome(l.fmt)})?`,()=>{et.linhas=et.linhas.filter(x=>x!==l);
-   if(et.elems&&!et.linhas.some(x=>x.elem===l.elem))delete et.elems[l.elem];logEt(et,`Item ${l.elem}: N${l.pos} excluída`);OSSEL=null;save();render();toast(`N${l.pos} excluída`)})},
+  confirmar(`Excluir a peça ${posTxt(l)} (${l.elem}, Ø${bitTxt(l.bit)}, ${fmtNome(l.fmt)})?`,()=>{et.linhas=et.linhas.filter(x=>x!==l);
+   if(et.elems&&!et.linhas.some(x=>x.elem===l.elem))delete et.elems[l.elem];logEt(et,`Item ${l.elem}: ${posTxt(l)} excluída`);OSSEL=null;save();render();toast(`${posTxt(l)} excluída`)})},
  vsResumo(e){const o=orc(e.dataset.o);printOrc(o,[etapaOrc(o,e.dataset.et)])},
  vsRomaneio(e){const p=e.dataset.id&&ped(e.dataset.id);if(!p)return toast('Feche a etapa (gera o pedido) para imprimir o romaneio');romaneioCorte(p,'rom')},
  vsOS(e){const p=e.dataset.id&&ped(e.dataset.id);if(!p)return toast('Feche a etapa (gera o pedido) para imprimir as ordens de serviço');romaneioCorte(p,'etq')},
@@ -2975,11 +2985,12 @@ Object.assign(A,{
   const grp=l.varGrupo?DR.ls.filter(x=>x.varGrupo===l.varGrupo).sort((a,b)=>(a.varIdx||0)-(b.varIdx||0)):null;
   VR={k,modo:'lista',lista:grp?grp.map(x=>mt(x[k])).join(' '):(+l[k]>0?mt(l[k]):''),de:'',ate:'',n:'',qe:String(l.qe||'')};telaVar()},
  selPeca(e){DR.sel=+e.dataset.i;telaElemFicha();const r=$('#fl-'+DR.sel);if(r)r.focus({preventScroll:true})},
- dupPecaEl(){const l=DR.ls[DR.sel];if(!l)return;const nv=pecaNova(etapaOrc(orc(DR.o),DR.et),DR.ls);
-  const {varGrupo,varIdx,varN,varMin,varMax,varEsp,varDob,varTab,compProj,...c}=l;DR.ls.splice(DR.sel+1,0,{...c,id:nv.id,pos:nv.pos,_m:true});DR.sel++;telaElemFicha();toast(`Peça duplicada como N${nv.pos}`)},
+ // duplicar: cópia IDÊNTICA (mesmo N e tudo igual), quantas vezes o usuário pedir
+ dupPecaEl(){const l=DR.ls[DR.sel];if(!l)return;perguntaQtd(`Quantas cópias da peça ${posTxt(l)}${l.fmt?' ('+descPeca(l)+')':''}?`,n=>{
+  const novas=Array.from({length:n},()=>({...JSON.parse(JSON.stringify(l)),id:uid(),_m:true}));DR.ls.splice(DR.sel+1,0,...novas);DR.sel+=n;telaElemFicha();toast(`${n} cópia(s) da peça ${posTxt(l)}`)},true)},
  salvarElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et||et.status==='Fechada')return;
   if(!DR.ls.length)return toast('O item precisa de pelo menos uma peça');
-  {const j=DR.ls.findIndex(l=>!(+l.pos>0)||!l.fmt||!(+l.a>0)||!(+l.qe>0));if(j>=0){DR.sel=j;telaElemFicha();return toast('Cada peça precisa de posição, formato, medida A e quantidade por elemento')}}
+  {const j=DR.ls.findIndex(l=>!l.fmt||!(+l.a>0)||!(+l.qe>0));if(j>=0){DR.sel=j;telaElemFicha();return toast('Cada peça precisa de formato, medida A e quantidade por elemento (a posição N é opcional)')}}
   const n=Math.max(1,Math.round(+DR.n)||1),elem=(DR.elem.trim().toUpperCase()||DR.desc.trim().toUpperCase()||'ITEM '+DR.num);
   if(elem!==DR.elemOrig&&et.linhas.some(l=>l.elem===elem))return toast(`Já existe um item com o elemento ${elem} nesta etapa`);
   const ids=new Set(DR.ls.map(l=>l.id));et.linhas=et.linhas.filter(l=>l.elem!==DR.elemOrig||!DR.elemOrig);
@@ -3032,7 +3043,7 @@ Object.assign(A,{
   <p class="row"><button class="p" id="fEtOk">Gerar pedido</button><button data-act="fechar">Cancelar</button></p>`);
   $('#fEtOk').onclick=()=>{const num=Math.max(0,...S.pedidos.map(p=>+p.num||0))+1;
    S.pedidos.push({id:uid(),num,cli:o.cli,obra:`${o.obra} — ${et.nome}`,entrega:$('#fEnt').value||hoje(),data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',precoKg:te.kgC?Math.round((te.valor-te.valorMat)/te.kgC*10000)/10000:0,...((et.mats||[]).length?{mats:et.mats.map(m=>({nome:m.nome,un:m.un,qtd:+m.qtd||0,preco:precoMatEt(et,m)}))}:{}),serv:et.serv||'cd',orc:o.id,etapa:et.nome,...(et.rom?{rom:et.rom}:{}),...(o.vend?{vend:o.vend}:{}),origem:'Orçamento #'+o.num,arquivos:[...(et.arquivos||[])],refs:[...(et.refs||[])],
-    pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,...medsExtra(l),obs3:obsPeca3(l,ctxObs(o,et,l.elem)),dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))});
+    pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:l.pos?'N'+l.pos:'',bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,...medsExtra(l),obs3:obsPeca3(l,ctxObs(o,et,l.elem)),dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))});
    (et.mats||[]).forEach(m=>m.preco=precoMatEt(et,m));// preço do material fica guardado na etapa fechada
    Object.assign(et,{status:'Fechada',pedido:num,fechadaEm:hoje(),fechadaPor:USR&&USR.email||''});logEt(et,`Etapa fechada · pedido #${num} gerado (${nf(te.kgC,1)} kg · ${brl(te.valor)})`);save();fechar();render();toast(`${et.nome} fechada · pedido #${num} criado`)}},
  impLev(){const c=cli($('#iCli')?.value||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
