@@ -175,6 +175,7 @@ button.vs-selped{display:inline-flex;align-items:center;gap:8px;background:var(-
 button.vs-inc{background:#2e9e44;border-color:#2e9e44;color:#fff}button.vs-alt{background:color-mix(in srgb,var(--blue) 14%,var(--bg));border-color:color-mix(in srgb,var(--blue) 40%,var(--line));color:var(--blue)}
 button.vs-dup{background:var(--blue);border-color:var(--blue);color:#fff}button.vs-exc{background:color-mix(in srgb,#e53935 14%,var(--bg));border-color:color-mix(in srgb,#e53935 45%,var(--line));color:light-dark(#c62828,#ff8a80)}
 .vs-acoes button:disabled{opacity:.45;cursor:not-allowed}
+.mx-b.vs-mb{padding:0}.vs-mb .vs-tabs{padding:10px 18px 0}.mx-h .pill,.mx-h [class*=pill]{flex:none}
 .vs-baixo{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(220px,1.3fr) minmax(220px,1fr) 210px;gap:10px;align-items:stretch}
 .vs-conj b{display:block;font-size:15px}
 .vs-des{display:flex;justify-content:center;align-items:center;min-height:120px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#000;padding:6px}.vs-des svg,.vs-des svg.dz{width:100%;max-width:300px;height:auto;max-height:150px}
@@ -885,7 +886,7 @@ function shapeSvg(p){const s='stroke="currentColor" stroke-width="4" fill="none"
 
 // ---------- modal ----------
 // cls 'larga' = telas grandes do orçamento (sem foco automático para não pular a tela)
-function modal(html,cls){const b=$('#mbox'),aberto=$('#modal').classList.contains('on')&&b.className===(cls||'');b.className=cls||'';b.innerHTML=html;$('#modal').classList.add('on');
+function modal(html,cls){const b=$('#mbox');delete b.dataset.vs;delete b.dataset.itens;const aberto=$('#modal').classList.contains('on')&&b.className===(cls||'');b.className=cls||'';b.innerHTML=html;$('#modal').classList.add('on');
  if(cls){if(!aberto)$('#modal').scrollTop=0;return}const f=$('#mbox input,#mbox select');if(f)f.focus()}
 function fechar(){FE=null;VD=null;$('#modal').classList.remove('on');$('#mbox').innerHTML='';$('#mbox').className='';if(typeof DR!=='undefined')DR=null;if(pendRender)render()}
 // confirmação em janela própria, POR CIMA da tela aberta: Cancelar volta para onde estava sem perder nada.
@@ -2387,7 +2388,14 @@ function tabelaHist(et){const h=[...(et.hist||[])].reverse();
 let abaEtM='itens';
 // ----- tela "Itens da Etapa" (abre ao clicar na etapa) -----
 let buscaItem='';
-function telaEtapa(oid,etid){const o=orc(oid),et=o&&etapaOrc(o,etid);if(!et)return fechar();const te=totEtapa(o,et),ed=et.status!=='Fechada',sv=et.serv||'cd',tot=elemsEt(et).reduce((a,x)=>a+x.n,0);
+// ----- ao abrir a etapa: janela com a tela "Principal" (estilo V SOFT, guardada a pedido do usuário) -----
+// A janela antiga "Itens da Etapa" (valores, serviço, materiais, histórico) abre pelo botão Conferência (telaEtapa(o,et,true)).
+function telaEtapaVS(oid,etid){const o=orc(oid),et=o&&etapaOrc(o,etid);if(!et)return fechar();
+ const mb=$('#mbox'),mesma=$('#modal').classList.contains('on')&&mb.dataset.vs===etid,st=mesma?$('#modal').scrollTop:0,g0=$('.vs-grade'),gs=mesma&&g0?g0.scrollTop:0;
+ modal(`<div class="mx-h">${ico(et.nome,'i34')}<div><h2>Etapa – <em>${esc(et.nome)}</em></h2><p>Orçamento #${o.num}${et.rom?` <span>|</span> ${romTxt(et.rom)}`:''} <span>|</span> ${esc(cli(o.cli).nome)}</p></div>${pillSit(et)}<button class="mx-x" data-act="fechar" aria-label="Fechar">✕</button></div>
+ <div class="mx-b vs-mb"><div class="vs-tabs"><button class="on" type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Principal</button></div>${vsPrincipal(o,et)}</div>`,'larga');
+ mb.dataset.o=oid;mb.dataset.et=etid;mb.dataset.vs=etid;if(mesma){$('#modal').scrollTop=st;const g=$('.vs-grade');if(g)g.scrollTop=gs}}
+function telaEtapa(oid,etid,conf){const o=orc(oid),et=o&&etapaOrc(o,etid);if(!et)return fechar();{const mb=$('#mbox');if(!conf&&!($('#modal').classList.contains('on')&&mb.dataset.itens===String(etid)))return telaEtapaVS(oid,etid)}/* abrir a etapa = tela Principal; Itens da Etapa só pela Conferência (ou já aberta) */const te=totEtapa(o,et),ed=et.status!=='Fechada',sv=et.serv||'cd',tot=elemsEt(et).reduce((a,x)=>a+x.n,0);
  modal(`<div class="mx-h">${ico(et.nome,'i34')}<div><h2>Itens da Etapa – <em>${esc(et.nome)}</em></h2><p>Orçamento #${o.num}${et.rom?` <span>|</span> ${romTxt(et.rom)}`:''}</p></div><button class="mx-x" data-act="fechar" aria-label="Fechar">✕</button></div>
  <div class="mx-b"><div class="mx-strip"><div>${ico('predio')}<span>Cliente<b>${esc(cli(o.cli).nome)}</b></span></div><div>${ico('pasta')}<span>Obra<b>${esc(o.obra)}</b></span></div><div>${ico('camadas')}<span>Etapa<b>${esc(et.nome)}</b></span></div>
   <div>${ico('hash')}<span>Total de ${esc(et.nome)}<b class="g">${nf(tot)} un</b></span></div><div>${ico('valor')}<span>Valor da Etapa<b class="g">${brl(te.valor)}</b></span></div></div>
@@ -2399,7 +2407,7 @@ function telaEtapa(oid,etid){const o=orc(oid),et=o&&etapaOrc(o,etid);if(!et)retu
   ${ed?`<button class="p novo" data-act="verElem" data-o="${o.id}" data-et="${et.id}" data-el="">${ico('mais')}Adicionar item</button>`:''}</div>
  ${avisoPreco(te)}<div id="mxItens">${tabelaElems(o,et,buscaItem)}</div>${secMats(et,ed)}
  <p class="note">${sv==='arm'?'Armado: aço + corte e dobra + armado':'Corte e dobra: aço + corte e dobra'} — preços por kg de cada bitola em <a href="#regras" data-act="fechar">Regras e preços</a>.${ed?'':' Etapa fechada: só consulta.'}</p></div>`}`,'larga');
- $('#mbox').dataset.o=oid;$('#mbox').dataset.et=etid}
+ $('#mbox').dataset.o=oid;$('#mbox').dataset.et=etid;$('#mbox').dataset.itens=etid}
 // ----- tela "Detalhes do Item": edita descrição, quantidade de elementos e as peças (medidas, bitola, formato, quantidade) -----
 // DR = rascunho do item aberto (só vai para o orçamento em "Salvar alterações"); qe = quantidade da peça por elemento
 let DR=null;
@@ -2563,7 +2571,7 @@ function irPara(h,fn){if(location.hash==='#'+h){fn()}else{POS_HASH=fn;location.h
 function irPS(){if(!PS)return;const painel=!!PS.painel,x=pedidosCli(PS.cli).find(y=>y.k===PS.sel);if(!x)return toast('Escolha um pedido na lista');
  const vai=()=>{fechaPS();fechar();
   if(x.p)return irPara('pedidos',()=>reabrirPed(x.p.id));
-  irPara('orcamentos',()=>{orcAberto=x.o.id;etSel=x.et.id;abaEt='resumo';buscaItem='';abaEtM='itens';OSSEL=null;render();if(painel)return toast(`Orçamento #${x.o.num} · ${x.desc}`);const it=elemsEt(x.et)[0];
+  irPara('orcamentos',()=>{orcAberto=x.o.id;etSel=x.et.id;abaEt='resumo';buscaItem='';abaEtM='itens';OSSEL=null;render();if(painel){telaEtapaVS(x.o.id,x.et.id);return toast(`Orçamento #${x.o.num} · ${x.desc}`)}const it=elemsEt(x.et)[0];
    if(it)A.verElem({dataset:{o:x.o.id,et:x.et.id,el:it.elem}});else telaEtapa(x.o.id,x.et.id);toast(`Orçamento #${x.o.num} · ${x.desc}`)})};
  // item com alterações ainda não salvas: pergunta antes de sair
  const mudou=DR&&DR.ant&&(DR.ls.some(l=>l._m)||DR.ls.length!==DR.ant.ls.length||(DR.desc||'')!==(DR.ant.desc||'')||+DR.n!==+DR.ant.n||(DR.elem||'')!==(DR.ant.elem||''));
@@ -2619,9 +2627,9 @@ function vsPrincipal(o,et){const c=cli(o.cli),ed=et.status!=='Fechada',ls=ordLin
   <div class="vs-box vs-parc"><span class="vs-vert">PARCIAIS</span><div><table class="vs-med"><thead><tr><th colspan="3">Medidas</th></tr></thead><tbody>
    ${l?meds.map(m=>`<tr><th>${m.toUpperCase()}</th><td class="n">${mt(l[m])}</td><td>${varK===m?'Variável':'Exata'}</td></tr>`).join('')+(temGan(l.fmt)?`<tr><th>G</th><td class="n">${mt(ganPeca(l))}</td><td>${+l.gan>0?'Exata':'Regra'}</td></tr>`:''):''}</tbody></table>
    <label class="vs-var"><input type="checkbox" ${l&&l.varGrupo?'checked':''} disabled> Variáveis</label></div></div>
-  <div class="vs-dir"><button class="vs-conf" data-act="abrirEtapa" data-o="${o.id}" data-et="${et.id}">${ico('lista')}Conferência</button>
+  <div class="vs-dir"><button class="vs-conf" data-act="vsConf" data-o="${o.id}" data-et="${et.id}" title="Itens da etapa com valores, serviço, materiais e histórico">${ico('lista')}Conferência</button>
    <label class="vs-data">${ico('relogio')}<span>Data do Planilhamento<input type="date" data-vsdata="${et.id}" data-o="${o.id}" value="${esc(et.dataPlan||String(et.criado||'').slice(0,10)||'')}"${ed?'':' disabled'}></span></label></div></div>
- <div class="vs-fim"><button data-act="voltarOrc">${ico('seta')}Fechar</button></div></div>`}
+ <div class="vs-fim"><button data-act="fechar">${ico('seta')}Fechar</button></div></div>`}
 function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),ed=et.status!=='Fechada';
  const abas=[['resumo','Resumo','resumo'],['itens','Itens','lista'],['materiais','Materiais','materiais'],['estudos','Estudos','estudos']];
  const ord=ordLinhas(et.linhas);
@@ -2696,7 +2704,7 @@ function trocaEmpresa(e,nova){e=nova?codEmp(e):String(e||'').trim();if(!e)return
 const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
  fecharEtapa:'fechar',perderEtapa:'fechar',reabrirEtapa:'fechar',vsExcluir:'excluir',confPlano:'producao',planoRolo:'producao',novoRom:'producao',tudoPronto:'producao',avanca:'producao'};
 const semPerm=()=>toast('Sem permissão para isso. Peça ao gerente da empresa para liberar.');
-function render(){pendRender=false;atualizaBits();if(S.orcamentos&&numeraEtapas())save();aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa()}
+function render(){pendRender=false;atualizaBits();if(S.orcamentos&&numeraEtapas())save();aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa();{const mb=$('#mbox');if(mb&&mb.dataset.vs&&$('#modal').classList.contains('on'))telaEtapaVS(mb.dataset.o,mb.dataset.vs)}/* tela Principal aberta: acompanha as mudanças */}
 window.addEventListener('hashchange',()=>{if($('#modal').classList.contains('on'))fechar();while(fechaConf());render();scrollTo(0,0);if(POS_HASH){const fn=POS_HASH;POS_HASH=null;fn()}});
 // Pedido de Venda: filtros da lista, campos do rascunho (sem redesenhar, o cursor fica no campo), dois cliques para alterar, Enter inclui o item
 document.addEventListener('input',e=>{const t=e.target;
@@ -2798,6 +2806,7 @@ const A={
   confirmar(`Excluir o pedido de venda nº ${nf(+v.num)} (${cli(v.cli).nome})? Esse número não será usado de novo.`,()=>{S.vendas=S.vendas.filter(x=>x!==v);PVSEL=null;save();render();toast(`Pedido de venda nº ${nf(+v.num)} excluído`)})},
  printPV(e){const v=(S.vendas||[]).find(x=>x.id===e.dataset.id);if(v)imprimePV(v)},
  // quadro da etapa (estilo V SOFT): escolher peça, seleciona pedido, incluir/alterar (abre os Detalhes do Item), duplicar, excluir, relatórios
+ vsConf(e){telaEtapa(e.dataset.o,e.dataset.et,true)},
  vsSel(e){OSSEL=e.dataset.id;const g=$('.vs-grade'),st=g?g.scrollTop:0;render();const g2=$('.vs-grade');if(g2)g2.scrollTop=st;const r=document.querySelector(`tr[data-act=vsSel][data-id="${OSSEL}"]`);if(r)r.focus({preventScroll:true})},
  vsSelPed(e){const o=orc(e.dataset.o);if(!o)return;const k='et:'+o.id+':'+e.dataset.et;PS={cli:o.cli,sel:k,atual:k,painel:true};telaPS()},
  vsIncluir(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et);if(!et||et.status==='Fechada')return;const l=et.linhas.find(x=>x.id===OSSEL);
@@ -2810,7 +2819,7 @@ const A={
    logEt(et,`Item ${l.elem}: ${posTxt(l)} duplicada ${n} vez(es)`);OSSEL=novas[novas.length-1].id;save();render();toast(`${n} cópia(s) da peça ${posTxt(l)}`)},true)},
  vsExcluir(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et),l=et&&et.linhas.find(x=>x.id===OSSEL);if(!l||et.status==='Fechada')return;
   confirmar(`Excluir a peça ${posTxt(l)} (${l.elem}, Ø${bitTxt(l.bit)}, ${fmtNome(l.fmt)})?`,()=>{et.linhas=et.linhas.filter(x=>x!==l);
-   if(et.elems&&!et.linhas.some(x=>x.elem===l.elem))delete et.elems[l.elem];logEt(et,`Item ${l.elem}: ${posTxt(l)} excluída`);OSSEL=null;save();render();toast(`${posTxt(l)} excluída`)})},
+   if(et.elems&&!et.linhas.some(x=>x.elem===l.elem))delete et.elems[l.elem];logEt(et,`Item ${l.elem}: ${posTxt(l)} excluída`);OSSEL=null;save();render();toast(`${posTxt(l)} excluída`)},true)},
  vsResumo(e){const o=orc(e.dataset.o);printOrc(o,[etapaOrc(o,e.dataset.et)])},
  vsRomaneio(e){const p=e.dataset.id&&ped(e.dataset.id);if(!p)return toast('Feche a etapa (gera o pedido) para imprimir o romaneio');romaneioCorte(p,'rom')},
  vsOS(e){const p=e.dataset.id&&ped(e.dataset.id);if(!p)return toast('Feche a etapa (gera o pedido) para imprimir as ordens de serviço');romaneioCorte(p,'etq')},
