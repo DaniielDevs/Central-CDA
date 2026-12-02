@@ -147,6 +147,46 @@ table.pecas-el td{vertical-align:middle}table.pecas-el input[data-k=pos],table.p
 .pvr-pg{border-top:1.3px solid #000;padding:1.2mm 2.5mm;font-size:9.5px;display:flex;gap:6mm;flex-wrap:wrap}.pvr-pg b{margin-right:1.5mm}
 .pvr-hora{text-align:right;font-size:9.5px;margin-top:1.5mm}
 @media print{.pvr{padding:0;width:auto}#mbox:has(.pvr){max-width:none}}
+/* quadro da etapa no estilo V SOFT (guia Principal) */
+.vs-p{padding:0;overflow:hidden}
+.vs-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px 0;border-bottom:1px solid var(--line);background:var(--pan)}
+.vs-tabs>button.on{display:inline-flex;align-items:center;gap:8px;background:var(--blue);color:#fff;border:0;border-radius:8px 8px 0 0;padding:9px 18px;font-weight:700;min-height:40px}
+.vs-tabs>button.on svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+.vs-et{display:inline-flex;align-items:center;gap:6px;margin-right:auto;font-size:14px;padding-bottom:6px}.vs-et svg{width:20px;height:20px}.vs-et .note{margin-left:4px}
+.vs-tabs .menu3{margin-bottom:6px}.vs-tabs>.pill,.vs-tabs>span[class*=pill]{margin-bottom:6px}
+.vs{padding:12px 14px 14px;display:grid;gap:10px}
+.vs-box{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px}.vs-box h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px}.vs-box h4 svg{width:18px;height:18px}
+.vs-cab{display:grid;gap:8px}.vs-lin{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vs-lb{display:inline-flex;align-items:center;gap:8px;width:96px;font-size:15px}.vs-lb svg{width:20px;height:20px}
+.vs-cod{min-width:84px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:700;background:var(--pan)}
+.vs-txt{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:600;background:var(--pan);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.vs-lupa{background:var(--steel);color:#fff;border:0;border-radius:8px;width:38px;height:36px;min-height:0;padding:0;display:grid;place-items:center}.vs-lupa svg{width:17px;height:17px}
+button.vs-selped{display:inline-flex;align-items:center;gap:8px;background:var(--steel);color:#fff;border:0;border-radius:8px;min-height:36px;padding:6px 14px}.vs-selped svg{width:16px;height:16px}
+.vs-meio{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:10px;align-items:stretch}
+.vs-grade{border:1px solid var(--line);border-radius:12px;overflow:auto;min-height:230px;max-height:340px;background:var(--bg)}
+.vs-t{margin:0;font-size:13px}.vs-t thead th{position:sticky;top:0;z-index:1;background:var(--steel);color:#fff;white-space:nowrap;font-size:12px;padding:7px 8px}
+.vs-t td{padding:5px 8px;white-space:nowrap}.vs-t tbody tr{cursor:pointer}.vs-t tbody tr:nth-child(even){background:var(--pan)}.vs-t tbody tr:hover{background:color-mix(in srgb,var(--blue) 10%,var(--bg))}
+.vs-t tbody tr.on,.vs-t tbody tr.on:hover{background:var(--blue);color:#fff}.vs-t tr.on small{color:#fff}.vs-t tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.vs-rels{display:grid;gap:8px}button.vs-rel{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;font-size:13px;min-height:40px;border-radius:8px;padding:6px 12px}
+.vs-rel svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.vs-obs-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.vs-ob{border:1px solid var(--line);border-radius:6px;background:var(--pan);padding:3px 10px;margin-top:4px;min-height:24px;font-size:13px;font-weight:700;text-transform:uppercase}
+.vs-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.vs-acoes button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:8px;font-weight:700}.vs-acoes button svg{width:18px;height:18px}
+button.vs-inc{background:#2e9e44;border-color:#2e9e44;color:#fff}button.vs-alt{background:color-mix(in srgb,var(--blue) 14%,var(--bg));border-color:color-mix(in srgb,var(--blue) 40%,var(--line));color:var(--blue)}
+button.vs-dup{background:var(--blue);border-color:var(--blue);color:#fff}button.vs-exc{background:color-mix(in srgb,#e53935 14%,var(--bg));border-color:color-mix(in srgb,#e53935 45%,var(--line));color:light-dark(#c62828,#ff8a80)}
+.vs-acoes button:disabled{opacity:.45;cursor:not-allowed}
+.vs-baixo{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(220px,1.3fr) minmax(220px,1fr) 210px;gap:10px;align-items:stretch}
+.vs-conj b{display:block;font-size:15px}
+.vs-des{display:flex;justify-content:center;align-items:center;min-height:120px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#000;padding:6px}.vs-des svg,.vs-des svg.dz{width:100%;max-width:300px;height:auto;max-height:150px}
+.vs-parc{display:grid;grid-template-columns:34px 1fr;padding:0;overflow:hidden}.vs-vert{background:var(--steel);color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font:800 14px Montserrat,Arial,sans-serif;letter-spacing:.12em}
+.vs-parc>div{padding:10px 12px}.vs-med{margin:0;font-size:13px}.vs-med thead th{background:var(--steel);color:#fff;text-align:center;padding:4px}.vs-med th{width:30px;background:color-mix(in srgb,var(--blue) 16%,var(--bg));text-align:center}.vs-med td{padding:3px 8px}
+.vs-var{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px}.vs-var input{width:auto;min-height:0;accent-color:var(--blue)}
+.vs-dir{display:grid;gap:10px;align-content:start}button.vs-conf{display:flex;align-items:center;gap:8px;justify-content:center;min-height:48px;border-radius:10px;font-weight:700}.vs-conf svg{width:18px;height:18px}
+.vs-data{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--steel);color:#fff}.vs-data svg{width:22px;height:22px;flex:none}
+.vs-data span{display:grid;gap:4px;font-size:13px;font-weight:700}.vs-data input{min-height:32px;padding:4px 8px;font-size:13px}
+.vs-fim{display:flex;justify-content:flex-end}.vs-fim button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 20px;border-radius:8px;font-weight:700}.vs-fim svg{width:18px;height:18px}
+@media(max-width:1200px){.vs-baixo{grid-template-columns:1fr 1fr}.vs-meio{grid-template-columns:1fr}.vs-rels{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}}
+@media(max-width:700px){.vs-baixo,.vs-obs-l{grid-template-columns:1fr}.vs-lb{width:auto}.vs-txt{min-width:0;flex-basis:100%}}
 .pv-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding:12px 14px}.pv-lista{max-height:min(46vh,440px);overflow:auto;border:1px solid var(--line);border-radius:12px}
 .pv-calc{align-self:center;font-size:13px;color:var(--mut);min-width:220px;padding-bottom:4px}.pv-calc b{color:var(--ink)}
 .pv-t{margin:0}.pv-t thead th{position:sticky;top:0;background:var(--steel);color:#fff;z-index:1}.pv-t tbody tr{cursor:pointer}.pv-t tbody tr:hover{background:var(--pan)}.pv-t tbody tr.on,.pv-t tbody tr.on:hover{background:var(--blue);color:#fff}.pv-t tr.on .note{color:#fff}.pv-t tr:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
@@ -2514,10 +2554,10 @@ function telaPS(){const d0=$('#psOv');if(d0)d0.remove();const ls=pedidosCli(PS.c
 // leva até o pedido escolhido: etapa do orçamento → Detalhes do Item do 1º item (sem itens: tela da etapa); pedido manual → tela do pedido
 let POS_HASH=null;// o que fazer depois de trocar de guia (o hashchange fecha as janelas)
 function irPara(h,fn){if(location.hash==='#'+h){fn()}else{POS_HASH=fn;location.hash=h}}
-function irPS(){if(!PS)return;const x=pedidosCli(PS.cli).find(y=>y.k===PS.sel);if(!x)return toast('Escolha um pedido na lista');
+function irPS(){if(!PS)return;const painel=!!PS.painel,x=pedidosCli(PS.cli).find(y=>y.k===PS.sel);if(!x)return toast('Escolha um pedido na lista');
  const vai=()=>{fechaPS();fechar();
   if(x.p)return irPara('pedidos',()=>reabrirPed(x.p.id));
-  irPara('orcamentos',()=>{orcAberto=x.o.id;etSel=x.et.id;abaEt='resumo';buscaItem='';abaEtM='itens';render();const it=elemsEt(x.et)[0];
+  irPara('orcamentos',()=>{orcAberto=x.o.id;etSel=x.et.id;abaEt='resumo';buscaItem='';abaEtM='itens';OSSEL=null;render();if(painel)return toast(`Orçamento #${x.o.num} · ${x.desc}`);const it=elemsEt(x.et)[0];
    if(it)A.verElem({dataset:{o:x.o.id,et:x.et.id,el:it.elem}});else telaEtapa(x.o.id,x.et.id);toast(`Orçamento #${x.o.num} · ${x.desc}`)})};
  // item com alterações ainda não salvas: pergunta antes de sair
  const mudou=DR&&DR.ant&&(DR.ls.some(l=>l._m)||DR.ls.length!==DR.ant.ls.length||(DR.desc||'')!==(DR.ant.desc||'')||+DR.n!==+DR.ant.n||(DR.elem||'')!==(DR.ant.elem||''));
@@ -2541,28 +2581,47 @@ function telaElem(){const o=orc(DR.o),et=etapaOrc(o,DR.et);if(!et)return fechar(
  <div class="abas-l"><div class="abas" role="tablist">${ab.map(([k,t,i])=>`<button role="tab" aria-selected="${DR.aba===k}" class="${DR.aba===k?'on':''}" data-act="abaElem" data-k="${k}">${ico(i)}${t}</button>`).join('')}</div><button class="s ps-bt" data-act="selPedido" title="Ver todos os pedidos deste cliente e abrir outro">🔍 Selecionar pedido</button></div>
  <div class="mx-corpo">${corpo}</div>
  <p class="row" style="margin-top:16px">${ed?`<button class="p" data-act="salvarElem">${DR.novo?'Adicionar item':'Salvar alterações'}</button>${DR.novo?'':'<button data-act="delElem">Excluir item</button>'}`:'<span class="note">Etapa fechada (já virou pedido): só consulta.</span>'}<button data-act="voltarEtapa">Voltar aos itens</button></p></div>`,'larga')}
+// ----- quadro da etapa no estilo V SOFT (guia "Principal"): cliente, pedido, grade de O.S. (uma linha por peça), observações,
+const PRN=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5"/><rect x="3" y="8" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>`;
+// conjunto, formato, parciais (medidas), relatórios, conferência e data do planilhamento -----
+let OSSEL=null;// peça (linha) selecionada na grade
+const pedDaEt=(o,et)=>et.pedido?S.pedidos.find(x=>x.orc===o.id&&+x.num===+et.pedido)||null:null;
+const codCli=id=>{const i=S.clientes.findIndex(c=>c.id===id);return i>=0?String(i+1).padStart(5,'0'):'—'};
+function vsPrincipal(o,et){const c=cli(o.cli),ed=et.status!=='Fechada',ls=ordLinhas(et.linhas),its=elemsEt(et),nEl=Object.fromEntries(its.map(x=>[x.elem,x]));
+ if(!ls.some(l=>l.id===OSSEL))OSSEL=ls[0]?ls[0].id:null;const l=ls.find(x=>x.id===OSSEL),it=l&&nEl[l.elem],sv=SERV[et.serv||'cd'].toUpperCase();
+ const desc=`PED${et.rom?nf(+et.rom):''} - ${String(et.nome).toUpperCase()}${it&&it.n>1?` ${it.n} X`:''} ${String(o.obra||'').toUpperCase()}${(et.serv||'cd')==='arm'?' P/ ARMAR':' P/ MONTAR'}`;
+ const p=pedDaEt(o,et),btP=(act,txt,extra='')=>`<button class="vs-rel" data-act="${act}" data-o="${o.id}" data-et="${et.id}"${p?` data-id="${p.id}"`:''}${extra}>${PRN}${txt}</button>`;
+ const meds=l?[...medDe(l.fmt)]:[],varK=l&&l.varGrupo?(l.varK||'a'):null;
+ const ob=l?obsPeca3(l,ctxObs(o,et,l.elem)):['','',''];
+ return `<div class="vs">
+ <div class="vs-box vs-cab">
+  <div class="vs-lin"><span class="vs-lb">${ico('cli')}<b>Cliente</b></span><span class="vs-cod">${codCli(o.cli)}</span><button class="vs-lupa" data-act="clientes" title="Cadastro de clientes" aria-label="Cadastro de clientes">${ico('busca')}</button><span class="vs-txt">${esc(String(c.nome||'').toUpperCase())}</span></div>
+  <div class="vs-lin"><span class="vs-lb">${ico('pasta')}<b>Pedido</b></span><span class="vs-cod">${nf(+o.num)}</span><button class="vs-lupa" data-act="vsSelPed" data-o="${o.id}" data-et="${et.id}" title="Pedidos deste cliente" aria-label="Pedidos deste cliente">${ico('busca')}</button><span class="vs-txt">${esc(desc)}</span>
+   <button class="vs-selped" data-act="vsSelPed" data-o="${o.id}" data-et="${et.id}">${ico('busca')}Seleciona Pedido</button></div></div>
+ <div class="vs-meio"><div class="vs-grade"><table class="vs-t"><thead><tr><th>O.S.</th><th>Descrição</th><th>Conjunto</th><th>Nome</th><th>Qtde</th><th>Desenho</th><th>Posição</th><th>Bitola</th><th>Aço</th><th>Qtde</th><th>Compr. (m)</th></tr></thead><tbody>
+  ${ls.map((x,i)=>{const e=nEl[x.elem];return `<tr class="${x.id===OSSEL?'on':''}" data-act="vsSel" data-id="${x.id}" tabindex="0" aria-selected="${x.id===OSSEL}"><td class="n">${i+1}</td><td>${(et.serv||'cd')==='arm'?'ARMADO':'CORTE DOBRA'}</td><td>${esc(x.elem||'')}</td><td>${esc(e&&e.desc!==x.elem?e.desc:'')}</td><td class="n">${nf(e?e.n:1)}</td>
+   <td class="n">${esc(codFmt(x.fmt))}</td><td>N${esc(x.pos)}${x.varGrupo?` <small>VAR ${x.varIdx}/${x.varN}</small>`:''}</td><td class="n">${nf(+x.bit,1)}</td><td>${acoDe(x)}</td><td class="n">${nf(+x.q||0)}</td><td class="n">${mt(x.comp)}</td></tr>`}).join('')||'<tr><td colspan="11" class="muted" style="padding:14px">Nenhuma peça nesta etapa. Clique em Incluir.</td></tr>'}</tbody></table></div>
+  <div class="vs-box vs-rels"><h4>${ico('lista')}Relatórios</h4>${btP('vsResumo','Imprime Resumo de Entrega')}${btP('vsRomaneio','Imprime Romaneio')}${btP('vsOS','Imprime Ordens de Serviço')}
+   ${p?'':`<p class="note">Romaneio e ordens de serviço: feche a etapa (gera o pedido) pelo menu ⋯.</p>`}</div></div>
+ <div class="vs-obs-l"><div class="vs-box vs-obs"><h4>${ico('obs')}Observações</h4>${ob.map(t=>`<div class="vs-ob">${esc(t||'')}</div>`).join('')}</div>
+  <div class="vs-acoes">${ed?`<button class="vs-inc" data-act="vsIncluir" data-o="${o.id}" data-et="${et.id}">${ico('mais')}Incluir</button><button class="vs-alt" data-act="vsAlterar" data-o="${o.id}" data-et="${et.id}"${l?'':' disabled'}>${ico('esquadro')}Alterar</button>
+   <button class="vs-dup" data-act="vsDuplicar" data-o="${o.id}" data-et="${et.id}"${l?'':' disabled'}>${ico('camadas')}Duplicar</button><button class="vs-exc" data-act="vsExcluir" data-o="${o.id}" data-et="${et.id}"${l?'':' disabled'}>Excluir</button>`
+   :`<button data-act="vsAlterar" data-o="${o.id}" data-et="${et.id}"${l?'':' disabled'}>Consultar peça</button><span class="note">Etapa fechada: só consulta (para alterar, volte para Em aberto no menu ⋯).</span>`}</div></div>
+ <div class="vs-baixo">
+  <div class="vs-box vs-conj"><h4>${ico('camadas')}Conjunto</h4>${it?`<b>${esc(it.elem)}</b>${it.desc!==it.elem?`<div>${esc(it.desc)}</div>`:''}<div class="note">${nf(it.n)} elemento(s) · ${it.ls.length} posição(ões)</div>`:''}</div>
+  <div class="vs-box vs-fmt"><h4>${ico('imagem')}Formato${l?` <span class="note">${esc(codFmt(l.fmt))} · ${esc(fmtNome(l.fmt))}</span>`:''}</h4><div class="vs-des">${l?desenho(l,true):''}</div></div>
+  <div class="vs-box vs-parc"><span class="vs-vert">PARCIAIS</span><div><table class="vs-med"><thead><tr><th colspan="3">Medidas</th></tr></thead><tbody>
+   ${l?meds.map(m=>`<tr><th>${m.toUpperCase()}</th><td class="n">${mt(l[m])}</td><td>${varK===m?'Variável':'Exata'}</td></tr>`).join('')+(temGan(l.fmt)?`<tr><th>G</th><td class="n">${mt(ganPeca(l))}</td><td>${+l.gan>0?'Exata':'Regra'}</td></tr>`:''):''}</tbody></table>
+   <label class="vs-var"><input type="checkbox" ${l&&l.varGrupo?'checked':''} disabled> Variáveis</label></div></div>
+  <div class="vs-dir"><button class="vs-conf" data-act="abrirEtapa" data-o="${o.id}" data-et="${et.id}">${ico('lista')}Conferência</button>
+   <label class="vs-data">${ico('relogio')}<span>Data do Planilhamento<input type="date" data-vsdata="${et.id}" data-o="${o.id}" value="${esc(et.dataPlan||String(et.criado||'').slice(0,10)||'')}"${ed?'':' disabled'}></span></label></div></div>
+ <div class="vs-fim"><button data-act="voltarOrc">${ico('seta')}Fechar</button></div></div>`}
 function detalheEtapa(o,et){const te=totEtapa(o,et),c=cli(o.cli),ed=et.status!=='Fechada';
- const abas=[['resumo','Resumo','resumo'],['itens','Itens','lista'],['materiais','Materiais','materiais'],['estudos','Estudos','estudos']];
- const ord=ordLinhas(et.linhas);
- let corpo='';
- if(abaEt==='resumo')corpo=`<div class="cards4"><div class="card4">${ico('peso')}<div><span>Peso</span><b>${nf(te.kgC)} kg</b></div></div><div class="card4">${ico('valor')}<div><span>Valor</span><b>${brl(te.valor)}</b></div></div>
-  <div class="card4">${ico('itens')}<div><span>Itens</span><b>${nf(elemsEt(et).length)}</b></div></div><div class="card4">${ico('relogio')}<div><span>Status</span>${pillSit(et)}</div></div></div>
-  <div class="sec-h"><h3 class="sec">Itens da Etapa <span class="chip">${SERV[et.serv||'cd']}</span></h3><span class="row">${ed?`<button class="s" data-act="verElem" data-o="${o.id}" data-et="${et.id}" data-el="">${ico('mais')}Adicionar item</button>`:''}<button class="s" data-act="abrirEtapa" data-o="${o.id}" data-et="${et.id}">Abrir tela da etapa</button></span></div>
-  <div class="pad" style="padding-bottom:0">${avisoPreco(te)}</div>${tabelaElems(o,et)}`;
- else if(abaEt==='itens')corpo=`<h3 class="sec">Detalhamento lido do projeto (${et.linhas.length} posições)</h3><div class="pad">${tabelaPos(et.linhas)}</div>`;
- else if(abaEt==='materiais')corpo=`<h3 class="sec">Materiais por bitola</h3><div class="pad">${tabelaResumo(resumoBits(et.linhas))}<p class="note">Lido de: ${linkPdfs(et.refs,et.arquivos)}</p></div>`;
- else{const est=estudoCorte(et.linhas),tb=est.reduce((a,x)=>({b:a.b+x.barras,kb:a.kb+x.kgBarras,kp:a.kp+x.kgPecas}),{b:0,kb:0,kp:0});
-  corpo=`<h3 class="sec">Estudo de corte (barras de ${nf(S.cfg.barra||12)} m)</h3><div class="pad"><div class="scroll"><table><thead><tr><th>Bitola</th><th class="n">Peças</th><th class="n">Barras</th><th class="n">Aço consumido</th><th class="n">Peso das peças</th><th class="n">Perda</th><th class="n">Pontas reaproveitáveis</th></tr></thead><tbody>
-  ${est.map(x=>`<tr><td>Ø ${String(x.b).replace('.',',')}</td><td class="n">${nf(x.pecas)}</td><td class="n">${x.rolo?`<span class="tag">rolo</span>`:nf(x.barras)}${x.emendas?` <span class="tag t-w">${x.emendas} emenda(s)</span>`:''}</td><td class="n">${nf(x.kgBarras,1)} kg</td><td class="n">${nf(x.kgPecas,1)} kg</td><td class="n"><span class="tag ${x.perda>8?'t-w':'t-ok'}">${nf(x.perda,1)}%</span></td><td class="n">${nf(x.pontas/100,1)} m</td></tr>`).join('')}</tbody>
-  <tfoot><tr><td><b>Total</b></td><td></td><td class="n"><b>${nf(tb.b)}</b></td><td class="n"><b>${nf(tb.kb,1)} kg</b></td><td class="n"><b>${nf(tb.kp,1)} kg</b></td><td class="n"><b>${tb.kb?nf((1-tb.kp/tb.kb)*100,1):0}%</b></td><td></td></tr></tfoot></table></div>
-  <p class="note">Estimativa de compra de aço para esta etapa. Pontas a partir de ${mt(S.cfg.ponta||100)} m voltam como sobra.</p>${gruposVar(et.linhas).length?'<h3 style="margin-top:14px">Distribuição das barras variáveis</h3>'+desenhosDist(et.linhas):''}</div>`}
- return `<section class="painel det"><div class="det-h"><span class="det-ico">${ico(et.nome,'i34')}</span><div class="det-t"><h2>${esc(et.nome)}</h2>
-  <p class="sub">Orçamento #${o.num}${et.rom?` <span>|</span> ${romTxt(et.rom)}`:''}${(et.revs||[]).length?` <span>|</span> Revisão ${et.revs.length}`:""} <span>|</span> Obra: ${esc(o.obra)} <span>|</span> Cliente: ${esc(c.nome)}${et.pedido?` <span>|</span> Pedido #${et.pedido}`:''}</p></div>
+ return `<section class="painel det vs-p"><div class="vs-tabs"><button class="on" type="button" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Principal</button><span class="vs-et">${ico(et.nome)}<b>${esc(et.nome)}</b> <span class="note">Orçamento #${o.num}${et.rom?' · '+romTxt(et.rom):''}${(et.revs||[]).length?' · Revisão '+et.revs.length:''}</span></span>
   ${pillSit(et)}<details class="menu3"><summary aria-label="Ações da etapa">⋯</summary><div class="menu-lista">
    ${et.status!=='Fechada'?`<button data-act="fecharEtapa" data-o="${o.id}" data-id="${et.id}">Cliente fechou esta etapa → gerar pedido</button><button data-act="perderEtapa" data-o="${o.id}" data-id="${et.id}">${et.status==='Perdida'?'Reabrir etapa':'Marcar como perdida'}</button>`:`<span class="note" style="padding:8px 12px;display:block">Fechada em ${dtf(et.fechadaEm)}${et.fechadaPor?' por '+esc(nomeUsr(et.fechadaPor)):''} · pedido #${et.pedido}</span><button data-act="reabrirEtapa" data-o="${o.id}" data-id="${et.id}">Voltar para Em aberto</button>`}
    ${et.status!=='Fechada'?`<button data-act="revEtapa" data-o="${o.id}" data-id="${et.id}">Importar revisão do projeto</button>`:''}<button data-act="printEtapa" data-o="${o.id}" data-id="${et.id}">Imprimir etapa</button>${et.status!=='Fechada'?`<button data-act="delEtapa" data-o="${o.id}" data-id="${et.id}">Excluir etapa</button>`:''}</div></details></div>
-  <div class="abas" role="tablist">${abas.map(([k,n,i])=>`<button role="tab" aria-selected="${abaEt===k}" class="${abaEt===k?'on':''}" data-act="abaEt" data-k="${k}">${ico(i)}${n}</button>`).join('')}</div>
-  ${corpo}</section>`}
+  ${vsPrincipal(o,et)}</section>`}
 function tabelaElemsPrint(o,et){const its=elemsEt(et);return `<table><thead><tr><th>Item</th><th>Descrição</th><th class="n">Quantidade</th><th class="n">Peso (kg)</th><th class="n">Valor unit.</th><th class="n">Valor total</th></tr></thead><tbody>
  ${its.map(x=>`<tr><td>${x.num}</td><td>${esc(x.desc)}${x.desc!==x.elem?' ('+esc(x.elem)+')':''}</td><td class="n">${nf(x.n)} un</td><td class="n">${nf(x.kg,1)}</td><td class="n">${brl(x.valor/x.n)}</td><td class="n">${brl(x.valor)}</td></tr>`).join('')}</tbody></table>`}
 // impressão do orçamento: materiais de revenda da etapa
@@ -2613,7 +2672,7 @@ function trocaEmpresa(e,nova){e=nova?codEmp(e):String(e||'').trim();if(!e)return
  try{localStorage.setItem('vsoft_emp',e)}catch(x){}toast('Abrindo a empresa '+e+'…');conectar()}
 // permissões dos botões (o gerente libera para cada usuário)
 const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
- fecharEtapa:'fechar',perderEtapa:'fechar',reabrirEtapa:'fechar',confPlano:'producao',planoRolo:'producao',novoRom:'producao',tudoPronto:'producao',avanca:'producao'};
+ fecharEtapa:'fechar',perderEtapa:'fechar',reabrirEtapa:'fechar',vsExcluir:'excluir',confPlano:'producao',planoRolo:'producao',novoRom:'producao',tudoPronto:'producao',avanca:'producao'};
 const semPerm=()=>toast('Sem permissão para isso. Peça ao gerente da empresa para liberar.');
 function render(){pendRender=false;atualizaBits();if(S.orcamentos&&numeraEtapas())save();aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa()}
 window.addEventListener('hashchange',()=>{if($('#modal').classList.contains('on'))fechar();while(fechaConf());render();scrollTo(0,0);if(POS_HASH){const fn=POS_HASH;POS_HASH=null;fn()}});
@@ -2625,6 +2684,9 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.pvf==='q'){PVF.q=t.value;const p=t.selectionStart;render();const i=$('#pvQ');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}}});
 document.addEventListener('change',e=>{const t=e.target;if(t.tagName!=='SELECT')return;if(t.dataset.pvf){PVF[t.dataset.pvf]=t.value;PVSEL=null;render()}else if(VD&&t.dataset.vd)VD[t.dataset.vd]=t.value;else if(VD&&(t.id==='naBit'||t.id==='naServ')){const q=$('#naQtd');if(q)q.dispatchEvent(new Event('input',{bubbles:true}))}});
 document.addEventListener('dblclick',e=>{const tr=e.target.closest&&e.target.closest('tr[data-act=selPV]');if(tr)A.editPV({dataset:{id:tr.dataset.id}})});
+// quadro da etapa: data do planilhamento e setas na grade de O.S.
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.vsdata)return;const o=orc(t.dataset.o),et=o&&etapaOrc(o,t.dataset.vsdata);if(!et||et.status==='Fechada')return;et.dataPlan=t.value;save();toast('Data do planilhamento salva')});
+document.addEventListener('keydown',e=>{const tr=e.target.closest&&e.target.closest('tr[data-act=vsSel]');if(!tr||(e.key!=='ArrowDown'&&e.key!=='ArrowUp'))return;e.preventDefault();const nx=e.key==='ArrowDown'?tr.nextElementSibling:tr.previousElementSibling;if(nx&&nx.dataset.id)A.vsSel(nx)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target;
  if(VD&&t.closest&&t.closest('.pv-add-f')&&t.tagName!=='BUTTON'){e.preventDefault();A.addItPV()}
  else if(t.matches&&t.matches('tr[data-act=selPV]')){e.preventDefault();A.editPV({dataset:{id:t.dataset.id}})}});
@@ -2710,6 +2772,22 @@ const A={
  delPV(e){const v=(S.vendas||[]).find(x=>x.id===e.dataset.id);if(!v)return;
   confirmar(`Excluir o pedido de venda nº ${nf(+v.num)} (${cli(v.cli).nome})? Esse número não será usado de novo.`,()=>{S.vendas=S.vendas.filter(x=>x!==v);PVSEL=null;save();render();toast(`Pedido de venda nº ${nf(+v.num)} excluído`)})},
  printPV(e){const v=(S.vendas||[]).find(x=>x.id===e.dataset.id);if(v)imprimePV(v)},
+ // quadro da etapa (estilo V SOFT): escolher peça, seleciona pedido, incluir/alterar (abre os Detalhes do Item), duplicar, excluir, relatórios
+ vsSel(e){OSSEL=e.dataset.id;const g=$('.vs-grade'),st=g?g.scrollTop:0;render();const g2=$('.vs-grade');if(g2)g2.scrollTop=st;const r=document.querySelector(`tr[data-act=vsSel][data-id="${OSSEL}"]`);if(r)r.focus({preventScroll:true})},
+ vsSelPed(e){const o=orc(e.dataset.o);if(!o)return;const k='et:'+o.id+':'+e.dataset.et;PS={cli:o.cli,sel:k,atual:k,painel:true};telaPS()},
+ vsIncluir(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et);if(!et||et.status==='Fechada')return;const l=et.linhas.find(x=>x.id===OSSEL);
+  A.verElem({dataset:{o:o.id,et:et.id,el:l?l.elem:''}});if(l)A.addPecaEl()},
+ vsAlterar(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et),l=et&&et.linhas.find(x=>x.id===OSSEL);if(!l)return;
+  A.verElem({dataset:{o:o.id,et:et.id,el:l.elem}});const i=DR?DR.ls.findIndex(x=>x.id===l.id):-1;if(i>=0){DR.sel=i;telaElemFicha()}},
+ vsDuplicar(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et),l=et&&et.linhas.find(x=>x.id===OSSEL);if(!l||et.status==='Fechada')return;
+  const pos=Math.max(0,...et.linhas.map(x=>+x.pos||0))+1,{varGrupo,varIdx,varN,varMin,varMax,varEsp,varDob,varTab,varK,...c}=l,nv={...c,id:uid(),pos,edit:true};
+  et.linhas.splice(et.linhas.indexOf(l)+1,0,nv);logEt(et,`Item ${l.elem}: N${l.pos} duplicada como N${pos}`);OSSEL=nv.id;save();render();toast(`Peça duplicada como N${pos}`)},
+ vsExcluir(e){const o=orc(e.dataset.o),et=etapaOrc(o,e.dataset.et),l=et&&et.linhas.find(x=>x.id===OSSEL);if(!l||et.status==='Fechada')return;
+  confirmar(`Excluir a peça N${l.pos} (${l.elem}, Ø${bitTxt(l.bit)}, ${fmtNome(l.fmt)})?`,()=>{et.linhas=et.linhas.filter(x=>x!==l);
+   if(et.elems&&!et.linhas.some(x=>x.elem===l.elem))delete et.elems[l.elem];logEt(et,`Item ${l.elem}: N${l.pos} excluída`);OSSEL=null;save();render();toast(`N${l.pos} excluída`)})},
+ vsResumo(e){const o=orc(e.dataset.o);printOrc(o,[etapaOrc(o,e.dataset.et)])},
+ vsRomaneio(e){const p=e.dataset.id&&ped(e.dataset.id);if(!p)return toast('Feche a etapa (gera o pedido) para imprimir o romaneio');romaneioCorte(p,'rom')},
+ vsOS(e){const p=e.dataset.id&&ped(e.dataset.id);if(!p)return toast('Feche a etapa (gera o pedido) para imprimir as ordens de serviço');romaneioCorte(p,'etq')},
  // Cadastro: clientes agora ficam na aba Cadastro
  clientes(){fechar();abaCad='clientes';if(location.hash!=='#cadastro')location.hash='cadastro';else render()},
  semAcesso(e){avisoSemAcesso(e.dataset.k)},
