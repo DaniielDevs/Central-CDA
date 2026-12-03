@@ -1441,7 +1441,12 @@ const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agos
 let PMES='';// mês escolhido no Painel (AAAA-MM); vazio = mês atual
 const PNI={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 2.5h6v3H9z"/><path d="m8.5 11 1.5 1.5 3-3M8.5 16.5l1.5 1.5 3-3"/><path d="M15 11.5h1.5M15 17h1.5"/>',
  cam:'<path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
- aco:'<ellipse cx="4.5" cy="16.5" rx="2" ry="2.5"/><ellipse cx="8.5" cy="16.5" rx="2" ry="2.5"/><ellipse cx="6.5" cy="12" rx="2" ry="2.5"/><path d="M4.5 14 17 6.5M8.5 14 21 6.5M6.5 9.5 19 2M4.5 19 17 11.5M8.5 19 21 11.5"/><path d="M12 9.5l2 4M15 7.7l2 4M18 6l2 4"/>',
+ aco:(()=>{const r=2.3,L=10,d=[.94,-.342],n=[.342,.94],f=v=>v.toFixed(2),o=[];/* feixe de vergalhões: pontas redondas embaixo à esquerda, barras subindo para a direita */
+  for(const [x,y] of [[5.4,13.4],[10.2,13.4],[3,17.9],[7.8,17.9],[12.6,17.9]]){const p=(t,s)=>f(x+t*d[0]+s*n[0])+' '+f(y+t*d[1]+s*n[1]);
+   o.push(`<path d="M${p(0,-r)}L${p(L,-r)}A${r} ${r} 0 0 1 ${p(L,r)}L${p(0,r)}Z" fill="currentColor" stroke="#fff" stroke-width="1"/>`);
+   for(const t of [3.2,5.6,8])o.push(`<path d="M${p(t-.5,-r)}L${p(t+.5,r)}" stroke="#fff" stroke-width=".9"/>`);
+   o.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="#fff" stroke-width="1"/><circle cx="${x}" cy="${y}" r="${f(r*.5)}" fill="none" stroke="#fff" stroke-width=".9"/>`)}
+  return o.join('')})(),
  trk:'<path d="M2 6h11v10H2zM13 9h4.5l3.5 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/><path d="M8 17.5h7M2 16h2"/><path d="M15 9v4h6"/>',
  cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7 13h.01M10.5 13h.01M14 13h.01M17.5 13h.01M7 16.5h.01M10.5 16.5h.01M14 16.5h.01"/>',
  bar:'<rect x="3" y="13" width="4.5" height="8" rx="1"/><rect x="9.75" y="8" width="4.5" height="13" rx="1"/><rect x="16.5" y="3" width="4.5" height="18" rx="1"/>',
