@@ -422,7 +422,43 @@ nav#nav small{display:block!important}
 .nav-x{position:absolute;top:12px;right:10px;background:transparent;color:#fff;border:1px solid #ffffff33;width:38px;height:38px;padding:0;border-radius:10px;font-size:16px}
 /* na tela inicial os blocos já são o menu: sem o botão ☰ Menu */
 body.pg-inicio .topo{display:none}body.pg-inicio main{padding-top:clamp(18px,3vw,40px)!important}
-main{margin:0 auto;padding-top:calc(58px + clamp(16px,3vw,32px))!important}
+/* barra do topo (modelo do Painel): logo do cliente, avisos, ajuda e usuário */
+.topo{height:64px;background:#0A1F44;background:var(--steel)}.topo-m{display:flex;align-items:center;font:800 italic 26px Montserrat,Arial,sans-serif}.topo-m i{color:var(--acc);margin-right:8px;letter-spacing:-.12em;font-weight:900}
+.topo-m img{display:block;max-height:42px;max-width:220px}.topo-m .tl-f{background:#fff;border-radius:8px;padding:4px 10px}
+.topo-n{display:none}.topo-d{margin-left:auto;display:flex;align-items:center;gap:8px}
+.topo-b{position:relative;background:transparent;border:0;color:#fff;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center}.topo-b:hover,.topo-u:hover{background:#ffffff14}
+.topo-b svg,.topo-u svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.topo-b i{position:absolute;top:8px;right:9px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--steel)}
+.topo-sep{width:1px;height:36px;background:#ffffff40;margin:0 8px}.topo-u{display:flex;align-items:center;gap:10px;background:transparent;border:0;color:#fff;padding:4px 8px;border-radius:10px;text-align:left}
+.topo-av{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--steel);display:grid;place-items:center;overflow:hidden}.topo-av svg{width:30px;height:30px;fill:currentColor;stroke:none}.topo-av svg circle,.topo-av svg path{fill:currentColor}
+.topo-ut b{display:block;font-size:15px;line-height:1.2}.topo-ut small{display:block;font-size:13px;color:#dfe6ea}.topo-cv{width:20px!important;height:20px!important}
+.usr-pop{position:fixed;top:60px;right:clamp(12px,2.5vw,28px);z-index:9;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;min-width:220px;padding:6px}
+.usr-pop button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:10px 12px;border-radius:6px}.usr-pop button:hover{background:var(--pan)}.usr-pop p{margin:4px 12px 8px;font-size:12px;color:var(--mut)}
+/* Painel */
+.pn-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}.pn-top h1{margin:0;font-size:clamp(30px,3vw,38px)}.pn-top p{margin:4px 0 0;font-size:19px;color:var(--ink)}
+.pn-mes{position:relative;display:flex;align-items:center}.pn-mes svg{position:absolute;left:14px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;pointer-events:none}
+.pn-mes select{appearance:none;-webkit-appearance:none;min-width:254px;height:50px;padding:0 44px 0 50px;border:1.5px solid var(--steel);border-radius:10px;font:700 17px Inter,sans-serif;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A1F44' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/20px;color:var(--ink)}
+.pn-card{background:var(--bg);border-radius:14px;box-shadow:0 2px 12px light-dark(#0a1f4417,#0008);border:1px solid light-dark(#eef1f6,var(--line))}
+.pn-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-bottom:22px}.pn-k{display:flex;align-items:center;gap:22px;padding:12px 16px}
+.pn-ki{flex:none;width:94px;height:72px;border-radius:12px;display:grid;place-items:center}.pn-ki svg{width:48px;height:48px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pn-ki.az{background:light-dark(#e8f0ff,#1e5eff22);color:var(--blue)}.pn-ki.am{background:light-dark(#fff4d6,#ffc30022);color:#f2a900}.pn-ki.vd{background:light-dark(#e3f6ec,#00873f22);color:light-dark(#1f9d57,#3ddc84)}
+.pn-k b{display:block;font:800 clamp(24px,2.3vw,34px)/1.1 Montserrat,Arial,sans-serif;color:var(--head);white-space:nowrap}.pn-k span{display:block;font-size:16px;margin-top:2px}.pn-k small{display:block;font-size:12px;color:var(--mut)}
+.pn-g2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:22px}.pn-c{padding:18px 20px}.pn-h{display:flex;align-items:center;gap:14px;margin:0 0 14px;flex-wrap:wrap}
+.pn-h h2{margin:0;font:800 clamp(19px,1.6vw,23px) Montserrat,Arial,sans-serif;color:var(--head)}.pn-h svg{width:36px;height:36px;fill:none;stroke:var(--steel);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.pn-h .pn-hb{stroke:var(--blue)}.pn-h .pn-hf rect{fill:var(--blue);stroke:none}.pn-h .pn-r{margin-left:auto;font-size:14px}.pn-h .pn-s{font-size:14px}
+.pn-t{width:100%;border-collapse:collapse}.pn-t th{border-bottom:1px solid light-dark(#e6eaf0,var(--line));color:var(--ink);font-weight:700;font-size:14px;padding:10px 16px}
+.pn-t td{border-bottom:1px solid light-dark(#e6eaf0,var(--line));padding:7px 16px;font-size:16px}.pn-t td b{font-weight:700}.pn-t .ob{display:block;color:var(--blue);font-size:15px;font-weight:400}.pn-t .n{text-align:right}
+.pn-t tfoot td{background:light-dark(#eef1f7,var(--pan));border:0;padding:14px 16px;font-size:19px}.pn-t tfoot td:first-child{border-radius:10px 0 0 10px}.pn-t tfoot td:last-child{border-radius:0 10px 10px 0}
+.pn-t tbody tr:last-child td{border-bottom:0}.pn-t td.vz{color:var(--mut);padding:18px 16px}.pn-t tr.alerta td{background:color-mix(in srgb,#FFC300 18%,transparent)}
+.pn-st{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;font-weight:700;font-size:15px;white-space:nowrap}.pn-st svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pn-st.ok{background:light-dark(#e3f6ec,#00873f2a);color:light-dark(#1f9d57,#3ddc84)}.pn-st.pr{background:light-dark(#fdecea,#ff3b302a);color:light-dark(#e5372b,#ff7b72)}.pn-st.ex{background:light-dark(#fff4d6,#ffc3002a);color:light-dark(#c98a00,#ffd257)}.pn-st.es{background:light-dark(#eef1f7,var(--pan));color:var(--mut)}
+.pn-pg{display:grid;gap:7px}.pn-pl{display:grid;grid-template-columns:70px 1fr 70px 70px;gap:14px;align-items:center;font-size:16px}.pn-pl b{font-weight:800}.pn-pl .n{text-align:right}.pn-pl .n b{font-weight:800}.pn-pl .kg{color:var(--blue);text-align:right}
+.pn-tr{height:12px;background:light-dark(#eef1f7,var(--pan));border-radius:999px;overflow:hidden}.pn-tr i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#1E5EFF,#1E5EFF 70%,#5f8dff)}
+.pn-pr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;background:light-dark(#f4f6fa,var(--pan));border-radius:10px;padding:10px 20px;font-size:16px}
+.pn-bd{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:8px;font-weight:700;font-size:15px}.pn-bd.ok{background:light-dark(#e3f6ec,#00873f2a);color:light-dark(#1f9d57,#3ddc84)}.pn-bd.ruim{background:light-dark(#fdecea,#ff3b302a);color:light-dark(#e5372b,#ff7b72)}
+@media(max-width:1200px){.pn-kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.pn-g2{grid-template-columns:1fr}.topo-ut{display:none}}
+@media(max-width:560px){.pn-kpis{grid-template-columns:1fr}.pn-ki{width:64px;height:56px}.pn-ki svg{width:34px;height:34px}.pn-mes select{min-width:0;width:100%}.pn-mes{width:100%}.pn-t th,.pn-t td{padding:7px 8px;font-size:14px}.pn-pl{grid-template-columns:50px 1fr 54px 60px;gap:8px;font-size:14px}.topo-m{font-size:20px}.topo-b{width:38px}}
+main{margin:0 auto;padding-top:calc(64px + clamp(16px,3vw,32px))!important}
 /* menu inicial em blocos */
 .ini-h{position:relative;overflow:hidden;border-radius:18px;padding:clamp(22px,4vw,40px) clamp(20px,4vw,44px);margin-bottom:22px;color:#fff;
  background:radial-gradient(circle at 85% 30%,#ffffff22 0 2px,transparent 3px) 0 0/22px 22px,linear-gradient(120deg,var(--steel) 0%,var(--steel) 45%,color-mix(in srgb,var(--blue) 60%,var(--steel)) 100%)}
@@ -452,7 +488,10 @@ main{margin:0 auto;padding-top:calc(58px + clamp(16px,3vw,32px))!important}
 </head>
 <body>
 <div class="app">
-<header class="topo" id="topo"><button id="btMenu" class="bt-menu" type="button" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><span class="topo-m">Quantix<b>Pro</b></span><span class="topo-n" id="topoNome"></span></header>
+<header class="topo" id="topo"><button id="btMenu" class="bt-menu" type="button" aria-controls="nav" aria-expanded="false" title="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button><span class="topo-m" id="topoMarca"><i>//</i>Quantix<b>Pro</b></span><span class="topo-n" id="topoNome"></span>
+<span class="topo-d"><button class="topo-b" type="button" data-act="avisos" title="Avisos" aria-label="Avisos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i id="topoDot" hidden></i></button>
+<button class="topo-b" type="button" data-act="ajuda" title="Ajuda" aria-label="Ajuda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></button><span class="topo-sep"></span>
+<button class="topo-u" type="button" data-act="menuUsr" aria-haspopup="true"><span class="topo-av"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4"/><path d="M4.5 20.5c1.4-3.6 4.3-5.5 7.5-5.5s6.1 1.9 7.5 5.5"/></svg></span><span class="topo-ut"><b id="topoUsr">Uso local</b><small id="topoPap">Administrador</small></span><svg class="topo-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></span></header>
 <div id="navFundo" class="nav-fundo" hidden></div>
 <nav id="nav" aria-label="Menu">
 <button class="nav-x" id="navX" type="button" aria-label="Fechar o menu">✕</button>
@@ -1398,32 +1437,62 @@ const proxDiaUtil=()=>{const d=new Date(hoje()+'T12:00');do d.setDate(d.getDate(
 // perda por bitola dos planos de corte de um período (kg de barras, kg perdidos); bitola do rolo = 0%
 function perdaPlanos(de,ate){const o={};for(const pl of S.planos||[]){if(!pl.data||pl.data<de||pl.data>ate)continue;
  for(const [b,r] of Object.entries(pl.resumo||{})){const x=o[b]??={kg:0,perda:0};x.kg+=+r.kg||0;x.perda+=(+r.kg||0)*(+r.perda||0)/100}}return o}
-V.painel=()=>{const ab=S.pedidos.filter(p=>!['Entregue'].includes(p.status));
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let PMES='';// mês escolhido no Painel (AAAA-MM); vazio = mês atual
+const PNI={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 2.5h6v3H9z"/><path d="m8.5 11 1.5 1.5 3-3M8.5 16.5l1.5 1.5 3-3"/><path d="M15 11.5h1.5M15 17h1.5"/>',
+ cam:'<path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
+ aco:'<ellipse cx="4.5" cy="16.5" rx="2" ry="2.5"/><ellipse cx="8.5" cy="16.5" rx="2" ry="2.5"/><ellipse cx="6.5" cy="12" rx="2" ry="2.5"/><path d="M4.5 14 17 6.5M8.5 14 21 6.5M6.5 9.5 19 2M4.5 19 17 11.5M8.5 19 21 11.5"/><path d="M12 9.5l2 4M15 7.7l2 4M18 6l2 4"/>',
+ trk:'<path d="M2 6h11v10H2zM13 9h4.5l3.5 4v3h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/><path d="M8 17.5h7M2 16h2"/><path d="M15 9v4h6"/>',
+ cal:'<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7 13h.01M10.5 13h.01M14 13h.01M17.5 13h.01M7 16.5h.01M10.5 16.5h.01M14 16.5h.01"/>',
+ bar:'<rect x="3" y="13" width="4.5" height="8" rx="1"/><rect x="9.75" y="8" width="4.5" height="13" rx="1"/><rect x="16.5" y="3" width="4.5" height="18" rx="1"/>',
+ ok:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',rel:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5.5M12 16h.01"/>',esp:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const pnIco=(k,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${PNI[k]}</svg>`;
+const pnSit=p=>{const s=p.status;if(s==='Pronto')return `<span class="pn-st ok">${pnIco('ok')}Concluído</span>`;if(s==='Entregue')return `<span class="pn-st ok">${pnIco('ok')}Entregue</span>`;
+ if(s==='Em produção')return `<span class="pn-st pr">${pnIco('rel')}Em produção</span>`;if(s==='Expedido')return `<span class="pn-st ex">${pnIco('trk')}Expedido</span>`;
+ return `<span class="pn-st es">${pnIco('esp')}${esc(sitPed(s))}</span>`};
+const pnCli=p=>`<b>${esc(cli(p.cli).nome||'—')}</b><span class="ob">${esc(p.obra||'')}</span>`;
+V.painel=()=>{const hj=hoje(),mes=PMES||hj.slice(0,7);
+ const fechMes=S.pedidos.filter(p=>String(p.data||'').slice(0,7)===mes).length;
  const kgProd=S.pedidos.filter(p=>p.status==='Em produção').reduce((a,p)=>a+pesoPed(p),0);
- const hj=hoje(),pb=p=>{const o={};for(const x of p.pecas)o[+x.bit]=(o[+x.bit]||0)+pesoPeca(x);return o};
+ const pb=p=>{const o={};for(const x of p.pecas)o[+x.bit]=(o[+x.bit]||0)+pesoPeca(x);return o};
  const kgHoje=S.pedidos.reduce((a,p)=>{const ps=pb(p);return a+Object.entries(p.cortes||{}).reduce((t,[b,d])=>t+(d===hj?ps[+b]||0:0),0)},0);
- const dia=proxDiaUtil(),amanha=S.pedidos.filter(p=>p.entrega===dia&&!['Expedido','Entregue'].includes(p.status)).sort((a,b)=>a.num-b.num),kgAm=amanha.reduce((a,p)=>a+pesoPed(p),0);
+ const dia=proxDiaUtil(),amanha=S.pedidos.filter(p=>p.entrega===dia&&!['Entregue'].includes(p.status)).sort((a,b)=>a.num-b.num),kgAm=amanha.reduce((a,p)=>a+pesoPed(p),0);
  const d30=new Date(hj+'T12:00');d30.setDate(d30.getDate()-29);const ini=isoLocal(d30).slice(0,10);
- const per=perdaPlanos(ini,hj),bitsP=Object.keys(per).map(Number).sort((a,b)=>a-b),pct=x=>x.kg?x.perda/x.kg*100:0,maxP=Math.max(1,...bitsP.map(b=>pct(per[b])));
+ const per=perdaPlanos(ini,hj),bitsP=[...new Set([...Object.keys(per).map(Number)])].sort((a,b)=>a-b),pct=x=>x&&x.kg?x.perda/x.kg*100:0,maxP=Math.max(3,...bitsP.map(b=>pct(per[b])));
  const tot=o=>Object.values(o).reduce((a,x)=>({kg:a.kg+x.kg,perda:a.perda+x.perda}),{kg:0,perda:0});
- const mesIni=hj.slice(0,8)+'01',ant=new Date(mesIni+'T12:00');ant.setMonth(ant.getMonth()-1);const antIni=isoLocal(ant).slice(0,10),antFim=isoLocal(new Date(new Date(mesIni+'T12:00').getTime()-864e5)).slice(0,10);
- const tMes=tot(perdaPlanos(mesIni,hj)),tAnt=tot(perdaPlanos(antIni,antFim));
- const prox=[...ab].sort((a,b)=>String(a.entrega).localeCompare(String(b.entrega))).slice(0,6);
- return `<div class="top"><div><h1>${esc(S.cfg.empresa)}</h1><p class="sub">Visão geral da produção de corte, dobra e armação</p></div><button class="p" data-act="novoPed">Novo pedido</button></div>
- <div class="kpis"><div class="kpi"><b>${ab.length}</b><span>pedidos em aberto</span></div><div class="kpi"><b>${nf(kgProd)} kg</b><span>em produção</span></div>
- <div class="kpi"><b>${nf(kgHoje)} kg</b><span>cortado hoje</span></div><div class="kpi"><b>${nf(kgAm)} kg</b><span>entregas de ${dtf(dia)}</span></div></div>
- <div class="grid2">
-  <div><h2>Entregas de ${dtf(dia)} <span class="note" style="font-family:Inter">${['dom','seg','ter','qua','qui','sex','sáb'][new Date(dia+'T12:00').getDay()]} · ${amanha.length} pedido(s) · ${nf(kgAm,1)} kg</span></h2>
-   <table class="stack"><thead><tr><th>Pedido</th><th>Cliente / obra</th><th>Situação</th><th class="n">Peso</th></tr></thead><tbody>
-   ${amanha.map(p=>`<tr class="${p.status==='Aberto'?'alerta':''}"><td><b>${p.num}</b></td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${p.status==='Aberto'?'<span class="tag t-a">⚠ Em espera</span>':stTag(sitPed(p.status))}</td><td class="n"><b>${nf(pesoPed(p),1)} kg</b></td></tr>`).join('')||`<tr><td colspan="4" class="muted">Nenhuma entrega marcada para ${dtf(dia)}.</td></tr>`}</tbody>
-   ${amanha.length?`<tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(kgAm,1)} kg</b></td></tr></tfoot>`:''}</table></div>
-  <div><h2>Perda no corte <span class="note" style="font-family:Inter">últimos 30 dias, por bitola</span></h2>
-   ${bitsP.length?`<div class="perda-graf" role="img" aria-label="Perda no corte por bitola nos últimos 30 dias">${bitsP.map(b=>{const x=per[b],p=pct(x);return `<div class="pg-l" title="Ø ${bitTxt(b)}: ${nf(p,1)}% de perda · ${nf(x.perda,1)} kg perdidos de ${nf(x.kg,1)} kg de barras"><span class="pg-b">Ø ${bitTxt(b)}</span><span class="pg-t"><i style="width:${Math.max(p?1.5:0,p/maxP*100)}%"></i></span><span class="pg-v"><b>${nf(p,1)}%</b> <small>${nf(x.perda,1)} kg</small></span></div>`}).join('')}</div>
-   <p class="pg-res">Perda média do mês: <b>${nf(pct(tMes),1)}%</b> (${nf(tMes.perda,1)} kg)${tAnt.kg?` · mês anterior: ${nf(pct(tAnt),1)}% <span class="tag ${pct(tMes)<=pct(tAnt)?'t-ok':'t-a'}">${pct(tMes)<=pct(tAnt)?'▼ melhorou':'▲ piorou'} ${nf(Math.abs(pct(tMes)-pct(tAnt)),1)} p.p.</span>`:''}</p>`
-   :'<p class="muted">Ainda não há planos de corte confirmados nos últimos 30 dias.</p>'}</div></div>
- <div><div><h2>Próximas entregas</h2><table class="stack"><thead><tr><th>Pedido</th><th>Cliente / obra</th><th>Entrega</th><th class="n">Peso</th><th>Situação</th></tr></thead><tbody>
- ${prox.map(p=>`<tr><td>${p.num}</td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${dtf(p.entrega)}</td><td class="n">${nf(pesoPed(p))} kg</td><td>${stTag(sitPed(p.status))}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Nenhum pedido em aberto.</td></tr>'}</tbody></table></div>
- </div>`};
+ const mesIni=mes+'-01',fimD=new Date(mesIni+'T12:00');fimD.setMonth(fimD.getMonth()+1);fimD.setDate(0);const mesFim=isoLocal(fimD).slice(0,10);
+ const ant=new Date(mesIni+'T12:00');ant.setMonth(ant.getMonth()-1);const antIni=isoLocal(ant).slice(0,10),antFim=isoLocal(new Date(new Date(mesIni+'T12:00').getTime()-864e5)).slice(0,10);
+ const tMes=tot(perdaPlanos(mesIni,mesFim)),tAnt=tot(perdaPlanos(antIni,antFim)),dif=pct(tMes)-pct(tAnt);
+ const prox=S.pedidos.filter(p=>p.status!=='Entregue').sort((a,b)=>String(a.entrega||'9').localeCompare(String(b.entrega||'9'))||a.num-b.num).slice(0,6);
+ const ops=[];{const d=new Date(hj.slice(0,7)+'-01T12:00');for(let i=0;i<12;i++){const k=isoLocal(d).slice(0,7);ops.push(k);d.setMonth(d.getMonth()-1)}if(!ops.includes(mes))ops.unshift(mes)}
+ const nmMes=k=>MESES[+k.slice(5,7)-1]+'/'+k.slice(0,4);
+ const kpi=(ic,cor,v,t,s)=>`<div class="pn-card pn-k"><span class="pn-ki ${cor}">${pnIco(ic)}</span><div><b>${v}</b><span>${t}</span>${s?`<small>${s}</small>`:''}</div></div>`;
+ return `<div class="pn-top"><div><h1>Painel</h1><p>Produção de corte dobra e armação</p></div>
+ <label class="pn-mes" title="Mês dos pedidos fechados e da perda média">${pnIco('cal')}<select id="pnMes" aria-label="Mês">${ops.map(k=>`<option value="${k}"${k===mes?' selected':''}>${nmMes(k)}</option>`).join('')}</select></label></div>
+ <div class="pn-kpis">${kpi('clip','az',nf(fechMes),'Pedidos fechados','(no mês)')}${kpi('cam','am',nf(kgProd)+' kg','Em produção')}${kpi('aco','az',nf(kgHoje)+' kg','Cortado hoje')}${kpi('trk','vd',nf(kgAm)+' kg','Entregas de '+dtf(dia))}</div>
+ <div class="pn-g2">
+  <section class="pn-card pn-c"><div class="pn-h">${pnIco('trk','pn-hb')}<h2>Entregas de ${dtf(dia)}</h2><span class="pn-r">${['dom','seg','ter','qua','qui','sex','sáb'][new Date(dia+'T12:00').getDay()]} • ${amanha.length} pedido(s) • ${nf(kgAm,1)} kg</span></div>
+   <table class="pn-t"><thead><tr><th>Pedido</th><th>Cliente / Obra</th><th>Situação</th><th class="n">Peso</th></tr></thead><tbody>
+   ${amanha.map(p=>`<tr class="${p.status==='Aberto'?'alerta':''}"><td>${p.num}</td><td>${pnCli(p)}</td><td>${p.status==='Aberto'?'<span class="pn-st ex">⚠ Em espera</span>':pnSit(p)}</td><td class="n"><b>${nf(pesoPed(p),1)} kg</b></td></tr>`).join('')||`<tr><td colspan="4" class="vz">Nenhuma entrega marcada para ${dtf(dia)}.</td></tr>`}</tbody>
+   ${amanha.length?`<tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(kgAm,1)} kg</b></td></tr></tfoot>`:''}</table></section>
+  <section class="pn-card pn-c"><div class="pn-h">${pnIco('bar','pn-hf')}<h2>Perda no corte</h2><span class="pn-s">Últimos 30 dias, por bitola</span></div>
+   ${bitsP.length?`<div class="pn-pg" role="img" aria-label="Perda no corte por bitola nos últimos 30 dias">${bitsP.map(b=>{const x=per[b],p=pct(x);return `<div class="pn-pl" title="Ø ${bitTxt(b)}: ${nf(p,1)}% de perda · ${nf(x.perda,1)} kg perdidos de ${nf(x.kg,1)} kg de barras"><b>Ø ${bitTxt(b)}</b><span class="pn-tr"><i style="width:${Math.min(100,p/maxP*100)}%"></i></span><span class="n"><b>${nf(p,1)}%</b></span><span class="kg">${nf(x.perda,1)} kg</span></div>`}).join('')}</div>`
+   :'<p class="muted">Ainda não há planos de corte liberados nos últimos 30 dias.</p>'}
+   <div class="pn-pr"><span>Perda média do mês: <b>${nf(pct(tMes),1)}%</b> (${nf(tMes.perda,1)} kg)</span><span>•</span><span>Mês anterior: <b>${nf(pct(tAnt),1)}%</b></span>
+   ${tMes.kg||tAnt.kg?`<span class="pn-bd ${dif<=0?'ok':'ruim'}">${dif<=0?'▼ Melhorou':'▲ Piorou'} ${nf(Math.abs(dif),1)} p.p.</span>`:''}</div></section></div>
+ <section class="pn-card pn-c"><div class="pn-h">${pnIco('cal')}<h2>Próximas entregas</h2></div>
+  <table class="pn-t"><thead><tr><th>Pedido</th><th>Cliente / Obra</th><th>Entrega</th><th class="n">Peso</th><th>Situação</th></tr></thead><tbody>
+  ${prox.map(p=>`<tr><td><b>${p.num}</b></td><td>${pnCli(p)}</td><td>${dtf(p.entrega)}</td><td class="n">${nf(pesoPed(p))} kg</td><td>${pnSit(p)}</td></tr>`).join('')||'<tr><td colspan="5" class="vz">Nenhum pedido em aberto.</td></tr>'}</tbody></table></section>`};
+// barra do topo: logo do cliente, usuário, papel e o pontinho de avisos
+function avisosLista(){const hj=hoje(),dia=proxDiaUtil(),r=[];
+ for(const p of S.pedidos||[]){if(['Entregue','Expedido'].includes(p.status))continue;
+  if(p.entrega&&p.entrega<hj&&p.status!=='Pronto')r.push(`Pedido ${p.num} (${esc(cli(p.cli).nome)}) está atrasado: entrega era ${dtf(p.entrega)}.`);
+  else if(p.entrega===dia&&p.status==='Aberto')r.push(`Pedido ${p.num} (${esc(cli(p.cli).nome)}) entrega em ${dtf(dia)} e ainda está em espera.`)}
+ return r}
+function atualizaTopo(){const m=$('#topoMarca');if(m){const h=S.cfg&&S.cfg.logoCli?`<img class="${logoClara()?'':'tl-f'}" src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'Logo da empresa')}">`:'<i>//</i>Quantix<b>Pro</b>';if(m.innerHTML!==h)m.innerHTML=h}
+ const u=$('#topoUsr'),pp=$('#topoPap');if(u)u.textContent=nuvem()&&USR?(nomeUsr(USR.email)||USR.email):'Uso local';
+ if(pp)pp.textContent=!nuvem()||ADMIN?'Administrador':PERM&&PERM.papel==='gerente'?'Gerente':'Usuário';
+ const d=$('#topoDot');if(d)d.hidden=!(AUTH===''||AUTH==='ok')||!avisosLista().length}
 V.pedidos=()=>`<div class="top"><div><h1>Pedidos e romaneio</h1><p class="sub">Cada pedido é a lista de peças (romaneio de armação) de uma obra</p></div><span class="row"><button data-act="clientes">Clientes</button><button class="p" data-act="novoPed">Novo pedido</button></span></div>
  <div class="scroll"><table class="stack"><thead><tr><th>Pedido</th><th>Cliente</th><th>Obra</th><th>Entrega</th><th class="n">Peças</th><th class="n">Peso</th><th>Status</th><th></th></tr></thead><tbody>
  ${S.pedidos.map(p=>`<tr><td><b>#${p.num}</b></td><td>${esc(cli(p.cli).nome)}</td><td>${esc(p.obra)}</td><td>${dtf(p.entrega)}</td><td class="n">${p.pecas.reduce((a,x)=>a+ +x.qtd,0)}</td><td class="n">${nf(pesoPed(p),1)} kg</td><td>${stTag(p.status)}</td>
@@ -2827,7 +2896,7 @@ function trocaEmpresa(e,nova){e=nova?codEmp(e):String(e||'').trim();if(!e)return
 const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
  fecharEtapa:'fechar',perderEtapa:'fechar',reabrirEtapa:'fechar',vsExcluir:'excluir',confPlano:'producao',planoRolo:'producao',novoRom:'producao',tudoPronto:'producao',avanca:'producao'};
 const semPerm=()=>toast('Sem permissão para isso. Peça ao gerente da empresa para liberar.');
-function render(){pendRender=false;atualizaBits();if(S.orcamentos&&numeraEtapas())save();aplicaTema();const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa();{const mb=$('#mbox');if(mb&&mb.dataset.vs&&$('#modal').classList.contains('on'))telaEtapaVS(mb.dataset.o,mb.dataset.vs,mb.dataset.vsel||'')}/* tela Principal aberta: acompanha as mudanças */}
+function render(){pendRender=false;atualizaBits();if(S.orcamentos&&numeraEtapas())save();aplicaTema();atualizaTopo();{const up=$('#usrPop');if(up)up.remove()}const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa();{const mb=$('#mbox');if(mb&&mb.dataset.vs&&$('#modal').classList.contains('on'))telaEtapaVS(mb.dataset.o,mb.dataset.vs,mb.dataset.vsel||'')}/* tela Principal aberta: acompanha as mudanças */}
 window.addEventListener('hashchange',()=>{if($('#modal').classList.contains('on'))fechar();while(fechaConf());render();scrollTo(0,0);if(POS_HASH){const fn=POS_HASH;POS_HASH=null;fn()}});
 // Pedido de Venda: filtros da lista, campos do rascunho (sem redesenhar, o cursor fica no campo), dois cliques para alterar, Enter inclui o item
 document.addEventListener('input',e=>{const t=e.target;
@@ -2848,7 +2917,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!DR||!t.matches||!t.
  const a=ATALHOS.find(x=>x[0]===e.key.toUpperCase());if(!a)return;e.preventDefault();A.fmtAtalho({dataset:{i:t.dataset.dp,f:a[1]}})});
 /* medidas: ao sair do campo (Tab) completa as casas: ",1" → "0,10", "2" → "2,00" */
 document.addEventListener('focusout',e=>{const t=e.target;if(!t.dataset||!t.dataset.med||String(t.value).trim()==='')return;t.value=(deM(t.value)/100).toFixed(2).replace('.',',')});
-document.addEventListener('change',e=>{if(e.target.id==='fSob'){filtroSob=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='fSob'){filtroSob=e.target.value;render()}if(e.target.id==='pnMes'){PMES=e.target.value;render()}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[data-k=fcod]'))setTimeout(()=>{try{t.select()}catch(x){}},0)});/* campo Atalho: entra já selecionado, a letra substitui o código */
 /* ficha da peça: Enter (num campo) salva a peça e já abre outra ficha vazia do mesmo item, pronta para incluir a próxima */
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||!DR)return;const t=e.target;
@@ -3050,6 +3119,17 @@ const A={
   $('#fOk').onclick=()=>{p.nf=$('#fNf').value.trim();p.fin='Faturado';save();fechar();render()}},
  receber(e){ped(e.dataset.id).fin='Recebido';save();render()},
  // identidade visual (Configurações)
+ avisos(){const l=avisosLista();modal(`<div class="row" style="justify-content:space-between"><h3>Avisos</h3><button data-act="fechar">Fechar</button></div>
+  ${l.length?`<ul style="padding-left:20px;line-height:1.6">${l.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="muted">Nenhum aviso: não há pedidos atrasados nem entregas do próximo dia útil em espera.</p>'}`)},
+ ajuda(){modal(`<div class="row" style="justify-content:space-between"><h3>Ajuda</h3><button data-act="fechar">Fechar</button></div>
+  <ul style="padding-left:20px;line-height:1.7"><li><b>☰ Menu</b> abre as guias do sistema (Esc fecha).</li><li><b>Painel</b>: escolha o mês no canto direito para ver os pedidos fechados e a perda média daquele mês.</li>
+  <li><b>Orçamentos</b>: importe o projeto, confira as peças e feche a etapa para gerar o pedido.</li><li><b>Plano de corte</b>: monte o plano, confira em "Ver impressão" e libere para imprimir.</li>
+  <li>O <b>sino</b> mostra pedidos atrasados e entregas do próximo dia útil que ainda estão em espera.</li></ul><p class="note">Dúvidas ou problemas: fale com o administrador do sistema.</p>`)},
+ menuUsr(){let p=$('#usrPop');if(p){p.remove();return}p=document.createElement('div');p.id='usrPop';p.className='usr-pop';
+  p.innerHTML=`<p>${esc(nuvem()&&USR?USR.email:'Dados só neste navegador')}</p>${podeAba('config')?'<button data-act="irConfig">Configurações</button>':''}<button data-act="irInicio">Menu inicial</button>${nuvem()?'<button data-act="sair">Sair da conta</button>':''}`;
+  document.body.appendChild(p);setTimeout(()=>document.addEventListener('click',function f(e){if(!e.target.closest('#usrPop,.topo-u')){const q=$('#usrPop');if(q)q.remove()}document.removeEventListener('click',f)}),0)},
+ irConfig(){const q=$('#usrPop');if(q)q.remove();location.hash='config'},
+ irInicio(){const q=$('#usrPop');if(q)q.remove();location.hash='inicio'},
  tiraLogo(){confirmar('Remover a logo da empresa? As cores voltam às do QuantixPro.',()=>{S.cfg.logoCli=null;S.cfg.logoInfo=null;S.cfg.cores=null;save();render();toast('Logo removida')})},
  tiraFav(){S.cfg.favicon=null;save();render();toast('Ícone removido: volta o padrão')},
  coresPadrao(){S.cfg.cores=null;save();render();toast('Cores do QuantixPro')},
