@@ -84,3 +84,12 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
   Quantidades que mudaram (tabela → desenho): V100 N6 141 → 145 · V101 N5 59 → 49 · V102 N8 3 → 5 · V102 N9 3 → 8 ·
   V102 N10 3 → 5 · V103 N3 3 → 4 · V108 N5 94 → 70
 - Os outros PDFs não mudam (escada: desenho = tabela).
+
+## Leitor 2026-12-04c — ESTRIBO COM TOPO DUPLO (reforço da parte de cima, pedido do usuário)
+- Regra: C do projeto ≈ perímetro + A (a medida de cima) + 2 ganchos → `td` = topo duplo (A ≥ 8, folga ±4 cm).
+- armacao-terreo-secoes-r01.pdf: 12 estribos com topo duplo — V100 N6 ø5 13×54 C162 · V101 N5 ø6,3 13×54 C163 ·
+  V104 N3 ø5 13×54 C162 · V104 N7 ø8 12×37 C125 · V104 N14 ø8 13×54 C165 · V104 N15 ø6,3 13×64 C183 ·
+  V105 N5 ø8 13×54 C165 · V106 N6 ø6,3 13×54 C163 · V106 N8 ø8 13×54 C165 · V106 N9 ø5 13×54 C162 ·
+  V107 N3 ø5 13×54 C162 · V108 N5 ø6,3 13×54 C163. V106 N15 ø5 13×15 C76 continua estribo simples.
+  V104 N3, V106 N8 e V106 N9 saíam como barra reta e agora são estribo 13×54. Totais iguais (93 pos · 1.042 peças · 1.702,6 kg).
+- Os outros PDFs não mudam (conferido linha a linha).

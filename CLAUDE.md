@@ -109,6 +109,9 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
   que o mínimo (L: A e B · U: A e C · grampo: A · suspensão: A · formato criado: 1º e último trecho) vira o mínimo; o corte aumenta
   a diferença, o C do projeto fica em `compProj` e a linha ganha `dobMin` (selo "dobra mín. · C proj. → "). Correção do usuário vale mais.
 - Estribo: corte = perímetro + 2 ganchos (padrão 10φ, mín. 7 cm — cada empresa ajusta em Regras e preços, `ganchoE`).
+- **Estribo com topo duplo** (2026-12-04, reforço da parte de cima): a barra passa 2× pela parte de cima (A). Corte = 2A+2B+A+2 ganchos,
+  cobrança = perímetro + A + acréscimo, 6 dobras. Leitor marca `l.td` quando o C só fecha somando mais um A (`topoDuplo`);
+  na ficha da peça há a caixinha "Topo duplo"; desenho com a 2ª volta em cima; impressos dizem "topo duplo".
   Cobrança do estribo: perímetro + acréscimo por bitola (padrão 5→10, 6,3→14, 8→14, 10→18; ajustável). Barras: soma das cotas.
 - Tipo de aço: o do projeto; senão bitolas comerciais CA-50 (6,3/8/10/12,5/16/20/25/32/40) e o resto CA-60.
 - Etapas da obra (ordem): Estacas, Blocos, Sapatas, Vigas baldrames, Pilares, Vigas, Lajes, Escadas, Outros.

@@ -775,16 +775,24 @@ const dtf=d=>d?d.split('-').reverse().join('/'):'';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
 
 function compCm(p){if(+p.comp>0)return +p.comp;if(ehLivre(p.fmt)){const s=[...LETRAS].reduce((s,k)=>s+(+p[k]||0),0);return (fmtLivre(p.fmt)||{}).tipo==='estribo'&&s>0?s+2*ganPeca(p):s}/* formato criado: soma das medidas (+ 2 ganchos se for estribo) */const a=+p.a||0,b=+p.b||0,c=+p.c||0,f=+p.bit;
- switch(p.fmt){case 'L':return a+b;case 'U':return a+b+c;case 'Estribo':return 2*a+2*b+2*ganPeca(p);case 'Gancho':return a+2*0.8*f;case 'GrampoS':return a+2*ganPeca(p);case 'Circular':return r1(Math.PI*a+(b||traspC(f)));case 'Grampo':return 2*a+b;case 'Suspensao':return 2*a+2*b+c;default:return a}}
+ switch(p.fmt){case 'L':return a+b;case 'U':return a+b+c;case 'Estribo':return 2*a+2*b+(p.td?a:0)+2*ganPeca(p);/* td = topo duplo (reforço: a parte de cima dá 2 voltas) */case 'Gancho':return a+2*0.8*f;case 'GrampoS':return a+2*ganPeca(p);case 'Circular':return r1(Math.PI*a+(b||traspC(f)));case 'Grampo':return 2*a+b;case 'Suspensao':return 2*a+2*b+c;default:return a}}
 // desconto por dobra (Regras e preços, por bitola, em cm): só no ROMANEIO DE CORTE (e nas etiquetas dele).
 // Comprimento de corte no romaneio = corte calculado − nº de dobras × desconto da bitola. Peso, cobrança e plano de corte não mudam.
 // Dobras por formato: L 1 · U 2 · Grampo 2 · Grampo S 2 · Gancho 2 · Suspensão 4 · Estribo 5 (4 cantos + o canto do fechamento); reta e circular 0.
 const NDOBRAS={L:1,U:2,Grampo:2,GrampoS:2,Gancho:2,Suspensao:4,Estribo:5};
-const nDobras=p=>{const F=fmtLivre(p.fmt);return NDOBRAS[p.fmt]||(F?Math.max(0,F.segs.length-1)+(F.tipo==='estribo'?2:0):0)};
+const nDobras=p=>{const F=fmtLivre(p.fmt);if(p.fmt==='Estribo'&&p.td)return 6;/* topo duplo: 1 canto a mais */return NDOBRAS[p.fmt]||(F?Math.max(0,F.segs.length-1)+(F.tipo==='estribo'?2:0):0)};
 const descDobra=b=>porBit(b,"dsc")||0;
 const compRom=p=>{const c=compCm(p),d=nDobras(p)*descDobra(+p.bit);return d>0?Math.max(0,r1(c-d)):c};
 // cobrança (regras 4 e 5): barras pela soma das cotas; estribo = perímetro + acréscimo por bitola
 const fmtNome=f=>ehLivre(f)?((fmtLivre(f)||{}).nome||'Formato excluído'):f==='Suspensao'?'Suspensão':f==='Gancho'?'Gancho 2 pontas':f==='GrampoS'?'Grampo S':f==='Circular'?'Estribo circular':f;
+// estribo com TOPO DUPLO (reforço da parte de cima): a barra dá a volta e passa de novo pela parte de cima.
+// Ex.: 13×54 ø6,3 C=163 → perímetro 134 + topo 13 + 2 ganchos (≈16) = 163. Se o C do projeto só fecha
+// somando mais uma largura (A, a medida de cima), marca td = topo duplo (corte, desenho e cobrança contam o topo 2×).
+function topoDuplo(linhas){
+ for(const l of linhas){if(l.fmt!=='Estribo'||l.td||!(+l.comp>0)||!(+l.a>0)||!(+l.b>0))continue;
+  const sobra=+l.comp-2*(+l.a+ +l.b)-2*ganchoE(+l.bit),ok=v=>v>=8&&Math.abs(sobra-v)<=4;
+  if(ok(+l.a))l.td=true;else if(ok(+l.b)){[l.a,l.b]=[l.b,l.a];l.td=true}}/* a medida dobrada fica em A (em cima) */
+ return linhas}
 // grampo de pilar em S (ex.: "24 N3 ø5.0 C=24", desenho sem cota): atravessa o estribo do mesmo elemento.
 // Regra da armação: A = largura do estribo (a medida que, com as 2 dobras, chega no C do projeto);
 // corte = A + 2 dobras invertidas de 10φ. O C do projeto fica guardado para mostrar a diferença.
@@ -827,7 +835,7 @@ const ACR_ESTRIBO={5:10,6.3:14,8:14,10:18};
 // acréscimo de cobrança do estribo (cm): o da tabela da empresa ou o padrão acima
 const acrEst=b=>{const v=tabBit(b).acr;return v!=null&&v!==''?+v:ACR_ESTRIBO[b]};
 function compCobr(p){const a=+p.a||0,b=+p.b||0,c=+p.c||0,C=compCm(p);let s;
- switch(p.fmt){case 'Estribo':{const ac=acrEst(+p.bit);return a&&b&&ac!=null?2*(a+b)+ac:C}case 'U':s=a+b+c;break;case 'L':s=a+b;break;case 'Grampo':s=2*a+b;break;case 'Suspensao':s=2*a+2*b+c;break;default:s=C}
+ switch(p.fmt){case 'Estribo':{const ac=acrEst(+p.bit);return a&&b&&ac!=null?2*(a+b)+(p.td?a:0)+ac:C}case 'U':s=a+b+c;break;case 'L':s=a+b;break;case 'Grampo':s=2*a+b;break;case 'Suspensao':s=2*a+2*b+c;break;default:s=C}
  return Math.max(s,C)}
 const pesoCobr=p=>compCobr(p)/100*(+p.qtd||0)*kgm(p.bit);
 const pesoPedCobr=pd=>pd.pecas.reduce((s,p)=>s+pesoCobr(p),0);
@@ -1273,7 +1281,7 @@ function lerRelacaoAco(it){
   // o resumo só conta quando a tabela foi lida (senão o mesmo resumo entra por dois leitores)
   if(T.linhas.length)for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
  }
- grampoPorEstribo(out.linhas);blocoEmX(out.linhas);out.tipoResumo='m';
+ grampoPorEstribo(out.linhas);blocoEmX(out.linhas);topoDuplo(out.linhas);out.tipoResumo='m';
  return out}
 // ---------- estacas descritas em texto ("Tabela de Estacas") ----------
 // "Quantidade de estacas - 110 peças", "Diâmetro - 310 mm", "03 Ø 12.5 mm c= 3.00 m" (barras longitudinais)
@@ -1362,6 +1370,7 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
  distribuirVar(it,out);
  if(out.linhas.length){out.avisos.push('Tabela por seções (ex.: laje com armadura negativa/positiva): as quantidades vieram da tabela. O desenho não traz as dobras, então os formatos entraram como reta — confira as barras com dobra.');
   const nv=out.linhas.filter(l=>l.varia).length;if(nv)out.avisos.push(`${nv} posição(ões) com comprimento variável ("VAR"): entrou a média (total ÷ quantidade). Para o corte, confira as medidas no desenho.`)}
+ topoDuplo(out.linhas);
  return out}
 // barras de comprimento variável com a faixa no desenho ("13 N2 Ø 8 C/10 C=VAR … VAR DE 33 A 132"):
 // regra do usuário — distribuição uniforme entre o menor e o maior (passo igual, arredondado ao cm) + a dobra
@@ -1452,7 +1461,7 @@ function lerChamadas(it){const out={linhas:[],resumo:{},avisos:[]};
   out.linhas.push({elem,pos:c.pos,bit:c.bit,q,comp:c.comp,total:c.comp*q,kg:0,aco:'',fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,...(forma.ext||{}),
    ok:elem!=='?',est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',semTab:true,qCham:c.q,mult,grupoQ:q});
   if(g)usados[elem]=mult}
- grampoPorEstribo(out.linhas);blocoEmX(out.linhas);
+ grampoPorEstribo(out.linhas);blocoEmX(out.linhas);topoDuplo(out.linhas);
  out.avisos.push('Prancha sem tabela de aço: as quantidades vieram das chamadas do desenho × o número de peças iguais. Confira antes de gerar o pedido.');
  for(const [e,n] of Object.entries(usados))if(n>1)out.avisos.push(`${e}: quantidades das chamadas multiplicadas por ${n} (peças iguais).`);
  return out}
@@ -1509,7 +1518,7 @@ function formaDaChamada(c,it){it=it.filter(p=>!p.parteChamada);// pedaços de ch
   // estribo desenhado no CORTE logo acima da chamada (vigas: "CORTE A-A" com 14 e 54 → 2×(14+54)+14 = 150):
   // procura mais longe, exigindo que perímetro + 2 ganchos (10φ, mín. 7 cm) dê o C
   const gan=2*ganchoE(c.bit),perto=it.filter(p=>p!==o&&num(p.s)&&V(p)>=5&&p.y<o.y-h*0.3&&p.y>o.y-h*14&&Math.abs(pcx(p)-cx)<h*10);
-  let lg=null;for(const a of perto)for(const b of perto){if(a===b)continue;const A=V(a),B=V(b);if(A>B)continue;const per=2*(A+B),dif=Math.abs(c.comp-per-gan);
+  let lg=null;for(const a of perto)for(const b of perto){if(a===b)continue;const A=V(a),B=V(b);if(A>B)continue;const per=2*(A+B),dif=Math.min(Math.abs(c.comp-per-gan),A>=8?Math.abs(c.comp-per-gan-A):99);/* A a mais = topo duplo */
    if(dif<=4){const sc=dif+(Math.hypot(pcx(a)-cx,a.y-o.y)+Math.hypot(pcx(b)-cx,b.y-o.y))/h/6;if(!lg||sc<lg.sc)lg={sc,A,B}}}
   if(lg)return {fmt:'Estribo',a:lg.A,b:lg.B,c:0,ok:true}}
  // corpo: número na linha logo acima/abaixo da chamada (regra 7: pode estar deslocado se a barra é curta)
@@ -1573,7 +1582,7 @@ function desenho(p,let,cm){let li=0;// let: cotas com letras (a, b, c, d) como n
  let g,vb=null;const FL=fmtLivre(p.fmt);if(FL){g=desLivre(FL,p,f,t,L,v=>cm==='r'?mtR(v):cm?nf(v,(+v%1)?1:0):mt(v));vb=desLivre.vb}else switch(p.fmt){
  case 'U':g=`<path ${L} d="M40 12V52H150V12"/>`+t(34,36,f(p.a),'end')+t(95,46,f(p.b))+t(156,36,f(p.c),'start');break;
  case 'L':g=p.dobE&&!p.dobD?`<path ${L} d="M40 12V52H170"/>`+t(34,36,f(p.b),'end')+t(105,46,f(p.a)):`<path ${L} d="M14 52H140V12"/>`+t(77,46,f(p.a))+t(146,36,f(p.b),'start');break;
- case 'Estribo':g=`<rect x="70" y="14" width="56" height="42" rx="3" ${L}/><path ${L} d="M76 14l10 12M86 14l8 10"/>`+(let?t(64,40,f(p.b),'end')+t(98,70,f(p.a))+t(132,40,f(p.b),'start')+t(98,10,f(p.a)):t(98,70,f(p.a))+t(64,40,f(p.b),'end'));break;
+ case 'Estribo':g=`<rect x="70" y="14" width="56" height="42" rx="3" ${L}/><path ${L} d="M76 14l10 12M86 14l8 10"/>`+(p.td?`<path ${L} d="M98 22H119l-7 9"/>`:"")+(let?t(64,40,f(p.b),'end')+t(98,70,f(p.a))+t(132,40,f(p.b),'start')+t(98,10,f(p.a)):t(98,70,f(p.a))+t(64,40,f(p.b),'end'));break;
  case 'Gancho':g=`<path ${L} d="M22 30a8 8 0 1 0 0 16H168a8 8 0 1 0 0-16"/>`+t(95,26,f(p.a));break;
  // dobras invertidas a 45°, voltando sobre a barra (como no desenho do projeto)
  // estribo circular: anel com o diâmetro e o transpasse (as pontas se sobrepõem)
@@ -2381,7 +2390,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-12-04b';
+const VERSAO_LEITOR='2026-12-04c';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -2411,7 +2420,7 @@ function pacoteRevisao(I,obs){const ls=I.linhas;
  return {app:'QuantixPro',versaoLeitor:VERSAO_LEITOR,data:isoLocal().slice(0,16).replace('T',' '),usuario:USR?.email||'',empresa:EMP||S.cfg.empresa,obs,
   arquivos:I.arquivos,avisos:I.avisos,
   resumo:{posicoes:ls.length,pecas:ls.reduce((a,l)=>a+ +l.q,0),kgCorte:Math.round(ls.reduce((a,l)=>a+kgLinha(l),0)*10)/10,editadas:ls.filter(l=>l.edit).length,removidas:I.removidas.length,semElemento:ls.filter(l=>l.semElem).length,aRevisar:ls.filter(l=>!l.ok).length},
-  linhas:ls.map(l=>({elem:l.elem,etapa:l.etapa,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,q:l.q,comp:l.comp,compProj:l.compProj,fonte:l.fonte,arq:l.arq,estado:estadoLinha(l),lidoPeloLeitor:l.orig})),
+  linhas:ls.map(l=>({elem:l.elem,etapa:l.etapa,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,td:l.td,q:l.q,comp:l.comp,compProj:l.compProj,fonte:l.fonte,arq:l.arq,estado:estadoLinha(l),lidoPeloLeitor:l.orig})),
   removidas:I.removidas.map(l=>({elem:l.elem,pos:l.pos,bit:l.bit,q:l.q,comp:l.comp,arq:l.arq,lidoPeloLeitor:l.orig}))}}
 let revisoes=null;
 async function carregarRevisoes(){if(!nuvem())return;revisoes=[];
@@ -2775,7 +2784,7 @@ async function completarNElem(baixar=r=>baixarGuardado(r.path)){if(completando)r
  return n}
 const tipoLivre=F=>F.tipo==='estribo'?{t:'Estribo',c:'est'}:F.tipo==='reta'?{t:'Longitudinal',c:'lon'}:{t:'Outros',c:'gra'};
 const tipoPeca=f=>fmtLivre(f)?tipoLivre(fmtLivre(f)):['Estribo','Circular'].includes(f)?{t:'Estribo',c:'est'}:['Grampo','GrampoS','Gancho'].includes(f)?{t:'Grampo',c:'gra'}:f==='Suspensao'?{t:'Suspensão',c:'gra'}:{t:'Longitudinal',c:'lon'};
-const descPeca=l=>l.dsc||(l.fmt==='Reta'?'Barra reta':l.fmt==='Circular'?'Estribo circular':l.fmt==='Estribo'?`Estribo ${mt(l.a)}×${mt(l.b)}`:fmtNome(l.fmt)+(l.fmt==='L'||l.fmt==='U'?' (barra dobrada)':''));
+const descPeca=l=>l.dsc||(l.fmt==='Reta'?'Barra reta':l.fmt==='Circular'?'Estribo circular':l.fmt==='Estribo'?`Estribo ${mt(l.a)}×${mt(l.b)}${l.td?' topo duplo':''}`:fmtNome(l.fmt)+(l.fmt==='L'||l.fmt==='U'?' (barra dobrada)':''));
 function elemsEt(et){const m=new Map();for(const l of ordLinhas(et.linhas)){if(!m.has(l.elem))m.set(l.elem,[]);m.get(l.elem).push(l)}
  const sv=et.serv||'cd',meta=et.elems||{};let i=0;
  for(const k in meta)if(meta[k]&&meta[k].manual&&!m.has(k))m.set(k,[]);/* item criado pelo "Adicionar item", ainda sem peças */
@@ -2858,10 +2867,11 @@ function mudaDR(t){const v=t.value;
   if(k==='pos'){const d=v.replace(/\D/g,'');l.pos=d?+d:''}else if(k==='aco')l.aco=v;/* posição N é opcional: apagar deixa a peça sem N */else if(k==='dsc')l.dsc=v.trim()||undefined;else if(k==='fmt')l.fmt=v;
   // gancho: vazio ou igual à regra = segue a regra da empresa; outro valor = medida própria desta peça
   else if(k==='gan'){const g=String(v).trim()===''?0:deM(v);if(g>0&&g!==ganRegra(l))l.gan=g;else delete l.gan}
+  else if(k==='td'){if(t.checked)l.td=true;else delete l.td}
   else l[k]=[...LETRAS].includes(k)?deM(v):+String(v).replace(',','.')||0;
-  if(k==='fmt'){for(const m of 'bcdefghi')if(!medDe(v).includes(m))delete l[m];if(v==='Circular'&&!(+l.b>0))l.b=traspC(l.bit);if(!temGan(v))delete l.gan}
+  if(k==='fmt'){for(const m of 'bcdefghi')if(!medDe(v).includes(m))delete l[m];if(v==='Circular'&&!(+l.b>0))l.b=traspC(l.bit);if(!temGan(v))delete l.gan;if(v!=='Estribo')delete l.td}
   if(k==='bit'){delete l.aco;const a=$('#fAco');if(a)a.textContent=acoDe(l)}/* aço = o CA da bitola no cadastro */
-  if(['bit','fmt','gan',...LETRAS].includes(k)){l.comp=corteDR(l);delete l.compProj}
+  if(['bit','fmt','gan','td',...LETRAS].includes(k)){l.comp=corteDR(l);delete l.compProj}
   l._m=true;
   if(k==='fmt'){const p=$('#modal').scrollTop;telaElem();$('#modal').scrollTop=p;const f=$(`#dp-${t.dataset.dp}-${porCod?'fcod':'a'}`);if(f){f.focus();if(porCod)try{f.setSelectionRange(f.value.length,f.value.length)}catch(x){}}return}}// mostra só as medidas do novo formato
  atualizaElem()}
@@ -2907,7 +2917,7 @@ function fichaPecas(ed,dis,n){if(!(DR.sel>=0)||DR.sel>=DR.ls.length)DR.sel=DR.ls
    <div id="fDes">${desFicha(l)}</div></section>
   <section class="fp-c fp-m"><h4>${ico('esquadro')}Medidas <span class="note">(em metros)</span></h4>
    ${l.fmt?'':'<p class="muted" style="margin:0 0 10px">Escolha o formato da peça para informar as medidas.</p>'}<table><tbody>${meds.map(m=>`<tr><th>${m.toUpperCase()}</th><td>${inp(m,mTx(l[m]),`title="${esc(nomeMed(l.fmt,m))}" inputmode="decimal" autocomplete="off" data-med="1"`,'text')}</td><td class="note">${esc(nomeMed(l.fmt,m))}</td></tr>`).join('')}
-    ${temGan(l.fmt)?`<tr class="fp-g"><th title="${l.fmt==='GrampoS'?'Dobra':'Gancho'}">G</th><td>${inp('gan',mTx(ganPeca(l)),`title="${l.fmt==='GrampoS'?'Dobra (cada ponta)':'Gancho (cada ponta)'} — clique para mudar" inputmode="decimal" autocomplete="off" data-med="1" tabindex="-1"`,'text')}</td><td class="note" id="fGanN">${notaGan(l)}</td></tr>`:''}</tbody></table>
+    ${temGan(l.fmt)?`<tr class="fp-g"><th title="${l.fmt==='GrampoS'?'Dobra':'Gancho'}">G</th><td>${inp('gan',mTx(ganPeca(l)),`title="${l.fmt==='GrampoS'?'Dobra (cada ponta)':'Gancho (cada ponta)'} — clique para mudar" inputmode="decimal" autocomplete="off" data-med="1" tabindex="-1"`,'text')}</td><td class="note" id="fGanN">${notaGan(l)}</td></tr>`:''}${l.fmt==='Estribo'?`<tr class="fp-g"><th title="Topo duplo">2×</th><td colspan="2"><label class="fp-td"><input type="checkbox" id="dp-${i}-td" data-dp="${i}" data-k="td" ${l.td?'checked':''}${dis}> Topo duplo <span class="note">(reforço: a parte de cima (A) dá 2 voltas)</span></label></td></tr>`:''}</tbody></table>
    ${ed&&l.fmt?`<p style="margin:0 0 10px"><button class="s" data-act="abrirVar" title="Lançar várias peças deste formato mudando só uma medida">⚡ Variáveis</button></p>`:''}
    <dl><div><dt>Corte</dt><dd id="fC">${celCorte(l)}</dd></div><div><dt>Peso por elemento</dt><dd id="fK">${nf(pesoCobr({...l,qtd:+l.qe||0}),2)} kg</dd></div><div><dt>Tipo</dt><dd id="fTp"><span class="tp ${tp.c}">${tp.t}</span></dd></div></dl>
    ${l.varGrupo?`<p class="note" style="margin:8px 0 0">Barra variável ${l.varIdx} de ${l.varN}${l.varMin!=null?` (de ${mt(l.varMin)} a ${mt(l.varMax)} m)`:''}.</p>`:''}
@@ -3444,7 +3454,7 @@ Object.assign(A,{
   const cliId=$('#iCli').value,obra=$('#iObra').value.trim(),oid=$('#iOrc').value;
   // espera o PDF terminar de subir para a nuvem, para o orçamento já guardar o link
   if(IMP.guardando){toast('Guardando o arquivo na nuvem…');await IMP.guardando}
-  const linhaOrc=l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,mult:+l.mult||1,aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)});
+  const linhaOrc=l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,...medsExtra(l),...(l.td?{td:true}:{}),comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,mult:+l.mult||1,aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)});
   const arqs=IMP.arquivos.map(a=>a.nome),refsImp=Object.values(IMP.refs||{}).filter(r=>r&&arqs.includes(r.nome));
   // revisão da prancha de UMA etapa (menu ⋯ da etapa): as posições lidas substituem as da etapa; a anterior fica no histórico
   const dR=impDestino&&impDestino.etapa?orc(impDestino.orc):null,etR=dR&&etapaOrc(dR,impDestino.etapa);
@@ -3468,7 +3478,7 @@ Object.assign(A,{
    // o mesmo arquivo importado de novo (revisão) substitui as posições dele
    et.linhas=et.linhas.filter(x=>!arqs.includes(x.arq));for(const a of arqs)if(!et.arquivos.includes(a))et.arquivos.push(a);
    et.refs=et.refs||[];for(const r of Object.values(IMP.refs||{}))if(r&&arqs.includes(r.nome)&&!et.refs.some(x=>x.path===r.path))et.refs.push(r);
-   et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,mult:+l.mult||1,aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)})));
+   et.linhas.push(...ls.map(l=>({id:uid(),elem:l.elem,pos:l.pos,bit:l.bit,fmt:l.fmt,a:l.a||0,b:l.b||0,c:l.c||0,dobE:l.dobE||0,dobD:l.dobD||0,...medsExtra(l),...(l.td?{td:true}:{}),comp:l.comp,...(l.compProj!=null?{compProj:l.compProj}:{}),q:l.q,mult:+l.mult||1,aco:l.aco||'',arq:l.arq,fonte:l.fonte,...varCampos(l)})));
    nomes.push(nome)}
   const nc=registrarCorrecoes(IMP);IMP=null;impDestino=null;save();orcAberto=o.id;etAbertas=new Set();
   if(location.hash==='#orcamentos')render();else location.hash='orcamentos';
@@ -3566,7 +3576,7 @@ Object.assign(A,{
   <p class="row"><button class="p" id="fEtOk">Gerar pedido</button><button data-act="fechar">Cancelar</button></p>`);
   $('#fEtOk').onclick=()=>{const num=numPedNovo(o,et);
    S.pedidos.push({id:uid(),num,cli:o.cli,obra:`${o.obra} — ${et.nome}`,entrega:$('#fEnt').value||hoje(),data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',precoKg:te.kgC?Math.round((te.valor-te.valorMat)/te.kgC*10000)/10000:0,...((et.mats||[]).length?{mats:et.mats.map(m=>({nome:m.nome,un:m.un,qtd:+m.qtd||0,preco:precoMatEt(et,m)}))}:{}),serv:et.serv||'cd',orc:o.id,etapa:et.nome,...(et.rom?{rom:et.rom}:{}),...(o.vend?{vend:o.vend}:{}),origem:'Orçamento #'+o.num,arquivos:[...(et.arquivos||[])],refs:[...(et.refs||[])],
-    pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:l.pos?'N'+l.pos:'',bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,...medsExtra(l),obs3:obsPeca3(l,ctxObs(o,et,l.elem)),dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))});
+    pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:l.pos?'N'+l.pos:'',bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,...medsExtra(l),obs3:obsPeca3(l,ctxObs(o,et,l.elem)),dobE:l.dobE,dobD:l.dobD,...(l.td?{td:true}:{}),comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))});
    (et.mats||[]).forEach(m=>m.preco=precoMatEt(et,m));// preço do material fica guardado na etapa fechada
    Object.assign(et,{status:'Fechada',pedido:num,fechadaEm:hoje(),fechadaPor:USR&&USR.email||''});logEt(et,`Etapa fechada · pedido #${num} gerado (${nf(te.kgC,1)} kg · ${brl(te.valor)})`);save();fechar();render();toast(`${et.nome} fechada · pedido #${num} criado`)}},
  impLev(){const c=cli($('#iCli')?.value||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
@@ -3585,7 +3595,7 @@ Object.assign(A,{
   if(IMP.guardando){toast('Guardando o arquivo na nuvem…');await IMP.guardando}
   const num=numPedNovo();
   const p={id:uid(),num,rom:num,cli:cliId,obra,entrega:ent,data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),arquivos:IMP.arquivos.map(a=>a.nome),refs:Object.values(IMP.refs||{}).filter(Boolean),
-   pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))};
+   pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,...(l.td?{td:true}:{}),comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))};
   const nc=registrarCorrecoes(IMP);S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado'+(nc?' · '+nc+' correção(ões) guardada(s) para as próximas importações':''));location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
  romCorte(e){romaneioCorte(ped(e.dataset.id),'rom')}
 });
@@ -3600,11 +3610,11 @@ function obsPeca(p,x){if(x.obs3)return x.obs3.filter(Boolean).join(' · ');const
    e mesmo comprimento de corte viram uma linha só, com as posições juntas, quantidade total e peso. Ex.: N2 e N3 estribo 0,10 × 0,20
    ø5 com 100 peças cada → Ø 5.0 · Estribo 0,10 × 0,20 · 200 peças. Segue a ordem escolhida no romaneio. */
 function medidasTxt(x){const v=k=>+x[k]>0?mtR(+x[k]):null;
- if(x.fmt==='Estribo')return [v('a'),v('b')].filter(Boolean).join(' × ');
+ if(x.fmt==='Estribo')return [v('a'),v('b')].filter(Boolean).join(' × ')+(x.td?' · topo duplo':'');
  if(x.fmt==='Circular')return v('a')?'Ø '+v('a'):'';
  return [...LETRAS].map(v).filter(Boolean).join(' / ')}
 function resumoIguais(xs,p){const m=new Map();
- for(const {x} of xs){const cu=compRom(x),k=[+x.bit,x.fmt,...[...LETRAS].map(l=>+x[l]||0),cu,temGan(x.fmt)?ganPeca(x):0].join('|');
+ for(const {x} of xs){const cu=compRom(x),k=[+x.bit,x.fmt,...[...LETRAS].map(l=>+x[l]||0),cu,temGan(x.fmt)?ganPeca(x):0,x.td?1:0].join('|');
   const g=m.get(k)||{bit:+x.bit,fmt:x.fmt,med:medidasTxt(x),cu,q:0,kg:0};
   g.q+=+x.qtd||0;g.kg+=pesoPeca(x);m.set(k,g)}
  const ls=[...m.values()];if(!ls.length)return '';
