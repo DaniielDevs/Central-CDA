@@ -276,7 +276,11 @@ button.chip-f{min-height:30px;padding:3px 12px;border-radius:999px;font-size:12p
 .rcx-h,.rcx-v{display:grid;grid-template-columns:1fr 1fr .8fr 1fr 1.1fr 1.1fr;text-align:center;font-size:9.5px;line-height:1.2}.rcx-v{font-size:10px}.rcx-v span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .rcx-b{display:flex;gap:6px;margin:1px 0 2px}.rcx-b fieldset{border:1px solid #000;margin:0;padding:0 8px 2px;min-width:70px;font-size:10px;text-align:right}.rcx-b legend{font-size:10px;padding:0 3px}
 .rcx-b fieldset.cl{flex:1;text-align:left;min-width:0}.rcx-b fieldset.cl b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rcx-o{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;margin:auto -6px 0;padding:1px 6px 2px;border-top:1px solid #000}.rcx-o .ob{font-size:13px}.rcx-o small{font-size:7.5px}.rcx-o .ct{text-align:right;font-size:10px;line-height:1.1;white-space:nowrap}
+.rcx-o{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:auto -6px 0;padding:1px 6px 2px;border-top:1px solid #000}.rcx-o .ob{font-size:13px;white-space:nowrap}
+/* impressos de produção (romaneio de corte, resumo, etiquetas): tudo em MAIÚSCULAS, inclusive cliente (pedido do usuário) */
+.rcx,.rcx-sep,.rcx-top,.rcx-res,.etq{text-transform:uppercase}.rcx .nu,.rcx-sep .nu,.etq .nu{text-transform:none}.rcx-h span{white-space:nowrap;font-size:8.5px}.rcx-o .ct{font-size:9px!important;line-height:1!important}.rcx-c span{font-size:8.5px!important}
+/* nome do item na OBS: grande e dentro da caixa (até 2 linhas) */
+.rcx-o .ob-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1}.rcx-o .ob-t{font-size:11px;font-weight:700;text-transform:uppercase;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}.rcx-o .ct{text-align:right;font-size:10px;line-height:1.1;white-space:nowrap}
 .rcx-c{display:flex;flex-direction:column;align-items:center;padding-top:6px}.rcx-c b{font-size:14px}.rcx-c span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:700;font-size:11px;margin-top:6px}
 .rcx-g{display:flex;align-items:center;justify-content:center;overflow:hidden}.rcx-g svg.dz{width:78%;height:auto;max-height:28mm}
 .rcx-s{display:grid;grid-template-rows:1fr 1fr}.rcx-s>div{display:flex;flex-direction:column;justify-content:center;padding:0 8px;font-size:13px;text-align:center}.rcx-s>div+div{border-top:1px solid #000}.rcx-s .n{text-align:center;font-size:16px;margin-top:2px}
@@ -297,8 +301,13 @@ button.chip-f{min-height:30px;padding:3px 12px;border-radius:999px;font-size:12p
 .rom-ord{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.rom-ord select{width:auto;min-width:220px}.rom-ord label{font-weight:600;font-size:13px}
 @media print{.etqs{display:block}.etq{border:0}.rcx-lista,.etqs{margin:0}}
 /* produção em planilha: linha colorida pela situação, totais por bitola no topo */
-.prod-tab table{font-size:13px;border-collapse:collapse;min-width:1100px}.prod-tab th{background:var(--steel);color:#fff;font-weight:600;white-space:nowrap;padding:8px}
-.prod-tab tr.tot th{background:color-mix(in srgb,var(--steel) 85%,#000);font-size:12px}.prod-tab td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.prod-tab table{font-size:clamp(11px,.82vw,13px);border-collapse:collapse;width:100%;min-width:0}.prod-tab th{background:var(--steel);color:#fff;font-weight:600;white-space:nowrap;padding:7px 5px}
+/* a tabela da Produção cabe na largura da tela: cliente, tipo e data quebram linha; campos de data e situação encolhem */
+.prod-tab td.qb{white-space:normal;min-width:110px}.prod-tab td.qb-c{white-space:normal;min-width:70px}
+.prod-tab .ent-in,.prod-tab .sit-sel{width:auto;max-width:100%;font-size:inherit;padding:4px 5px;min-height:0}
+.prod-tab .tp-c{display:none}
+@media(max-width:1150px){.prod-tab .tp-l{display:none}.prod-tab .tp-c{display:inline}.prod-tab td,.prod-tab th{padding-left:3px;padding-right:3px}.prod-tab table{font-size:11px}.prod-tab td.qb{min-width:90px}.prod-tab td.qb-c{min-width:0}.prod-tab .ent-in{width:104px;padding:3px 2px}.prod-tab .sit-sel{padding:3px 2px}.prod-tab button.s{padding:4px 6px}}
+.prod-tab tr.tot th{background:color-mix(in srgb,var(--steel) 85%,#000);font-size:12px}.prod-tab td{padding:6px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
 .prod-tab tr.lin{cursor:pointer}.prod-tab tr.lin td:first-child{box-shadow:inset 4px 0 0 transparent}
 .prod-tab tr.esp td{background:color-mix(in srgb,#FFC300 28%,var(--bg))}.prod-tab tr.prod td{background:color-mix(in srgb,#1E5EFF 12%,var(--bg))}.prod-tab tr.ok td{background:color-mix(in srgb,#00873f 16%,var(--bg))}
 .prod-tab tr.lin:hover td{filter:brightness(.97)}.prod-tab tr.ab td:first-child{box-shadow:inset 4px 0 0 var(--steel)}
@@ -326,16 +335,26 @@ input.ent-in{width:auto;min-height:30px;padding:2px 6px;font-size:12px;backgroun
 .re-info>div>div{display:flex;gap:10px;align-items:center;padding:2px 12px}.re-info>div>div+div{border-left:1px solid #d5dbe3}.re-info span{font-size:11px;font-weight:700;color:#1b2430}.re-info b{display:block;font-size:13px;font-weight:500;overflow-wrap:anywhere}.re-info b.g{font:800 22px/1.1 Montserrat,Arial,sans-serif}
 .re-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;text-align:center;border-radius:10px;overflow:hidden;border:1px solid var(--steel)}
 .re-t th{background:var(--steel);color:#fff;font-weight:700;padding:6px 4px;border-right:1px solid #ffffff33}.re-t th.am{background:var(--acc);color:var(--accInk);font-size:11px}.re-t th.cf{border-bottom:1px solid #ffffff33}
-.re-t td{padding:4px;border-top:1px solid #d5dbe3;border-right:1px solid #d5dbe3}.re-t tbody tr:nth-child(even) td{background:#f4f6fa}
+.re-t td{padding:4px;border-top:1px solid #d5dbe3;border-right:1px solid #d5dbe3}
+/* coluna "Desenho da Peça" (modelo do usuário 2026-12-03): desenho com as cotas, cabeçalho amarelo */
+.re-t th.re-dh{font-size:14px;min-width:46mm;text-align:center}.re-t tbody td{font-size:13.5px}.re-t td.re-des{padding:2px 6px;width:46mm}.re .re-t td.re-des svg{width:100%;height:auto;max-height:17mm;display:block;margin:0 auto}.re-t tbody tr:nth-child(even) td{background:#f4f6fa}
 .re-ck{display:inline-block;width:16px;height:16px;border:1.5px solid #1b2430;border-radius:3px;vertical-align:middle}
 .re-t tfoot td{background:var(--steel);color:#fff;font-weight:800;font-size:13px;border:0}.re-t tfoot td:first-child{text-align:left;padding-left:12px}
 .re-b{display:grid;grid-template-columns:2fr 3fr;gap:14px}.re-b h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:800 15px Montserrat,Arial,sans-serif;color:#1b2430}
 .re-res,.re-obs{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px}.re-res table{width:100%;border-collapse:collapse;font-size:13px}.re-res td{padding:5px 8px;border-top:1px solid #d5dbe3}.re-res td+td{background:color-mix(in srgb,var(--acc) 18%,#fff);font-weight:800;text-align:center;width:38%}
 .re-obs i{display:block;border-bottom:1px solid #1b2430;height:22px}
-.re-ass{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.re-ass>div{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px;height:78px;display:flex;flex-direction:column;justify-content:space-between}
+.re-ass{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.re-ass>div{border:1px solid #d5dbe3;border-radius:10px;padding:10px 14px;height:78px;display:flex;flex-direction:column;justify-content:space-between}
 .re-ass h5{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;font-weight:700}.re-ass span{border-top:1px solid #1b2430;text-align:center;font-size:11px;font-style:italic;padding-top:3px}
 .re-f{position:relative;height:34px;background:var(--steel);overflow:hidden;display:flex;justify-content:flex-end;align-items:center;padding:0 18px}.re-f i{position:absolute;left:0;top:0;height:4px;width:100%;background:var(--acc)}.re-f span{font:800 18px Montserrat,Arial,sans-serif;color:#fff}.re-f b{color:var(--acc)}
-.re-logo.sem-fundo{background:transparent;padding:0}.logo-prev.escuro{background:var(--steel)}
+.re-logo.sem-fundo{background:transparent;padding:0}
+/* enquadramento do romaneio de entrega (2026-12-03): folha A4 inteira (210 × 297 mm − margens de 8 mm), colunas fixas,
+   rodapé no fim da página, textos sem quebrar. Cores e logo = da empresa (Identidade visual). */
+.re{width:194mm;max-width:100%;min-height:279mm;box-sizing:border-box;gap:10px}.re *{box-sizing:border-box}
+.re-f{margin-top:auto}.re-t{table-layout:fixed}.re-t td,.re-t th{overflow:hidden}.re-t td{vertical-align:middle}
+.re-t th.re-dh,.re-t td.re-des{width:auto;min-width:0}.re-t th.am:not(.re-dh){font-size:10.5px;padding:5px 1px;line-height:1.2}
+.re-res td:first-child{white-space:nowrap}.re-ass h5{white-space:nowrap;font-size:11px}.re-ass>div{padding:10px 12px}
+.re-info>div>div{padding:2px 10px;min-width:0}
+.re-f .re-logo-f{padding:2px 6px;border-radius:5px}.re-f .re-logo-f img{max-height:22px;max-width:120px;display:block}.logo-prev.escuro{background:var(--steel)}
 .adm-emp{padding:10px 12px 0}.adm-emp label{display:block;font-size:11px;color:#8fa0ab;margin-bottom:4px}.adm-emp select{width:100%;background:#ffffff14;color:#fff;border-color:#ffffff33;min-height:36px;font-size:13px}.adm-emp option{color:#000}
 .usr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px}.usr.ger{background:var(--pan)}.usr-h{display:flex;gap:10px;align-items:center}.usr-g{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:13px}.usr-g .lab{font-weight:700;min-width:90px;border:0;padding:0;background:none;box-shadow:none;outline:0}.usr-g label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}.usr-g input{width:auto;min-height:0}
 .fav-ed{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}.fav-prev img{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);display:block;background:var(--pan)}.fav-ed>span:nth-child(2){flex:1;min-width:200px}.fav-ed small{display:block;color:var(--mut);font-size:12px}
@@ -677,6 +696,9 @@ const uid=()=>Math.random().toString(36).slice(2,10);
 const nf=(v,d=0)=>Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 // medidas: guardadas em cm, mostradas em metros com 2 casas (55 cm → 0,55; 300 → 3,00); digitadas em metros → cm
 const mt=v=>nf((+v||0)/100,2);
+/* medida nos impressos de produção (romaneio, resumo, etiquetas): abaixo de 1 m em cm inteiro (9 → "9", 84 → "84");
+   de 1 m para cima em metros com vírgula (120 → "1,20"). Pedido do usuário 2026-12-03. */
+const mtR=v=>{v=+v||0;return Math.round(v)<100?nf(Math.round(v)):mt(v)};
 const mIn=v=>(+v||0)?((+v)/100).toFixed(2):'';
 const deM=v=>Math.round((+String(v).replace(',','.')||0)*100);
 /* medida no campo (ficha da peça): metros com vírgula e 2 casas (11 cm → "0,11"); aceita ponto ou vírgula ao digitar */
@@ -735,6 +757,20 @@ function blocoEmX(linhas){const grupos={};
    const k=l.a>=l.b?'a':'b',outro=k==='a'?l.b:l.a,ganchos=l.comp-2*(l.a+l.b);
    l.emX={cinta:'N'+cinta.pos,conta:`√(${mt(cinta.a)}² + ${mt(cinta.b)}²) − 2 × Ø${String(cinta.bit).replace(".",",")} = ${mt(exato)} → ${mt(larg)} m`,doProjeto:l[k]};
    if(l[k]!==larg){const comp=Math.round((2*(larg+outro)+ganchos)*10)/10;l[k]=larg;l.compProj=l.compProj??l.comp;l.comp=comp;l.total=comp*l.q;if(l.comp===l.compProj)l.compProj=undefined}}}
+ return linhas}
+/* dobra mínima por bitola = a coluna "Dobra mínima" de Regras e preços (a mesma do grampo S: S.cfg.bitolas[b].dgs, padrão 10φ), em cm.
+   A máquina não dobra perna menor que isso. Ao subir o projeto, as pernas das PONTAS da peça (L: a e b · U: a e c · grampo: a ·
+   suspensão: a (abas) · formato criado: 1º e último trecho) menores que o mínimo viram o mínimo; o corte aumenta a diferença
+   e o C do projeto fica guardado (selo "dobra mín. · C proj. → "). Pedido do usuário em 2026-12-03. */
+const dobraMin=bit=>dobraS(bit);
+function pontasDobra(l){const F=fmtLivre(l.fmt);
+ if(F){if(F.tipo==='estribo'||!F.segs||F.segs.length<2)return [];const u=LETRAS[F.segs.length-1];return [['a',1],[u,1]]}
+ switch(l.fmt){case 'L':return [['a',1],['b',1]];case 'U':return [['a',1],['c',1]];case 'Grampo':return [['a',2]];case 'Suspensao':return [['a',2]];default:return []}}
+function dobraMinima(linhas){
+ for(const l of linhas){const mn=dobraMin(l.bit);if(!mn)continue;let soma=0;const mud=[];
+  for(const [k,vezes] of pontasDobra(l)){const v=+l[k];if(!(v>0)||v>=mn)continue;soma+=(mn-v)*vezes;mud.push(`${k.toUpperCase()} ${mt(v)} → ${mt(mn)}`);l[k]=mn}
+  if(!soma)continue;const comp=Math.round((+l.comp+soma)*10)/10;
+  l.compProj=l.compProj??l.comp;l.comp=comp;l.total=comp*l.q;l.dobMin=mud.join(' · ');if(l.comp===l.compProj)l.compProj=undefined}
  return linhas}
 const ACR_ESTRIBO={5:10,6.3:14,8:14,10:18};
 // acréscimo de cobrança do estribo (cm): o da tabela da empresa ou o padrão acima
@@ -1414,7 +1450,7 @@ function formaDaChamada(c,it){it=it.filter(p=>!p.parteChamada);// pedaços de ch
 
 // desenho da peça com cotas (para o operador)
 function desenho(p,let,cm){let li=0;// let: cotas com letras (a, b, c, d) como no romaneio; cm: cotas em centímetros (romaneio de corte)
- const f=v=>{const val=cm?nf(v,(+v%1)?1:0):mt(v);return let?'\u0001'+'abcdefghi'[li++]+'\u0001'+val:val},
+ const f=v=>{const val=cm==='r'?mtR(v):cm?nf(v,(+v%1)?1:0):mt(v);/* 'r' = impressos de produção */return let?'\u0001'+'abcdefghi'[li++]+'\u0001'+val:val},
   t=(x,y,v,a='middle')=>{const s=String(v),i=s.indexOf('\u0001');if(i>=0){const [,l,val]=s.slice(i).split('\u0001');return `<text x="${x}" y="${y}" text-anchor="${a}" fill="currentColor">${i?`<tspan font-size="12" font-weight="600">${esc(s.slice(0,i))}</tspan>`:''}<tspan font-size="15" font-weight="800">${esc(l)}</tspan><tspan font-size="10" font-weight="500" dx="3" dy="-5">${esc(val)}</tspan></text>`}
    return `<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" font-weight="600" fill="currentColor">${esc(s)}</text>`},L='stroke="currentColor" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"';
  let g,vb=null;const FL=fmtLivre(p.fmt);if(FL){g=desLivre(FL,p,f,t,L);vb=desLivre.vb}else switch(p.fmt){
@@ -1630,23 +1666,25 @@ V.producao=()=>{const todos=S.pedidos.filter(p=>['Aberto','Em produção','Pront
  const lst=todos.filter(p=>!filtroProd||p.status===filtroProd).sort((a,b)=>SIT_PED.findIndex(s=>s[0]===b.status)-SIT_PED.findIndex(s=>s[0]===a.status)||String(a.entrega).localeCompare(String(b.entrega))||a.num-b.num);
  const pb=p=>{const o={};for(const x of p.pecas)o[+x.bit]=(o[+x.bit]||0)+pesoPeca(x);return o};
  const pesos=new Map(lst.map(p=>[p.id,pb(p)]));
- const bits=[...new Set([...BITS_PROD,...lst.flatMap(p=>Object.keys(pesos.get(p.id)).map(Number))])].sort((a,b)=>a-b);
+ /* só as bitolas com peso nos pedidos da lista (para a tabela caber na tela); lista vazia = bitolas padrão */
+ const usadas=[...new Set(lst.flatMap(p=>Object.entries(pesos.get(p.id)).filter(([,v])=>v>0).map(([b])=>+b)))];
+ const bits=(usadas.length?usadas:BITS_PROD).slice().sort((a,b)=>a-b);
  const tot=b=>lst.reduce((a,p)=>a+(pesos.get(p.id)[b]||0),0),kgSit=s=>todos.filter(p=>p.status===s).reduce((a,p)=>a+pesoPed(p),0);
  const hj=hoje(),kgHoje=S.pedidos.reduce((a,p)=>{const ps=pb(p);return a+Object.entries(p.cortes||{}).reduce((s,[b,d])=>s+(d===hj?ps[+b]||0:0),0)},0);
  return `<div class="top"><div><h1>Produção</h1><p class="sub">Pedidos em espera, em produção e concluídos com o peso por bitola. Mude a situação no seletor. Clique no pedido para marcar as bitolas cortadas (a produção corta o pedido inteiro de cada bitola).</p></div>
- <span class="row"><select id="fProd" style="width:auto" aria-label="Filtrar por situação"><option value="">Todas as situações</option>${SIT_PED.map(([v,n])=>`<option value="${v}" ${v===filtroProd?'selected':''}>${n}</option>`).join('')}</select>${lst.length?'<button data-act="etiquetas">Etiquetas</button>':''}</span></div>
+ <span class="row"><select id="fProd" style="width:auto" aria-label="Filtrar por situação"><option value="">Todas as situações</option>${SIT_PED.map(([v,n])=>`<option value="${v}" ${v===filtroProd?'selected':''}>${n}</option>`).join('')}</select></span></div>
  <div class="kpis">${SIT_PED.map(([v,n])=>`<div class="kpi"><b>${todos.filter(p=>p.status===v).length}</b><span>${n.toLowerCase()} · ${nf(kgSit(v))} kg</span></div>`).join('')}<div class="kpi"><b>${nf(kgHoje)} kg</b><span>cortado hoje (${dtf(hj)})</span></div></div>
- <div class="scroll prod-tab"><table><thead><tr><th>Data</th><th>Pedido</th><th>Nome do cliente</th><th>Tipo</th><th>Entrega</th><th>Situação</th>${bits.map(b=>`<th class="n">${(+b).toFixed(1).replace('.',',')}</th>`).join('')}<th class="n">Total</th><th>Imprimir</th></tr>
- <tr class="tot"><th colspan="6">Total (kg)</th>${bits.map(b=>`<th class="n">${tot(b)?nf(tot(b),3):''}</th>`).join('')}<th class="n">${nf(lst.reduce((a,p)=>a+pesoPed(p),0),3)}</th><th></th></tr></thead><tbody>
+ <div class="scroll prod-tab"><table><thead><tr><th>Pedido</th><th>Nome do cliente</th><th>Tipo</th><th>Entrega</th><th>Situação</th>${bits.map(b=>`<th class="n">${(+b).toFixed(1).replace('.',',')}</th>`).join('')}<th class="n">Total</th><th>Imprimir</th></tr>
+ <tr class="tot"><th colspan="5">Total (kg)</th>${bits.map(b=>`<th class="n">${tot(b)?nf(tot(b),3):''}</th>`).join('')}<th class="n">${nf(lst.reduce((a,p)=>a+pesoPed(p),0),3)}</th><th></th></tr></thead><tbody>
  ${lst.map(p=>{const ps=pesos.get(p.id),sc=p.status==='Aberto'?'esp':p.status==='Em produção'?'prod':'ok';
   // só o peso de cada bitola: a produção corta o pedido inteiro da bitola, sem aprovar posição por posição
-  return `<tr class="lin ${sc}${prodAberto.has(p.id)?' ab':''}" data-act="prodLinha" data-id="${p.id}" aria-expanded="${prodAberto.has(p.id)}" title="Clique para marcar as bitolas cortadas"><td>${dtHora(p.data)}</td><td><b>${p.num}</b></td><td>${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td>${p.serv==='arm'?'ARMADO':'CORTE E DOBRA'}</td><td><input type="date" class="ent-in" data-entped="${p.id}" value="${esc(p.entrega||'')}" aria-label="Entrega do pedido ${p.num}"></td>
+  return `<tr class="lin ${sc}${prodAberto.has(p.id)?' ab':''}" data-act="prodLinha" data-id="${p.id}" aria-expanded="${prodAberto.has(p.id)}" title="Clique para marcar as bitolas cortadas"><td class="qb-c"><b>${numPed(p)}</b>${p.data?`<br><span class="note">${dtHora(p.data)}</span>`:''}</td><td class="qb">${esc(cli(p.cli).nome)}<br><span class="note">${esc(p.obra)}</span></td><td class="qb-c"><span class="tp-l">${p.serv==='arm'?'ARMADO':'CORTE E DOBRA'}</span><span class="tp-c" title="${p.serv==='arm'?'Armado':'Corte e dobra'}">${p.serv==='arm'?'ARM':'C/D'}</span></td><td><input type="date" class="ent-in" data-entped="${p.id}" value="${esc(p.entrega||'')}" aria-label="Entrega do pedido ${p.num}"></td>
   <td><select class="sit-sel" data-sitped="${p.id}" aria-label="Situação do pedido ${p.num}">${SIT_PED.map(([v,n])=>`<option value="${v}" ${v===p.status?'selected':''}>${n.toUpperCase()}</option>`).join('')}</select></td>
   ${bits.map(b=>`<td class="n${ps[b]&&(p.cortes||{})[b]?' cut':''}" ${ps[b]&&(p.cortes||{})[b]?`title="Cortado em ${dtf(p.cortes[b])}"`:''}>${ps[b]?nf(ps[b],2):''}</td>`).join('')}<td class="n"><b>${nf(pesoPed(p),2)}</b></td>
-  <td><span class="row" style="flex-wrap:nowrap;gap:6px"><button class="s" data-act="romCorte" data-id="${p.id}">Romaneio</button><button class="s" data-act="fichas" data-id="${p.id}">Etiquetas</button></span></td></tr>
-  ${prodAberto.has(p.id)?`<tr class="pos-lin"><td colspan="${bits.length+8}"><div class="cortes"><b>Bitolas cortadas do pedido ${p.num}:</b>
+  <td><button class="s" data-act="romCorte" data-id="${p.id}" title="Romaneio de corte e etiquetas">Romaneio</button></td></tr>
+  ${prodAberto.has(p.id)?`<tr class="pos-lin"><td colspan="${bits.length+7}"><div class="cortes"><b>Bitolas cortadas do pedido ${p.num}:</b>
    ${Object.keys(ps).map(Number).sort((a,b)=>a-b).map(b=>{const d=(p.cortes||{})[b];return `<label class="ck-bit${d?' on':''}"><input type="checkbox" data-cortebit="${p.id}" data-b="${b}" ${d?'checked':''}${p.status==='Aberto'?' disabled':''}> <b>Ø ${(+b).toFixed(1).replace('.',',')}</b> — ${nf(ps[b],2)} kg${d?` <small>cortado em ${dtf(d)}</small>`:''}</label>`}).join('')}
-   ${p.status==='Aberto'?'<span class="note">Coloque o pedido EM PRODUÇÃO para marcar as bitolas cortadas.</span>':'<span class="note">Quando todas estiverem marcadas, o pedido passa para CONCLUÍDO.</span>'}</div></td></tr>`:''}`}).join('')||`<tr><td colspan="${bits.length+8}" class="muted" style="padding:16px">Nenhum pedido ${filtroProd?'nesta situação':'em espera, em produção ou concluído'}.</td></tr>`}</tbody></table></div>`};
+   ${p.status==='Aberto'?'<span class="note">Coloque o pedido EM PRODUÇÃO para marcar as bitolas cortadas.</span>':'<span class="note">Quando todas estiverem marcadas, o pedido passa para CONCLUÍDO.</span>'}</div></td></tr>`:''}`}).join('')||`<tr><td colspan="${bits.length+7}" class="muted" style="padding:16px">Nenhum pedido ${filtroProd?'nesta situação':'em espera, em produção ou concluído'}.</td></tr>`}</tbody></table></div>`};
 
 // ----- expedição -----
 V.expedicao=()=>{const pr=S.pedidos.filter(p=>p.status==='Pronto');
@@ -2133,11 +2171,13 @@ V.regras=()=>{const hist=[...(S.cfg.precosHist||[])].reverse();
    <div><label for="puArm">Armado (R$/kg)</label><input id="puArm" type="text" inputmode="decimal" autocomplete="off" data-pu="arm" value="${nf(precoServ('arm'),2)}"></div></div></div>
  <div class="card"><h3 style="margin:0 0 4px">Tabela por bitola</h3>
   <p class="note"><b>Peso</b>: deixe em branco para usar a norma NBR 7480. <b>Preços por kg</b>: Corte e Dobra = aço da bitola + corte e dobra; Armado = aço da bitola + corte e dobra + armado.
-  <b>Gancho do estribo</b> (cada ponta), <b>transpasse do estribo redondo</b> e <b>dobra do grampo S</b> em metros: em branco vale o padrão mostrado em cinza (10 × a bitola, mín. 0,07).
+  <b>Gancho do estribo</b> (cada ponta), <b>transpasse do estribo redondo</b> e <b>dobra mínima</b> em metros: em branco vale o padrão mostrado em cinza (10 × a bitola; gancho e transpasse mín. 0,07).
   <b>Acréscimo do estribo</b>: somado ao perímetro na cobrança. <b>Desconto por dobra</b>: tirado do comprimento de corte, uma vez por dobra
-  (L 1, U 2, grampo 2, grampo S 2, gancho 2, suspensão 4, estribo 5), <b>só no romaneio de corte</b>; peso e cobrança não mudam.</p>
+  (L 1, U 2, grampo 2, grampo S 2, gancho 2, suspensão 4, estribo 5), <b>só no romaneio de corte</b>; peso e cobrança não mudam.
+  <b>Dobra mínima</b>: a menor perna dobrada que a máquina faz na bitola, para todas as peças. É a dobra do grampo S e, ao subir o projeto, perna da ponta
+  menor que isso (L, U, grampo, abas da suspensão, formatos criados) passa para a dobra mínima e o corte aumenta junto (selo "dobra mín. · C proj. → ").</p>
   <div class="scroll"><table class="tab-bit"><thead><tr><th>Bitola</th><th title="Tipo de aço da bitola (vale quando o projeto não diz)">CA</th><th class="n">Peso (kg/m)</th><th class="n">Aço (R$/kg)</th><th class="n">Total corte e dobra</th><th class="n">Total armado</th>
-   <th class="n">Gancho do estribo (m)</th><th class="n">Transpasse est. redondo (m)</th><th class="n">Dobra grampo S (m)</th><th class="n">Acréscimo estribo (m)</th><th class="n" title="Descontado do comprimento de corte, uma vez por dobra da peça, só no romaneio de corte">Desconto por dobra (m)</th><th title="Bitola cortada direto do rolo na máquina: sem barra de 12 m e sem perda">Corta do rolo</th></tr></thead><tbody>
+   <th class="n">Gancho do estribo (m)</th><th class="n">Transpasse est. redondo (m)</th><th class="n" title="Menor perna dobrada que a máquina faz nesta bitola. Vale para todas as peças (L, U, grampo, suspensão, grampo S, formatos criados): ao subir o projeto, perna menor vira esta medida">Dobra mínima (m)</th><th class="n">Acréscimo estribo (m)</th><th class="n" title="Descontado do comprimento de corte, uma vez por dobra da peça, só no romaneio de corte">Desconto por dobra (m)</th><th title="Bitola cortada direto do rolo na máquina: sem barra de 12 m e sem perda">Corta do rolo</th></tr></thead><tbody>
   ${BITS.map(b=>{const t=tabBit(b),inp=(k,v,ph)=>`<input type="text" inputmode="decimal" autocomplete="off" data-rb="${b}" data-k="${k}" value="${v}" placeholder="${ph}" aria-label="${k} Ø ${bitTxt(b)}">`,m=k=>t[k]!=null&&t[k]!==''?mt(t[k]):'';
    const ex=(S.cfg.bitsExtra||[]).map(Number).includes(+b)&&KGM[b]==null;
    return `<tr><td><b>Ø ${bitTxt(b)} mm</b>${ex?`<br><button class="s" data-act="delBit" data-b="${b}" title="Tirar esta bitola incluída">Excluir</button>`:''}</td>
@@ -2224,7 +2264,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-11-30a';
+const VERSAO_LEITOR='2026-12-03a';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -2311,6 +2351,7 @@ async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resu
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
  catch(e){IMP.avisos.push('Não consegui abrir o PDF: '+(e.message||e))}
+ dobraMinima(IMP.linhas);/* dobra mínima da bitola (Regras e preços); correções já feitas pelo usuário vêm depois e valem mais */
  IMP.aplicadas=aplicarCorrecoes(IMP);for(const l of IMP.linhas)l.etapa=etapaDe(l.elem,l.arq);
  IMP.lendo=false;IMP.obra=IMP.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,'')).join(' + ');
  // veio do botão "Importar etapa" de um orçamento: já aponta para ele
@@ -2324,6 +2365,7 @@ const mesmaPos=(c,l)=>c.proj===l.proj&&c.pos===l.pos&&c.bit===l.bit&&Math.abs(c.
 function aplicarCorrecoes(I){let n=0;const fora=[];
  for(const l of I.linhas){const c=[...S.correcoes].reverse().find(c=>mesmaPos(c,l));if(!c)continue;n++;
   if(!c.depois){fora.push(l.id);continue}
+  if(l.dobMin){if(l.compProj!=null)l.comp=l.compProj;l.compProj=undefined;l.total=l.comp*l.q;delete l.dobMin}/* a correção do usuário vale no lugar da dobra mínima */
   Object.assign(l,c.depois);
   if(l.fmt==='GrampoS'){const cp=l.compProj??l.comp,nv=Math.round((+l.a+2*dobraS(l.bit))*10)/10;l.comp=nv;l.compProj=cp!==nv?cp:undefined}
   l.corrigido=true;l.ok=true;l.est=false;l.semCota=false;l.semElem=!l.elem||l.elem==='?'}
@@ -2401,7 +2443,7 @@ V.importar=()=>{
  <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${optBits(l.bit)}</select></td>
  <td><select class="inp-s" style="width:112px;text-align:left" data-imp="${l.id}" data-k="fmt">${['Reta','L','U','Estribo','Grampo','Suspensao','Gancho','GrampoS','Circular'].map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="${k==='q'?1:0.01}" data-imp="${l.id}" data-k="${k}" value="${k==='q'?esc(l[k]||''):mIn(l[k])}"></td>`).join('')}
- <td class="n">${mt(compCobr({...l,qtd:l.q}))}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.varGrupo?`<a href="#" class="tag t-w" data-act="verDist" data-g="${l.varGrupo}" title="Barra ${l.varIdx} de ${l.varN} da distribuição ${mt(l.varMin)} a ${mt(l.varMax)}${l.varEsp?' a cada '+mt(l.varEsp)+' m':''} — clique para ver o desenho">VAR ${l.varIdx}/${l.varN} · ver desenho</a>`:l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${mt(l.emX.doProjeto)}, C=${mt(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${mt(l.compProj)} → ${mt(l.comp)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="O projeto indica C=${mt(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${mt(l.comp)} m">C proj. ${mt(l.compProj)} → ${mt(l.comp)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.varia?'<span class="tag t-w" title="Comprimento variável no projeto (VAR): entrou a média total ÷ quantidade. Confira as medidas no desenho para o corte.">C variável (média)</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
+ <td class="n">${mt(compCobr({...l,qtd:l.q}))}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.varGrupo?`<a href="#" class="tag t-w" data-act="verDist" data-g="${l.varGrupo}" title="Barra ${l.varIdx} de ${l.varN} da distribuição ${mt(l.varMin)} a ${mt(l.varMax)}${l.varEsp?' a cada '+mt(l.varEsp)+' m':''} — clique para ver o desenho">VAR ${l.varIdx}/${l.varN} · ver desenho</a>`:l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${mt(l.emX.doProjeto)}, C=${mt(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${mt(l.compProj)} → ${mt(l.comp)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="${l.dobMin?`Dobra mínima da bitola (Regras e preços): ${esc(l.dobMin)}. O projeto indica C=${mt(l.compProj)}; com a dobra mínima o corte é ${mt(l.comp)} m`:`O projeto indica C=${mt(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${mt(l.comp)} m`}">${l.dobMin?'dobra mín. · ':''}C proj. ${mt(l.compProj)} → ${mt(l.comp)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.varia?'<span class="tag t-w" title="Comprimento variável no projeto (VAR): entrou a média total ÷ quantidade. Confira as medidas no desenho para o corte.">C variável (média)</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
 // ----- orçamentos por cliente, separados por etapa de obra (o cliente fecha etapa por etapa) -----
 let orcAberto=null,filtroOrcCli='',etAbertas=new Set();
 // ----- número de romaneio de cada etapa (et.rom): sobe de 1 em 1 e NUNCA é reaproveitado -----
@@ -2409,6 +2451,14 @@ let orcAberto=null,filtroOrcCli='',etAbertas=new Set();
 // Etapa nova (ou antiga sem número) recebe o número no próximo render. Número repetido (dois usuários ao mesmo tempo) → a etapa mais nova ganha outro.
 const romsUsados=()=>[...(S.seqs||[]).filter(x=>x.t==='rom').map(x=>+x.n||0),...S.orcamentos.flatMap(o=>o.etapas.map(et=>+et.rom||0))];
 function novoRom(o,et){const n=Math.max(0,...romsUsados(),...(S.pedidos||[]).map(p=>+p.num||0))+1;/* pula nº de pedido já usado (pedido = romaneio) */et.rom=n;S.seqs=[...(S.seqs||[]),{id:uid(),t:'rom',n,o:o.id,et:et.id,d:isoLocal().slice(0,16)}];return n}
+/* pedido antigo com nº diferente do romaneio da etapa que o gerou: passa a ter o nº do romaneio (pedido do usuário 2026-12-03).
+   Atualiza também a ligação da etapa (et.pedido). Se o nº do romaneio já for de outro pedido, não mexe (não pode repetir). */
+function alinhaNumPedidos(){if(typeof podeGravar==='function'&&!(podeGravar('pedidos')&&podeGravar('orcamentos')))return false;
+ let mud=false;const usados=new Set(S.pedidos.map(p=>+p.num||0));
+ for(const p of S.pedidos){const r=+romDoPed(p)||0,n=+p.num||0;if(!r||r===n||usados.has(r))continue;
+  const o=p.orc&&orc(p.orc);if(o)for(const et of o.etapas)if(+et.pedido===n)et.pedido=r;
+  usados.delete(n);usados.add(r);p.rom=r;p.num=r;mud=true}
+ return mud}
 function numeraEtapas(){if(typeof podeGravar==='function'&&!podeGravar('orcamentos'))return false;let mud=false;const vistos=new Set();
  const ets=[...S.orcamentos].sort((a,b)=>(+a.num||0)-(+b.num||0)).flatMap(o=>o.etapas.map(et=>[o,et]));
  // repetidos: fica com o número quem recebeu primeiro (registro mais antigo em S.seqs)
@@ -2418,6 +2468,8 @@ function numeraEtapas(){if(typeof podeGravar==='function'&&!podeGravar('orcament
  return mud}
 const romTxt=r=>+r>0?`Romaneio nº ${nf(+r)}`:'';
 const romDoPed=p=>p&&(p.rom||((p.orc&&orc(p.orc)||{etapas:[]}).etapas.find(e=>+e.pedido===+p.num)||{}).rom)||0;/* pedido antigo: pega o nº da etapa que gerou o pedido */
+/* nº do pedido nos impressos (romaneio de corte, etiquetas, resumo) = nº do romaneio; sem romaneio, o nº do pedido. Pedido do usuário 2026-12-03 */
+const numPed=p=>romDoPed(p)||p.num;
 /* nº do pedido = nº do romaneio: o pedido da etapa usa o nº de romaneio dela; pedido manual ou importado reserva um nº novo na mesma sequência (S.seqs), assim os números nunca se repetem */
 function numPedNovo(o,et){const usados=new Set(S.pedidos.map(p=>+p.num||0));if(et&&+et.rom&&!usados.has(+et.rom))return +et.rom;
  const n=Math.max(0,...romsUsados(),...usados)+1;S.seqs=[...(S.seqs||[]),{id:uid(),t:'rom',n,...(o?{o:o.id}:{}),...(et?{et:et.id}:{}),d:isoLocal().slice(0,16)}];if(et)et.rom=n;return n}
@@ -2897,7 +2949,7 @@ function trocaEmpresa(e,nova){e=nova?codEmp(e):String(e||'').trim();if(!e)return
 const PRECISA={delOrc:'excluir',delEtapa:'excluir',delElem:'excluir',delPed:'excluir',delPeca:'excluir',delPecaEl:'excluir',
  fecharEtapa:'fechar',perderEtapa:'fechar',reabrirEtapa:'fechar',vsExcluir:'excluir',confPlano:'producao',planoRolo:'producao',novoRom:'producao',tudoPronto:'producao',avanca:'producao'};
 const semPerm=()=>toast('Sem permissão para isso. Peça ao gerente da empresa para liberar.');
-function render(){pendRender=false;atualizaBits();if(S.orcamentos&&numeraEtapas())save();aplicaTema();atualizaTopo();{const up=$('#usrPop');if(up)up.remove()}const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa();{const mb=$('#mbox');if(mb&&mb.dataset.vs&&$('#modal').classList.contains('on'))telaEtapaVS(mb.dataset.o,mb.dataset.vs,mb.dataset.vsel||'')}/* tela Principal aberta: acompanha as mudanças */}
+function render(){pendRender=false;atualizaBits();if(S.orcamentos&&numeraEtapas())save();if(S.pedidos&&S.orcamentos&&alinhaNumPedidos())save();aplicaTema();atualizaTopo();{const up=$('#usrPop');if(up)up.remove()}const r=rota();$('#main').innerHTML=AUTH&&AUTH!=='ok'?telaAcesso():V[r]();document.querySelectorAll('#nav a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.classList.toggle('on',k===r);a.hidden=!podeAba(k)});document.body.classList.toggle('pg-inicio',r==='inicio');{const tn=$('#topoNome');if(tn)tn.textContent=r==='inicio'||r==='semacesso'?'':nomeAba(r)}abreMenu(false);admEmpresa();{const mb=$('#mbox');if(mb&&mb.dataset.vs&&$('#modal').classList.contains('on'))telaEtapaVS(mb.dataset.o,mb.dataset.vs,mb.dataset.vsel||'')}/* tela Principal aberta: acompanha as mudanças */}
 window.addEventListener('hashchange',()=>{if($('#modal').classList.contains('on'))fechar();while(fechaConf());render();scrollTo(0,0);if(POS_HASH){const fn=POS_HASH;POS_HASH=null;fn()}});
 // Pedido de Venda: filtros da lista, campos do rascunho (sem redesenhar, o cursor fica no campo), dois cliques para alterar, Enter inclui o item
 document.addEventListener('input',e=>{const t=e.target;
@@ -3106,15 +3158,15 @@ const A={
   imprimir(`<style>@page{size:A4;margin:8mm}</style>`+r.peds.map((id,i)=>{const p=ped(id);if(!p)return'';const c=cli(p.cli),pecas=p.pecas,kg=pecas.reduce((a,x)=>a+pesoPeca(x),0),qt=pecas.reduce((a,x)=>a+(+x.qtd||0),0);
    return `<section class="re"${i?' style="break-before:page;page-break-before:always"':''}>
    <header class="re-h">${marca}<span class="re-sep"></span><span class="re-tt">${ic('cam')}<span><b>Romaneio de Entrega</b><small>Conferência de Carga / Descarga</small></span></span><i class="re-risco"></i></header>
-   <div class="re-info"><div class="re-l1"><div>${ic('ped')}<span>Pedido / OS<b class="g">#${String(p.num).padStart(6,'0')}</b></span></div><div>${ic('cli')}<span>Cliente<b>${esc(c.nome)}</b></span></div><div>${ic('obra')}<span>Projeto / Obra<b>${esc(p.obra||'—')}</b></span></div></div>
+   <div class="re-info"><div class="re-l1"><div>${ic('ped')}<span>Pedido / OS<b class="g">#${String(numPed(p)).padStart(6,'0')}</b></span></div><div>${ic('cli')}<span>Cliente<b>${esc(c.nome)}</b></span></div><div>${ic('obra')}<span>Projeto / Obra<b>${esc(p.obra||'—')}</b></span></div></div>
     <div class="re-l2"><div>${ic('data')}<span>Data da Entrega<b>${dtf(p.entrega)}</b></span></div><div>${ic('orig')}<span>Origem<b>${esc(S.cfg.empresa&&!(S.cfg.logoCli&&S.cfg.empresa==='QuantixPro')?S.cfg.empresa:'—')}</b></span></div><div>${ic('cam')}<span>Motorista<b>${esc(r.mot)||'—'}</b></span></div><div>${ic('placa')}<span>Placa<b>${esc(r.placa)||'—'}</b></span></div></div></div>
-   <table class="re-t"><thead><tr><th rowspan="2">Pos.</th><th rowspan="2">Elemento</th><th rowspan="2">Ø (mm)</th><th rowspan="2">Compr. (m)</th><th rowspan="2">Qtd.</th><th rowspan="2">Peso (kg)</th><th colspan="2" class="cf">Conferência</th></tr><tr><th class="am">Carregamento<br>(Saída)</th><th class="am">Descarregamento<br>(Chegada)</th></tr></thead>
-    <tbody>${pecas.map(x=>`<tr><td><b>${esc(x.pos)}</b></td><td>${esc(x.elem||'')}</td><td>${bitTxt(x.bit)}</td><td>${mt(compCm(x))}</td><td>${x.qtd}</td><td>${nf(pesoPeca(x),1)}</td><td><span class="re-ck"></span></td><td><span class="re-ck"></span></td></tr>`).join('')}</tbody>
+   <table class="re-t"><colgroup><col style="width:7%"><col style="width:8%"><col style="width:34%"><col style="width:10%"><col style="width:8%"><col style="width:10%"><col style="width:11.5%"><col style="width:11.5%"></colgroup><thead><tr><th rowspan="2">O.S.</th><th rowspan="2">Ø<br>(mm)</th><th rowspan="2" class="am re-dh">Desenho da Peça</th><th rowspan="2">Compr.</th><th rowspan="2">Qtd.</th><th rowspan="2">Peso<br>(kg)</th><th colspan="2" class="cf">Conferência</th></tr><tr><th class="am">Carregamento</th><th class="am">Descarregamento</th></tr></thead>
+    <tbody>${pecas.map((x,k)=>`<tr><td><b>${String(k+1).padStart(2,'0')}</b></td><td><b>${bitTxt(x.bit)}</b></td><td class="re-des">${desenho(x,true,'r')}</td><td>${mtR(compCm(x))}</td><td>${x.qtd}</td><td>${nf(pesoPeca(x),1)}</td><td><span class="re-ck"></span></td><td><span class="re-ck"></span></td></tr>`).join('')}</tbody>
     <tfoot><tr><td colspan="4">Totais do Pedido</td><td>${nf(qt)}</td><td>${nf(kg,1)} kg</td><td colspan="2"></td></tr></tfoot></table>
    <div class="re-b"><div class="re-res"><h4>${ic('ped')}Resumo da Conferência</h4><table><tr><td>Quantidade Total de OS</td><td>${pecas.length}</td></tr><tr><td>Quantidade de Peças</td><td>${nf(qt)}</td></tr><tr><td>Peso Total</td><td>${nf(kg,1)} kg</td></tr></table></div>
     <div class="re-obs"><h4>${ic('obs')}Observações</h4><i></i><i></i><i></i><i></i></div></div>
-   <div class="re-ass">${['Conferente (Carregamento)','Conferente (Descarregamento)','Motorista'].map((t,j)=>`<div><h5>${ic(j===2?'cam':'pes')}${t}</h5><span>Assinatura / Nome</span></div>`).join('')}</div>
-   <footer class="re-f"><i></i><span>${S.cfg.logoCli?(S.cfg.empresa&&S.cfg.empresa!=='QuantixPro'?esc(S.cfg.empresa):''):'Quantix<b>Pro</b>'}</span></footer></section>`}).join(''))},
+   <div class="re-ass">${['Conferente (Carregamento)','Conferente (Descarregamento)'].map(t=>`<div><h5>${ic('pes')}${t}</h5><span>Assinatura / Nome</span></div>`).join('')}</div>
+   <footer class="re-f"><i></i><span>${S.cfg.logoCli?`<span class="re-logo re-logo-f${logoClara()?' sem-fundo':''}"><img src="${S.cfg.logoCli}" alt="${esc(S.cfg.empresa||'')}"></span>`:'Quantix<b>Pro</b>'}</span></footer></section>`}).join(''))},
  entregue(e){const r=S.romaneios.find(x=>x.id===e.dataset.id);r.status='Entregue';r.entregueEm=hoje();r.peds.forEach(id=>{const p=ped(id);if(p)p.status='Entregue'});save();render()},
  faturar(e){const p=ped(e.dataset.id);modal(`<h3>Faturar pedido #${p.num}</h3><div class="form" style="margin:12px 0"><div><label>Número da NF</label><input id="fNf"></div></div><p class="row"><button class="p" id="fOk">Faturar</button><button data-act="fechar">Cancelar</button></p>`);
   $('#fOk').onclick=()=>{p.nf=$('#fNf').value.trim();p.fin='Faturado';save();fechar();render()}},
@@ -3168,6 +3220,7 @@ Object.assign(A,{
  fichas(e){romaneioCorte(ped(e.dataset.id),'rom')},
  romModo(e){ROMF.modo=e.dataset.k;telaRomCorte()},
  romDir(e){ROMF.dir=e.dataset.k;telaRomCorte()},
+ romPor(e){ROMF.por=e.dataset.k;telaRomCorte()},
  impLimpar(){IMP=null;impDestino=null;render()},
  abrirPdf(e){abrirPdf(e.dataset.path)},
  // desenho da distribuição das barras variáveis (procura na importação, nos orçamentos e nos pedidos)
@@ -3360,42 +3413,65 @@ let ROMF=null;
 const ordNum=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true});
 function obsPeca(p,x){if(x.obs3)return x.obs3.filter(Boolean).join(' · ');const o=p.orc&&orc(p.orc),et=o&&(o.etapas.find(e=>e.pedido===p.num)||o.etapas.find(e=>e.nome===p.etapa)),d=et&&et.elems&&et.elems[x.elem]&&et.elems[x.elem].desc;
  return [d||x.elem,x.obs].filter(Boolean).join(' · ')}
+/* resumo de peças iguais no fim do romaneio de corte (pedido do usuário 2026-12-03): mesma bitola, mesmo formato, mesmas medidas
+   e mesmo comprimento de corte viram uma linha só, com as posições juntas, quantidade total e peso. Ex.: N2 e N3 estribo 0,10 × 0,20
+   ø5 com 100 peças cada → Ø 5.0 · Estribo 0,10 × 0,20 · 200 peças. Segue a ordem escolhida no romaneio. */
+function medidasTxt(x){const v=k=>+x[k]>0?mtR(+x[k]):null;
+ if(x.fmt==='Estribo')return [v('a'),v('b')].filter(Boolean).join(' × ');
+ if(x.fmt==='Circular')return v('a')?'Ø '+v('a'):'';
+ return [...LETRAS].map(v).filter(Boolean).join(' / ')}
+function resumoIguais(xs,p){const m=new Map();
+ for(const {x} of xs){const cu=compRom(x),k=[+x.bit,x.fmt,...[...LETRAS].map(l=>+x[l]||0),cu,temGan(x.fmt)?ganPeca(x):0].join('|');
+  const g=m.get(k)||{bit:+x.bit,fmt:x.fmt,med:medidasTxt(x),cu,q:0,kg:0};
+  g.q+=+x.qtd||0;g.kg+=pesoPeca(x);m.set(k,g)}
+ const ls=[...m.values()];if(!ls.length)return '';
+ const td='style="border:1px solid #000;padding:4px 6px"',tn='style="border:1px solid #000;padding:4px 6px;text-align:right"';
+ return `<section class="rcx-res" style="break-before:page;page-break-before:always"><div class="rcx-top"><h2>RESUMO DE PEÇAS IGUAIS — PEDIDO ${nf(numPed(p))}</h2></div>
+  <p style="margin:4px 0 8px;font-size:12px">Peças com a mesma bitola, formato, medidas e comprimento de corte somadas (${ls.length} ${ls.length===1?'tipo':'tipos'} de peça).</p>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;color:#000;background:#fff"><thead><tr style="background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact">
+  <th ${td}>Bitola</th><th ${td}>Formato</th><th ${td}>Medidas</th><th ${tn}>Comp.Unit.</th><th ${tn}>Qtde Total</th><th ${tn}>Comp.Total</th><th ${tn}>Peso (kg)</th></tr></thead><tbody>
+  ${ls.map(g=>`<tr><td ${td}><b>Ø ${g.bit.toFixed(1)}</b></td><td ${td}>${esc(fmtNome(g.fmt))}</td><td ${td}>${esc(g.med)}</td><td ${tn}>${mtR(g.cu)}</td><td ${tn}><b>${nf(g.q)}</b></td><td ${tn}>${mtR(g.cu*g.q)}</td><td ${tn}>${nf(g.kg,3)}</td></tr>`).join('')}</tbody></table></section>`}
 function romaneioCorte(p,modo){ROMF={id:p.id,modo:modo||'rom',dir:'asc'};telaRomCorte()}
 const tamEtq=()=>{const e=S.cfg.etq||{};return {w:+e.w>0?+e.w:11,h:+e.h>0?+e.h:11}};// tamanho da etiqueta em cm (Regras e preços)
 function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p.cli);
  // sempre separado por bitola (facilita distribuir a produção); dentro da bitola, pelo nome do elemento (V1, V2…).
  // Crescente/decrescente vale para os dois. O.S. = nº da peça no pedido (não muda com a ordem).
- const cmpEl=(a,b)=>ordNum(a.x.elem||'',b.x.elem||'')||ordNum(a.x.pos,b.x.pos),cmp=(a,b)=>(+a.x.bit- +b.x.bit)||cmpEl(a,b);
+ /* ordenar por (dentro da bitola): item = elemento (V1, V2… V10) ou tamanho de corte; crescente/decrescente vale para os dois */
+ const cmpEl=(a,b)=>ordNum(a.x.elem||'',b.x.elem||'')||ordNum(a.x.pos,b.x.pos),cmpCorte=(a,b)=>(compRom(a.x)-compRom(b.x))||cmpEl(a,b);
+ /* ordem: bitola (padrão; separa uma folha por bitola) · item · O.S. (nº da peça no pedido) · tamanho de corte — as outras não separam por bitola */
+ const por=ROMF.por||'bitola',porBitola=por==='bitola',cmpBit=(a,b)=>+a.x.bit- +b.x.bit;
+ const cmp=por==='item'?(a,b)=>cmpEl(a,b)||cmpBit(a,b):por==='os'?(a,b)=>a.os-b.os:por==='corte'?(a,b)=>cmpCorte(a,b)||cmpBit(a,b):(a,b)=>cmpBit(a,b)||cmpEl(a,b);
  const xs=p.pecas.map((x,i)=>({x,os:i+1})).sort((a,b)=>ROMF.dir==='desc'?cmp(b,a):cmp(a,b));
  const kg=xs.reduce((a,{x})=>a+pesoPeca(x),0),et=ROMF.modo==='etq',T=tamEtq();
  const filtros=`<div class="rom-f noprint">
   <div class="seg2" role="group" aria-label="O que imprimir"><button class="${et?'':'on'}" data-act="romModo" data-k="rom" aria-pressed="${!et}">Romaneio de corte</button><button class="${et?'on':''}" data-act="romModo" data-k="etq" aria-pressed="${et}">Etiquetas ${nf(T.w,(T.w%1)?1:0)} × ${nf(T.h,(T.h%1)?1:0)} cm</button></div>
-  <div class="rom-ord"><span class="lab">Separado por bitola, em ordem</span>
+  <div class="rom-ord">
+   <div class="seg2" role="group" aria-label="Ordenar por">${[['bitola','Bitola'],['item','Item'],['os','O.S.'],['corte','Tamanho de corte']].map(([k,n])=>`<button class="${por===k?'on':''}" data-act="romPor" data-k="${k}" aria-pressed="${por===k}">${n}</button>`).join('')}</div>
    <div class="seg2" role="group" aria-label="Sentido"><button class="${ROMF.dir==='asc'?'on':''}" data-act="romDir" data-k="asc" aria-pressed="${ROMF.dir==='asc'}">Crescente</button><button class="${ROMF.dir==='desc'?'on':''}" data-act="romDir" data-k="desc" aria-pressed="${ROMF.dir==='desc'}">Decrescente</button></div>
    <span class="note">${xs.length} posições · ${nf(kg,1)} kg</span></div></div>`;
- const dados=({x,os})=>{const cu=compRom(x);/* com o desconto por dobra da bitola (Regras e preços) */return {cu,os,peso:nf(pesoPeca(x),3),bit:(+x.bit).toFixed(1),obs:obsPeca(p,x),ct:nf(cu*x.qtd/100,2),cun:mt(cu)}};
- const grupos=[];for(const it of xs){const g=grupos[grupos.length-1];if(g&&g.b===+it.x.bit)g.its.push(it);else grupos.push({b:+it.x.bit,its:[it]})}
+ const dados=({x,os})=>{const cu=compRom(x);/* com o desconto por dobra da bitola (Regras e preços) */return {cu,os,peso:nf(pesoPeca(x),3),bit:(+x.bit).toFixed(1),obs:obsPeca(p,x),ct:mtR(cu*x.qtd),cun:mtR(cu)}};
+ const grupos=[];if(!porBitola&&xs.length)grupos.push({b:null,its:xs});else for(const it of xs){const g=grupos[grupos.length-1];if(g&&g.b===+it.x.bit)g.its.push(it);else grupos.push({b:+it.x.bit,its:[it]})}
  const topo=`<div class="rcx-top"><h2>ROMANEIO DE CORTE${romDoPed(p)?` Nº ${nf(+romDoPed(p))}`:''}</h2>${S.cfg.fone?`<div class="rcx-fone"><b>${esc(S.cfg.fone)}</b><small>(Serviço de Atendimento ao Cliente)</small></div>`:''}</div>`;
  let corpo;
  if(!xs.length)corpo='<p class="muted">Nenhuma posição neste pedido.</p>';
  else if(!et)corpo=`<style>@page{size:A4;margin:10mm}</style>${grupos.map((g,gi)=>`<section class="rcx-bit"${gi?' style="break-before:page;page-break-before:always"':''}>${topo}
-  <div class="rcx-sep">Ø ${(+g.b).toFixed(1)} mm — ${[...new Set(g.its.map(i=>acoDe(i.x)))].join(' / ')} · ${g.its.length} posições · ${nf(g.its.reduce((a,i)=>a+pesoPeca(i.x),0),1)} kg · Pedido ${nf(p.num)}${descDobra(g.b)?` · comprimento já descontado ${nf(descDobra(g.b)/100,3)} m por dobra`:''}</div>
+  <div class="rcx-sep">${g.b==null?'Todas as bitolas':`Ø ${(+g.b).toFixed(1)} mm`} — ${[...new Set(g.its.map(i=>acoDe(i.x)))].join(' / ')} · ${g.its.length} posições · ${nf(g.its.reduce((a,i)=>a+pesoPeca(i.x),0),1)} kg · <span class="nu">Pedido Nr.</span> ${nf(numPed(p))}${g.b!=null&&descDobra(g.b)?` · comprimento já descontado ${nf(descDobra(g.b)/100,3)} m por dobra`:''}</div>
   <div class="rcx-lista">${g.its.map(it=>{const x=it.x,d=dados(it);return `<div class="rcx"><div class="rcx-d">
-   <div class="rcx-h"><span>Desenho</span><span>Posição</span><span>Bitola</span><span>Tipo Aço</span><span>Qtde Total</span><span>Comp.Unit. (m)</span></div>
-   <div class="rcx-v"><span>${esc(x.elem||'')}</span><span>${esc(x.pos)}</span><span>${d.bit}</span><span>${acoDe(x)}</span><span>${x.qtd}</span><span>${d.cun}</span></div>
+   <div class="rcx-h"><span>Desenho</span><span>Posição</span><span>Bitola</span><span>Tipo Aço</span><span>Qtde Total</span><span>Comp.Unit.</span></div>
+   <div class="rcx-v"><span>${/* Desenho: em branco por enquanto — o usuário vai dizer de onde vem (sai da observação) */''}&nbsp;</span><span>${esc(x.pos)}</span><span>${d.bit}</span><span>${acoDe(x)}</span><span>${x.qtd}</span><span>${d.cun}</span></div>
    <div class="rcx-b"><fieldset><legend>Peso</legend>${d.peso}</fieldset><fieldset class="cl"><legend>Cliente</legend><b>${esc(c.nome)}</b></fieldset></div>
-   <div class="rcx-o"><span><span class="ob">OBS:</span> <small>${esc(d.obs)}</small></span><span class="ct">Comp.Total<br>${d.ct}</span></div></div>
-   <div class="rcx-c"><b>01</b><span>Conjunto Nr.:</span></div><div class="rcx-g">${desenho(x,true)}</div>
-   <div class="rcx-s"><div><b>O.S.</b><b class="n">${d.os}</b></div><div><b>Pedido</b><b class="n">${nf(p.num)}</b></div></div></div>`}).join('')}</div></section>`).join('')}`;
+   <div class="rcx-o"><span class="ob-l"><span class="ob">OBS:</span><span class="ob-t">${esc(d.obs)}</span></span><span class="ct">Comp.Total<br>${d.ct}</span></div></div>
+   <div class="rcx-c"><b>01</b><span>Conjunto Nr.:</span></div><div class="rcx-g">${desenho(x,true,'r')}</div>
+   <div class="rcx-s"><div><b>O.S.</b><b class="n">${d.os}</b></div><div><b class="nu">Pedido Nr.</b><b class="n">${nf(numPed(p))}</b></div></div></div>`}).join('')}</div></section>`).join('')}${resumoIguais(xs,p)}`;
  // etiqueta: uma por folha, a folha do tamanho da etiqueta (Regras e preços); letras proporcionais ao tamanho
  else corpo=`<style>@page{size:${T.w}cm ${T.h}cm;margin:0}</style><div class="etqs">${xs.map(it=>{const x=it.x,d=dados(it);return `<div class="etq" style="width:${T.w}cm;height:${T.h}cm;font-size:${(Math.min(T.w,T.h)/11*10).toFixed(2)}px">
-   <div class="etq-t"><div class="etq-logo">${logoImg()}</div><div class="etq-os"><span>O.S.</span><b>${d.os}</b><span>Pedido</span><b>${nf(p.num)}</b></div></div>
+   <div class="etq-t"><div class="etq-logo">${logoImg()}</div><div class="etq-os"><span>O.S.</span><b>${d.os}</b><span class="nu">Pedido Nr.</span><b>${nf(numPed(p))}</b></div></div>
    <div class="etq-cli"><b>${esc(c.nome)}</b></div>
    <div class="etq-el"><span>Elemento</span><b>${esc(x.elem||'—')}</b><span>Posição</span><b>${esc(x.pos)}</b></div>
-   <div class="etq-g">${desenho(x,true)}</div>
-   <div class="etq-n"><div><span>Bitola</span><b>${d.bit}</b></div><div><span>Aço</span><b>${acoDe(x)}</b></div><div><span>Qtde</span><b>${x.qtd}</b></div><div><span>Comp.Unit. (m)</span><b>${mt(d.cu)}</b></div><div><span>Comp.Total (m)</span><b>${d.ct}</b></div><div><span>Peso (kg)</span><b>${d.peso}</b></div></div>
+   <div class="etq-g">${desenho(x,true,'r')}</div>
+   <div class="etq-n"><div><span>Bitola</span><b>${d.bit}</b></div><div><span>Aço</span><b>${acoDe(x)}</b></div><div><span>Qtde</span><b>${x.qtd}</b></div><div><span>Comp.Unit.</span><b>${d.cun}</b></div><div><span>Comp.Total</span><b>${d.ct}</b></div><div><span>Peso (kg)</span><b>${d.peso}</b></div></div>
    <div class="etq-o"><span><b>OBS:</b> ${esc((x.obs3?[d.obs]:[p.obra,d.obs]).filter(Boolean).join(' · '))}</span>${S.cfg.fone?`<span>${esc(S.cfg.fone)}</span>`:''}</div>
-   <div class="etq-dest" aria-label="Partes destacáveis para conferência">${[1,2].map(()=>`<div class="etq-tc"><span>Pedido Nr.: <b>${nf(p.num)}</b></span><span>O.S.: <b>${d.os}</b></span></div>`).join('')}</div></div>`}).join('')}</div>`;
+   <div class="etq-dest" aria-label="Partes destacáveis para conferência">${[1,2].map(()=>`<div class="etq-tc"><span><span class="nu">Pedido Nr.:</span> <b>${nf(numPed(p))}</b></span><span>O.S.: <b>${d.os}</b></span></div>`).join('')}</div></div>`}).join('')}</div>`;
  imprimir(filtros+corpo)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
  if(a==='selPl'){t.checked?selPlano.add(t.dataset.id):selPlano.delete(t.dataset.id);render();return}
@@ -3458,8 +3534,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.sitped){mudaSitPed(ped(t.dataset.sitped),t.value);return}
  if(t.dataset.sitpc){const p=ped(t.dataset.sitpc),x=p&&p.pecas.find(y=>y.id===t.dataset.pc);if(!x)return;x.st=t.value;
   if(p.pecas.every(y=>y.st==='Pronto'))p.status='Pronto';else if(p.status==='Pronto')p.status='Em produção';save();render();toast(`${x.pos}: ${x.st}`);return}
- if(t.id==='romOrd'&&ROMF){ROMF.ord=t.value;telaRomCorte()}
- if(t.dataset.etq){const v=+String(t.value).replace(',','.');S.cfg.etq={...(S.cfg.etq||{}),[t.dataset.etq]:v>=4&&v<=30?v:11};save();render();toast('Tamanho da etiqueta salvo')}
+ if(t.id==='romOrd'&&ROMF){ROMF.ord=t.value;telaRomCorte()} if(t.dataset.etq){const v=+String(t.value).replace(',','.');S.cfg.etq={...(S.cfg.etq||{}),[t.dataset.etq]:v>=4&&v<=30?v:11};save();render();toast('Tamanho da etiqueta salvo')}
  // logo da empresa: guarda reduzida e já aplica as cores dela
  if(t.id==='cLogo'&&t.files&&t.files[0]){const f=t.files[0];if(f.size>8e6)return toast('Imagem muito grande (máx. 8 MB)');
   lerLogo(f).then(({url,cores,info})=>{S.cfg.logoCli=url;S.cfg.logoInfo=info;if(cores)S.cfg.cores=cores;save();render();toast(cores?'Logo salva · cores do sistema tiradas da logo':'Logo salva · a logo não tem cores fortes, mantive as cores atuais')}).catch(e=>toast(e.message))}

@@ -22,7 +22,9 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
 - **Marca**: QuantixPro (paleta #0A1F44 · #1E5EFF · #FFC300 · #F4F6FA · #C9D1DA · #2E3440). Em Configurações → Identidade visual
   o cliente põe a logo (`S.cfg.logoCli`, reduzida a 600×200) e as cores saem dela (`coresDaLogo` → `S.cfg.cores = {steel, acc, blue}`,
   ajustáveis); `aplicaTema()` aplica no render. Chaves do localStorage continuam `vsoft_*` (não trocar: perde dados).
-- **Medidas na tela: sempre em metros com 2 casas** (55 cm → 0,55; 300 → 3,00), pedido do usuário. Por dentro tudo
+- **Impressos de produção (romaneio de corte, resumo, etiquetas)**: medida abaixo de 1 m em **cm inteiro** (9 → "9", 84 → "84"),
+  de 1 m para cima em metros com vírgula (120 → "1,20") — `mtR(cm)`, desenho com `desenho(x,true,'r')` (2026-12-03).
+- **Medidas nas outras telas: sempre em metros com 2 casas** (55 cm → 0,55; 300 → 3,00), pedido do usuário. Por dentro tudo
   continua em **cm** (leitores, regras, pesos). Mostrar com `mt(cm)`, campo com `mIn(cm)` e ler o digitado com `deM(m)`
   (arredonda ao cm).
 - Módulos: Painel, Importar projeto, Orçamentos, Pedidos e romaneio, Plano de corte, Produção, Expedição, Estoque, Financeiro,
@@ -94,6 +96,10 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
   barra (ex.: 15) em cada uma; o espaçamento (C/10) define a largura da distribuição (12 × 10 = 120 cm).
   **Vale o desenho** mesmo que o total da tabela seja outro (mostra aviso). Cada barra vira uma linha (VAR i/n) e há
   um desenho da distribuição (conferência, orçamento, levantamento e romaneio de corte). VAR sem faixa → média da tabela.
+- **Dobra mínima por bitola** (2026-12-03): a coluna "Dobra mínima" de Regras e preços (antiga "Dobra grampo S", campo `dgs`,
+  padrão 10φ) vale para **todas** as peças. Ao subir o projeto (`dobraMinima`, antes de `aplicarCorrecoes`), perna da ponta menor
+  que o mínimo (L: A e B · U: A e C · grampo: A · suspensão: A · formato criado: 1º e último trecho) vira o mínimo; o corte aumenta
+  a diferença, o C do projeto fica em `compProj` e a linha ganha `dobMin` (selo "dobra mín. · C proj. → "). Correção do usuário vale mais.
 - Estribo: corte = perímetro + 2 ganchos (padrão 10φ, mín. 7 cm — cada empresa ajusta em Regras e preços, `ganchoE`).
   Cobrança do estribo: perímetro + acréscimo por bitola (padrão 5→10, 6,3→14, 8→14, 10→18; ajustável). Barras: soma das cotas.
 - Tipo de aço: o do projeto; senão bitolas comerciais CA-50 (6,3/8/10/12,5/16/20/25/32/40) e o resto CA-60.
@@ -152,4 +158,30 @@ Nunca publicar sem o usuário aprovar.
 - Formatos criados: até **8 dobras** (medidas A a I, `LETRAS`). No desenho do formato (sem medidas) cada letra fica numa bolinha sobre o
   próprio trecho; na peça (ficha, romaneio, etiqueta) a medida fica ao lado do trecho, numa caixa que não encosta na barra nem em outro
   texto, e a moldura (viewBox) abraça barra + textos. No editor, o trecho/dobra do campo em edição fica amarelo (`FE.hl`).
+
+## Mudanças de 2026-12-03 (pedidas pelo usuário)
+- **Dobra mínima** por bitola: ver "Regras de armação" (coluna antiga "Dobra grampo S" agora vale para todas as peças).
+- **Produção cabe na tela** (sem rolagem lateral em 1024 px ou mais): data do pedido embaixo do número, só as bitolas com peso nos
+  pedidos da lista, cliente/tipo quebram linha, abaixo de 1150 px o tipo vira "C/D"/"ARM". Botões **Etiquetas** retirados
+  (no topo e na linha): o **Romaneio** já imprime romaneio e etiquetas.
+- **Romaneio de corte**: ordem em botões (`ROMF.por`): **Bitola** (padrão; uma folha por bitola) · **Item** (V1, V2… V10) ·
+  **O.S.** · **Tamanho de corte** — as três últimas saem numa lista só ("TODAS AS BITOLAS"); Crescente/Decrescente (`ROMF.dir`).
+  O usuário NÃO quer filtros de faixa (de/até) nem o texto "Separado por bitola" — só os botões.
+- **Impressos de produção (romaneio, resumo, etiquetas) sempre em MAIÚSCULAS**, inclusive cliente (CSS `text-transform`).
+  Cuidado: maiúsculas alongam o texto — o "CONJUNTO NR.:" vertical já estourou a altura do cartão (31 mm); conferir altura.
+- **Resumo de peças iguais** no fim do romaneio de corte (`resumoIguais`, folha própria): mesma bitola + formato + medidas +
+  comprimento de corte (+ gancho) somados numa linha: Bitola · Formato · Medidas · Comp.Unit. · Qtde Total · Comp.Total · Peso.
+  Sem coluna de posições e sem linha de total (pedido do usuário).
+- Cartão do romaneio: **OBS** com o nome do item grande, em MAIÚSCULAS e dentro da caixa (até 2 linhas); campo **Desenho em branco**
+  (o usuário vai dizer de onde vem — sai da observação). **Nº do pedido** nos impressos (romaneio, etiquetas, resumo) e na Produção =
+  `numPed(p)` = nº do romaneio (`romDoPed`), senão `p.num`. Pedidos antigos são renumerados uma vez no render
+  (`alinhaNumPedidos`: p.num = p.rom = nº do romaneio, e a etapa `et.pedido` acompanha; se o nº já for de outro pedido, não mexe).
+  Planos de corte já gerados guardam o nº antigo dentro deles.
+- **Romaneio de entrega** (Expedição → Imprimir, `romImp`): modelo do usuário — colunas O.S. (01, 02… = nº da peça no pedido) ·
+  Ø · **Desenho da Peça** (cabeçalho na cor de destaque, desenho com cotas `desenho(x,true,'r')`) · Compr. (`mtR`) · Qtd. · Peso ·
+  Conferência Carregamento/Descarregamento (sem coluna Elemento e sem "(Saída)/(Chegada)" — pedido do usuário);
+  assinaturas só dos 2 conferentes (sem a do motorista);
+  Pedido / OS = `numPed(p)` com 6 dígitos. Folha A4 inteira (194 mm × 279 mm), colunas fixas, rodapé no fim, logo do cliente no topo e no rodapé.
+- Rótulo do pedido nos impressos: **"Pedido Nr."** com minúsculas (classe `.nu`, única exceção às maiúsculas).
+
 - Cuidado ao editar com sed: comentário `//` no meio de uma linha desliga o resto dela (já aconteceu 2×); usar `/* */`.
