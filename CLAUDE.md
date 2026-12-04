@@ -111,7 +111,7 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
 - Estribo: corte = perímetro + 2 ganchos (padrão 10φ, mín. 7 cm — cada empresa ajusta em Regras e preços, `ganchoE`).
 - **Estribo com topo duplo** (2026-12-04, reforço da parte de cima): a barra passa 2× pela parte de cima (A). Corte = 2A+2B+A+2 ganchos,
   cobrança = perímetro + A + acréscimo, 6 dobras. Leitor marca `l.td` quando o C só fecha somando mais um A (`topoDuplo`);
-  na ficha da peça há a caixinha "Topo duplo"; desenho como no projeto (estribo na proporção real, "tampa" inclinada por cima que desce direto na perninha do gancho, por dentro, afastada da parede direita (não encosta); acima de 1 m a proporção é só visual, até 3 × 1); impressos dizem "topo duplo".
+  na ficha da peça há a caixinha "Topo duplo"; desenho como no projeto (estribo na proporção real, "tampa" inclinada por cima saindo da parede direita; a barra de cima NÃO chega na parede direita: para antes e dobra 90° para baixo (gancho por dentro); acima de 1 m a proporção é só visual, até 3 × 1); impressos dizem "topo duplo".
   Cobrança do estribo: perímetro + acréscimo por bitola (padrão 5→10, 6,3→14, 8→14, 10→18; ajustável). Barras: soma das cotas.
 - Tipo de aço: o do projeto; senão bitolas comerciais CA-50 (6,3/8/10/12,5/16/20/25/32/40) e o resto CA-60.
 - Etapas da obra (ordem): Estacas, Blocos, Sapatas, Vigas baldrames, Pilares, Vigas, Lajes, Escadas, Outros.
