@@ -502,7 +502,8 @@ main{margin:0 auto;padding-top:calc(64px + clamp(16px,3vw,32px))!important}
  .mx-h h2{font-size:18px}.fp-2,.fp-fmt,.vr-f,.vr-f3{grid-template-columns:1fr!important}.ini-t{padding:12px 14px;min-height:72px}.ini-i{width:48px;height:48px}.topo{gap:10px}.topo-m{font-size:17px}.topo-n{font-size:13px}
  .abas{overflow-x:auto;flex-wrap:nowrap}.abas button{white-space:nowrap}
  .top select,.top .busca,.top input[type=search],.ferr select,.ferr .busca{flex:1 1 100%!important;width:100%;min-width:0}.ferr{flex-wrap:wrap}.top .busca input,.ferr .busca input{width:100%}}
-@media print{.topo,.bt-menu,.nav-fundo{display:none!important}main{padding-top:0!important}}
+@media print{.topo,.bt-menu,.nav-fundo{display:none!important}main{padding-top:0!important}
+body>.app{display:none!important;min-height:0!important}#modal{position:static!important;inset:auto!important;min-height:0!important;height:auto!important;overflow:visible!important;background:none!important;padding:0!important}#mbox{max-height:none!important;overflow:visible!important;box-shadow:none!important;margin:0!important}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
