@@ -80,6 +80,9 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
      Cada diferença vai para a guia **Divergências** da importação (`l.divs`, `l.loc`, `IMP.divsSoltas` = chamada sem linha na
      tabela) com recortes do PDF (`recortarDivs`: linha da tabela em amarelo, chamada em vermelho), tela de carregamento com
      previsão (ritmo aprendido em `vsoft_ritmoImg`) e impressão (`imprDivs`). Imagens não vão para a nuvem.
+   - **Sem divergência** (e com resumo no projeto): guia **"Resumo × projeto"** — resumo por bitola gerado pelo sistema (peças, m, kg,
+     kg+10%, valor lido do projeto) ao lado da IMAGEM da tabela de resumo de cada prancha (`resumoBox` → `IMP.resumoLocs` → `I.resImgs`,
+     recortada em `recortarDivs`); botão **Imprimir resumo** (`imprRes`).
    - **Barra de vários trechos** (`formaPorCotas`, escada): 4 a 6 cotas perto da chamada que somam EXATAMENTE o C e formam
      uma barra contínua (meio de cada cota no meio do trecho, texto na direção do trecho, mesma escala) → "formato do projeto"
      `F:@<ângulo do 1º trecho>|<medida>/<dobra>;…` (`ehProj`/`fmtProj`; o desenho vai no próprio código, não depende dos

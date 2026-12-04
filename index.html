@@ -420,6 +420,9 @@ svg.dz{width:190px;height:72px}
 .div-bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--blue) 14%,transparent);overflow:hidden;margin:8px 0 6px}
 .div-bar i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .5s linear}
 .div-impr{color:#000}.div-impr .div-it{border-color:#999}.div-impr .div-fig img{border-color:#999}
+.res-cmp{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.res-cx{flex:1 1 340px;min-width:0;overflow-x:auto}.res-cx:first-child{flex:1.5 1 470px}.res-tb th,.res-tb td{white-space:nowrap;padding:4px 7px}.res-cx h4{margin:0 0 6px}.res-tb{max-width:none}.res-tb .n{text-align:right}.res-tb tfoot td{border-top:2px solid var(--line)}
+.res-img{display:block;width:100%;max-width:560px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}.div-impr .res-img{border-color:#999;max-height:150mm}
+
 .drop.arrasta{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--pan))}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
 .up-pill{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:14px 30px;border-radius:999px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;
@@ -797,6 +800,8 @@ const fmtNome=f=>ehLivre(f)?((fmtLivre(f)||{}).nome||'Formato excluído'):f==='S
 // estribo com TOPO DUPLO (reforço da parte de cima): a barra dá a volta e passa de novo pela parte de cima.
 // Ex.: 13×54 ø6,3 C=163 → perímetro 134 + topo 13 + 2 ganchos (≈16) = 163. Se o C do projeto só fecha
 // somando mais uma largura (A, a medida de cima), marca td = topo duplo (corte, desenho e cobrança contam o topo 2×).
+/* caixa (x0,y0,x1,y1) que abraça uma lista de textos do PDF: usada para recortar a tabela de resumo do projeto */
+const caixaTxts=xs=>xs.length?[Math.min(...xs.map(o=>o.x))-4,Math.min(...xs.map(o=>o.y-(o.h||6)*1.2))-4,Math.max(...xs.map(o=>o.x+(o.w||0)))+4,Math.max(...xs.map(o=>o.y+(o.h||6)*0.4))+4]:null;
 function topoDuplo(linhas){
  for(const l of linhas){if(l.fmt!=='Estribo'||l.td||!(+l.comp>0)||!(+l.a>0)||!(+l.b>0))continue;
   const sobra=+l.comp-2*(+l.a+ +l.b)-2*ganchoE(+l.bit),ok=v=>v>=8&&Math.abs(sobra-v)<=4;
@@ -1241,8 +1246,10 @@ function lerRelacaoAco(it){
   T.resumo={};
   if(rt){const hd=it.filter(o=>o.rot===0&&o.y>rt.y&&o.y<rt.y+hh*4&&Math.abs(o.x-rt.x)<hh*20);const hD=hd.find(o=>/^(DIAM|Ø$|BIT)/i.test(o.s.trim())),hC=hd.find(o=>/^(C\.?\s?TOTAL|COMPR\.?)/i.test(o.s.trim()));
    if(hD&&hC){const corpoR=it.filter(o=>o.rot===0&&o.y>hD.y+hh*1.6&&o.y<hD.y+hh*30&&o.x>rt.x-hh*12&&o.x<rt.x+hh*25);
-    for(const r of linhasPorY(corpoR,hh*0.4)){if(r.it.some(o=>/PESO/i.test(o.s)))break;const d=r.it.find(o=>Math.abs(cx(o)-cx(hD))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*2.5);
-     if(d&&m&&numBR(d.s))T.resumo[numBR(d.s)]=(T.resumo[numBR(d.s)]||0)+numBR(m.s)}}}
+    let yU=hD.y,xL=Math.min(rt.x,hD.x),xR=Math.max(rt.x+(rt.w||0),hC.x+(hC.w||0));for(const r of linhasPorY(corpoR,hh*0.4)){if(r.it.some(o=>/PESO/i.test(o.s)))break;yU=Math.max(yU,...r.it.map(o=>o.y));xL=Math.min(xL,...r.it.map(o=>o.x));xR=Math.max(xR,...r.it.map(o=>o.x+(o.w||0)));const d=r.it.find(o=>Math.abs(cx(o)-cx(hD))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*2.5);
+     if(d&&m&&numBR(d.s))T.resumo[numBR(d.s)]=(T.resumo[numBR(d.s)]||0)+numBR(m.s)}
+    /* onde fica a tabela de resumo (com o PESO TOTAL logo abaixo): recortada como imagem para comparar */
+    if(Object.keys(T.resumo).length)T.resumoBox=caixaTxts(it.filter(o=>o.rot===0&&o.y>=rt.y-hh*0.5&&o.y<=yU+hh*7.5&&o.x>=xL-hh*3&&o.x+(o.w||0)<=xR+hh*3&&!/^Volume/i.test(o.s.trim())))}}
   T.rt=rt;tabelas.push(T)}
  if(!tabelas.length)return out;
  // títulos dos elementos (texto grande) e chamadas "2 N3 ø10.0 C=520"
@@ -1289,6 +1296,7 @@ function lerRelacaoAco(it){
      ok:Math.abs(L.q*L.comp-L.total)<=Math.max(2,L.total*0.005)&&elem!=='?'&&!forma.est,est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',grupoQ:L.q,mult:multEl[elem]||1})}
   // o resumo só conta quando a tabela foi lida (senão o mesmo resumo entra por dois leitores)
   if(T.linhas.length)for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
+  if(T.linhas.length&&T.resumoBox)(out.resumoBoxes??=[]).push(T.resumoBox);
  }
  grampoPorEstribo(out.linhas);blocoEmX(out.linhas);topoDuplo(out.linhas);out.tipoResumo='m';
  return out}
@@ -1372,9 +1380,10 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
    divs:[{campo:'Tabela',tab:'não consta na tabela',des:`${nf(g.q)} N${g.pos} Ø ${bitTxt(g.bit)} C=${mt(g.comp)}`}],loc:{tab:null,des:g.cs.map(caixaCham)}});
   // resumo logo abaixo: BIT · COMPR (m) · PESO
   if(fim){const hr=it.filter(o=>o.rot===0&&o.y>fim.y&&o.y<fim.y+hh*3&&o.x>xMin-hh*6&&o.x<xMax),hB=hr.find(o=>/^(BIT|DIAM|Ø|BITOLA)\.?$/i.test(o.s.trim())),hC=hr.find(o=>/^C(OMP)?R?\.?|^C\.?\s?TOTAL/i.test(o.s.trim()));
-   if(hB&&hC){for(const r of linhasPorY(it.filter(o=>o.rot===0&&o.y>hB.y+hh*1.6&&o.y<hB.y+hh*20&&o.x>xMin-hh*6&&o.x<xMax),hh*0.5)){
-     if(r.it.some(o=>/PESO\s+TOTAL/i.test(o.s)))break;const b=r.it.find(o=>Math.abs(cx(o)-cx(hB))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*3);
-     if(b&&m&&numBR(b.s)&&numBR(m.s))out.resumo[numBR(b.s)]=(out.resumo[numBR(b.s)]||0)+numBR(m.s)}}}
+   if(hB&&hC){let yU=hB.y,xL=hB.x,xR=hC.x+(hC.w||0);for(const r of linhasPorY(it.filter(o=>o.rot===0&&o.y>hB.y+hh*1.6&&o.y<hB.y+hh*20&&o.x>xMin-hh*6&&o.x<xMax),hh*0.5)){
+     if(r.it.some(o=>/PESO\s+TOTAL/i.test(o.s)))break;yU=Math.max(yU,...r.it.map(o=>o.y));xL=Math.min(xL,...r.it.map(o=>o.x));xR=Math.max(xR,...r.it.map(o=>o.x+(o.w||0)));const b=r.it.find(o=>Math.abs(cx(o)-cx(hB))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*3);
+     if(b&&m&&numBR(b.s)&&numBR(m.s))out.resumo[numBR(b.s)]=(out.resumo[numBR(b.s)]||0)+numBR(m.s)}
+    if(Object.keys(out.resumo).length)(out.resumoBoxes??=[]).push(caixaTxts(it.filter(o=>o.rot===0&&o.y>=fim.y-hh*0.5&&o.y<=yU+hh*6&&o.x>=xL-hh*3&&o.x+(o.w||0)<=xR+hh*3)))}}
  }
  distribuirVar(it,out);
  if(out.linhas.length){out.avisos.push('Tabela por seções (ex.: laje com armadura negativa/positiva): as quantidades vieram da tabela. O desenho não traz as dobras, então os formatos entraram como reta — confira as barras com dobra.');
@@ -2495,7 +2504,25 @@ function htmlDivs(imp){const ds=listaDivs(),I=IMP.divImgs||{};
   <div class="div-tit"><b>${esc(d.elem)} · N${esc(d.pos)}</b> <span class="muted">Ø ${bitTxt(d.bit)}${d.arq&&IMP.arquivos.length>1?' · '+esc(d.arq):''}</span></div>
   <table class="div-tb"><thead><tr><th>O que difere</th><th>Tabela</th><th>Detalhamento (vale)</th></tr></thead><tbody>${d.divs.map(x=>`<tr><td>${esc(x.campo)}</td><td>${esc(x.tab)}</td><td><b>${esc(x.des)}</b></td></tr>`).join('')}</tbody></table>
   <div class="div-imgs">${img(im.tab,'Tabela do projeto')}${(im.des||[]).map((u,i)=>img(u,'Detalhamento'+((im.des.length>1)?' '+(i+1):''))).join('')}</div></div>`}).join('')||'<p class="muted">Nenhuma divergência entre o detalhamento e a tabela.</p>'}
-function cardAvisosDiv(){const ds=listaDivs(),av=IMP.avisos;if(!av.length&&!ds.length)return '';
+// sem divergência: resumo por bitola gerado pelo sistema ao lado da tabela de resumo do próprio projeto (imagem do PDF), para conferir
+const temResProj=()=>IMP&&!IMP.linhas.some(l=>l.semTab)&&(Object.keys(IMP.resumoM||{}).length>0||Object.keys(IMP.resumo||{}).length>0);
+function resumoSistema(){const bits=[...new Set(IMP.linhas.map(l=>+l.bit))].sort((a,b)=>a-b);
+ return bits.map(b=>{const ls=IMP.linhas.filter(l=>+l.bit===b),m=ls.reduce((a,l)=>a+l.q*(l.compProj||l.comp)/100,0),kg=m*kgm(b);return {b,m,kg,pecas:ls.reduce((a,l)=>a+ +l.q,0)}})}
+function htmlResumoCmp(impr){const rs=resumoSistema(),tm=rs.reduce((a,r)=>a+r.m,0),tk=rs.reduce((a,r)=>a+r.kg,0),I=IMP;
+ const proj=b=>I.resumoM[b]!=null?nf(I.resumoM[b],1)+' m':I.resumo[b]!=null?nf(I.resumo[b],1)+' kg':'—';
+ const sis=`<div class="res-cx"><h4>Resumo gerado pelo sistema</h4><table class="div-tb res-tb"><thead><tr><th>Aço</th><th>Bitola (mm)</th><th class="n">Peças</th><th class="n">Comprimento (m)</th><th class="n">Peso (kg)</th><th class="n">Peso + 10% (kg)</th><th class="n">Projeto</th></tr></thead><tbody>
+  ${rs.map(r=>`<tr><td>${esc(acoDe({bit:r.b}))}</td><td>${bitTxt(r.b)}</td><td class="n">${nf(r.pecas)}</td><td class="n">${nf(r.m,1)}</td><td class="n">${nf(r.kg,1)}</td><td class="n"><b>${nf(r.kg*1.1,1)}</b></td><td class="n">${proj(r.b)}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(tm,1)}</b></td><td class="n"><b>${nf(tk,1)}</b></td><td class="n"><b>${nf(tk*1.1,1)}</b></td><td></td></tr></tfoot></table>
+  <p class="note" style="margin:6px 0 0">Comprimento pelo C do projeto (quantidade × comprimento). "Projeto" = valor lido da tabela de resumo do projeto.</p></div>`;
+ const imgs=(I.resImgs||[]).filter(Boolean);
+ const prj=`<div class="res-cx"><h4>Tabela de resumo do projeto</h4>${imgs.length?imgs.map(u=>`<img class="res-img" src="${u}" alt="Tabela de resumo do projeto">`).join('')
+  :!I.divPronto&&(I.resumoLocs||[]).length?(impr?'':telaCargaDiv()):`<table class="div-tb res-tb"><thead><tr><th>Bitola (mm)</th><th class="n">Resumo do projeto</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${bitTxt(r.b)}</td><td class="n">${proj(r.b)}</td></tr>`).join('')}</tbody></table>`}</div>`;
+ return `<div class="res-cmp">${sis}${prj}</div>`}
+function cardAvisosDiv(){const ds=listaDivs(),av=IMP.avisos;if(!av.length&&!ds.length&&!temResProj())return '';
+ if(!ds.length&&temResProj()){const k=abaAv==='avisos'&&av.length?'avisos':'res';
+  return `<div class="card"><div class="abas" role="tablist" style="margin-bottom:12px">${[['avisos',`Avisos (${av.length})`],['res','Resumo × projeto']].map(([a,t])=>`<button role="tab" aria-selected="${a===k}" class="${a===k?'on':''}" data-act="abaAv" data-k="${a}">${t}</button>`).join('')}</div>
+  ${k==='avisos'?av.map(a=>`<p class="note">${esc(a)}</p>`).join('')||'<p class="muted">Nenhum aviso.</p>'
+   :`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">Nenhuma divergência entre o detalhamento e a tabela. Confira o resumo do sistema com a tabela de resumo do projeto, lado a lado.</p><button data-act="imprRes">Imprimir resumo</button></div>${htmlResumoCmp()}`}</div>`}
  if(!ds.length)return `<div class="card">${av.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`;
  const k=abaAv==='div'||!av.length?'div':'avisos';
  return `<div class="card"><div class="abas" role="tablist" style="margin-bottom:12px">${[['avisos',`Avisos (${av.length})`],['div',`Divergências (${ds.length})${IMP.divPronto?'':' · preparando…'}`]].map(([a,t])=>`<button role="tab" aria-selected="${a===k}" class="${a===k?'on':''}" data-act="abaAv" data-k="${a}">${t}</button>`).join('')}</div>
@@ -2503,7 +2530,8 @@ function cardAvisosDiv(){const ds=listaDivs(),av=IMP.avisos;if(!av.length&&!ds.l
   :`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">O programa segue o <b>detalhamento</b> (desenho). A tabela serve só para comparar: abaixo, cada diferença encontrada, com a tabela e o desenho do projeto.</p>${IMP.divPronto?'<button data-act="imprDivs">Imprimir divergências</button>':''}</div>${IMP.divPronto?htmlDivs():telaCargaDiv()}`}</div>`}
 // Divergências entre o detalhamento e a tabela: recorta do PDF a linha da tabela (marcada em amarelo) e cada chamada do
 // desenho (contorno vermelho). A página é desenhada uma vez e os recortes saem dela. Fica só na tela/impressão (não vai à nuvem).
-async function recortarDivs(files){const I=IMP,lista=[...I.linhas.filter(l=>l.divs&&l.loc),...(I.divsSoltas||[])];I.divImgs={};if(!lista.length)return I.divPronto=true;
+async function recortarDivs(files){const I=IMP,lista=[...I.linhas.filter(l=>l.divs&&l.loc),...(I.divsSoltas||[])];I.divImgs={};I.resImgs=[];/* + a tabela de resumo do projeto (comparativo quando não há divergência) */
+ (I.resumoLocs||[]).forEach((r,i)=>lista.push({arq:r.arq,pag:r.pag,id:'res'+i,loc:{res:r.box}}));if(!lista.length)return I.divPronto=true;
  // previsão de tempo: nº de comandos de desenho da página × ritmo medido nas importações anteriores (guardado neste navegador)
  const RK='vsoft_ritmoImg',ritmo=()=>+localStorage.getItem(RK)||8;/* ms por 1.000 comandos de desenho */
  const pags=[];for(const f of files)if(!ehCad(f.name)){const ps=[...new Set(lista.filter(x=>x.arq===f.name).map(x=>x.pag))];ps.forEach(p=>pags.push({f,p}))}
@@ -2523,7 +2551,8 @@ async function recortarDivs(files){const I=IMP,lista=[...I.linhas.filter(l=>l.di
    g.drawImage(cv,x0,y0,w,h,0,0,w,h);for(const m of marca){const [a,b,c2,d]=m.map(v=>v*s);
     if(cor==='y'){g.fillStyle='rgba(255,195,0,.32)';g.fillRect(a-x0,b-y0,c2-a,d-b)}else{g.strokeStyle='#e03131';g.lineWidth=3;g.strokeRect(a-x0-4,b-y0-4,c2-a+8,d-b+8)}}
    return c.toDataURL('image/jpeg',0.82)};
-  for(const x of meus){const L=x.loc,im={tab:null,des:[]};
+  for(const x of meus){if(x.loc.res){const [a,b,c,d]=x.loc.res;I.resImgs.push(corta([a-6,b-6,c+6,d+6],[],'y'));continue}
+   const L=x.loc,im={tab:null,des:[]};
    if(L.tab){const [a,b,c,d]=L.tab,hh=(d-b)/1.9;im.tab=corta([a-hh*16,b-hh*5,c+hh,d+hh*4],[L.tab],'y')}
    for(const bx of (L.des||[]).slice(0,3)){const hh=(bx[3]-bx[1])/1.5,mx=(bx[0]+bx[2])/2,my=(bx[1]+bx[3])/2;im.des.push(corta([mx-hh*34,my-hh*17,mx+hh*34,my+hh*17],[bx],'r'))}
    I.divImgs[x.id]=im}
@@ -2545,7 +2574,7 @@ async function importarArquivos(files){abaAv='div';IMP={arquivos:[],linhas:[],re
    let r3={linhas:[],resumo:{},avisos:[]},t3='d';
    if(!r1.linhas.length&&!r2.linhas.length){const s=lerTabelaSecoes(items);if(s.linhas.length){r3=s;t3='s'}else r3=lerChamadas(items)}
    const r4=lerEstacasTexto(items);// estacas em texto livre (somam aos outros leitores)
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3],[r4,'e']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':tipo==='e'?'Texto das estacas':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q};l.pag=pi});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);if(r.divsSoltas)(IMP.divsSoltas??=[]).push(...r.divsSoltas.map(d=>({...d,id:uid(),arq:f.name,pag:pi})));const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3],[r4,'e']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':tipo==='e'?'Texto das estacas':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q};l.pag=pi});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);if(r.divsSoltas)(IMP.divsSoltas??=[]).push(...r.divsSoltas.map(d=>({...d,id:uid(),arq:f.name,pag:pi})));const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b];for(const bx of r.resumoBoxes||[])if(bx)(IMP.resumoLocs??=[]).push({arq:f.name,pag:pi,box:bx})}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
@@ -3423,6 +3452,10 @@ Object.assign(A,{
   imprimir(`<div class="div-impr"><div class="row" style="justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px">
    <div><h2 style="margin:0">Divergências: detalhamento × tabela</h2><div>${esc(IMP.obra||'')}</div></div><div style="text-align:right">${E.logoCli?`<img src="${E.logoCli}" alt="" style="max-height:40px">`:''}<div>${hoje().split('-').reverse().join('/')}</div></div></div>
    <p style="margin:0 0 10px">Valeu o <b>detalhamento</b> (desenho). A tabela foi usada só para comparar.</p>${htmlDivs(true)}</div>`)},
+ imprRes(){if(!IMP)return;const E=S.cfg||{};
+  imprimir(`<div class="div-impr"><div class="row" style="justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px">
+   <div><h2 style="margin:0">Resumo do aço: sistema × projeto</h2><div>${esc(IMP.obra||'')}</div></div><div style="text-align:right">${E.logoCli?`<img src="${E.logoCli}" alt="" style="max-height:40px">`:''}<div>${hoje().split('-').reverse().join('/')}</div></div></div>
+   <p style="margin:0 0 10px">Nenhuma divergência entre o detalhamento e a tabela do projeto.</p>${htmlResumoCmp(true)}</div>`)},
  recarregar(){conectar()},
  delCorr(e){confirmar('Excluir esta correção guardada? Na próxima importação o leitor volta a ler esta posição sozinho.',()=>{S.correcoes=S.correcoes.filter(c=>c.id!==e.dataset.id);save();render()})},
  // romaneio de corte e fichas: mesma tela (modelo da empresa, um cartão por posição), com filtros e etiquetas
