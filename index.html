@@ -482,6 +482,7 @@ body.pg-inicio .topo{display:none}body.pg-inicio main{padding-top:clamp(18px,3vw
 .usr-pop button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:10px 12px;border-radius:6px}.usr-pop button:hover{background:var(--pan)}.usr-pop p{margin:4px 12px 8px;font-size:12px;color:var(--mut)}
 /* Painel */
 .pn-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}.pn-top h1{margin:0;font-size:clamp(30px,3vw,38px)}.pn-top p{margin:4px 0 0;font-size:19px;color:var(--ink)}
+.imp-op{display:grid;gap:10px;min-width:min(340px,80vw)}.imp-op button{height:52px;font-size:16px;justify-content:center}
 .pn-fil{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .pn-seg{display:flex;height:50px;border:1.5px solid var(--steel);border-radius:10px;overflow:hidden;background:var(--bg)}
 .pn-seg button{border:0;border-radius:0;background:none;padding:0 18px;font:700 16px Inter,sans-serif;color:var(--ink);cursor:pointer}
@@ -2695,14 +2696,14 @@ V.importar=()=>{
  <div><label>Orçamento</label><select id="iOrc"><option value="">Novo orçamento</option>${S.orcamentos.filter(o=>o.cli===impCli()).sort((a,b)=>b.num-a.num).map(o=>`<option value="${o.id}" ${o.id===IMP.orc?'selected':''}>#${o.num} · ${esc(o.obra)}</option>`).join('')}</select></div>
  <div><label>Obra / referência</label><input id="iObra" value="${esc(IMP.obra)}"></div><div><label>Entrega (se for pedido)</label><input id="iEnt" type="date" value="${esc(IMP.ent||hoje())}"></div></div>
  <p style="margin:10px 0 0"><b>Etapas encontradas:</b> ${ETAPAS.filter(et=>ls.some(l=>l.etapa===et)).map(et=>{const x=ls.filter(l=>l.etapa===et);return `<span class="tag" style="margin:2px">${et} · ${x.length} pos. · ${nf(x.reduce((a,l)=>a+pesoCobr({...l,qtd:l.q}),0))} kg</span>`}).join(' ')}</p>
- <p class="row" style="margin-top:10px"><button class="p" data-act="impOrc">${impDestino&&impDestino.etapa?`Substituir a etapa ${esc(impDestino.etNome||"")} (revisão)`:"Adicionar ao orçamento (separado por etapa)"}</button><button data-act="impGerar">Criar pedido direto</button><button data-act="impLev">Imprimir levantamento</button><button data-act="clientes">Clientes</button></p>
+ <p class="row" style="margin-top:10px"><button class="p" data-act="impOrc">${impDestino&&impDestino.etapa?`Substituir a etapa ${esc(impDestino.etNome||"")} (revisão)`:"Separar por etapas"}</button><button data-act="impPrint">Imprimir</button></p>
  <p class="note">Arquivos: ${IMP.arquivos.map(a=>(IMP.refs&&IMP.refs[a.nome]?`<a href="#" data-act="abrirPdf" data-path="${esc(IMP.refs[a.nome].path)}">📄 ${esc(a.nome)}</a>`:esc(a.nome))+' ('+a.linhas+' posições)').join(', ')}
  ${nuvem()?(IMP.erroGuardar?`<br><span style="color:var(--hot)">O arquivo não foi guardado na nuvem: ${esc(IMP.erroGuardar)}</span>`:Object.keys(IMP.refs||{}).length>=IMP.arquivos.length?'<br><span class="tag t-ok">Arquivo guardado na nuvem</span>':'<br>Guardando o arquivo na nuvem…'):'<br>Sem nuvem: o arquivo fica só neste computador.'}</p></div></div>
  ${IMP.aplicadas?`<div class="card" style="border-color:var(--acc)"><b>${IMP.aplicadas} correção(ões) de importações anteriores deste projeto aplicada(s).</b> <span class="note">Aparecem com o selo “corrigido antes”.</span></div>`:''}
  ${cardAvisosDiv()}
  <h2>Posições lidas — confira e corrija se precisar</h2>
  <div class="scroll"><table><thead><tr><th>Elem.</th><th>Etapa</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th>Desenho</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Qtd</th><th class="n">Corte (m)</th><th class="n" title="Comprimento para cobrança (soma das cotas / regra do estribo)">Cobr. (m)</th><th class="n">kg</th><th></th><th></th></tr></thead><tbody>
- ${ls.map(l=>`<tr style="${l.ok?'':'background:color-mix(in srgb,var(--hot) 10%,transparent)'}"><td><input class="inp-s" style="width:64px;text-align:left;font-weight:600" data-imp="${l.id}" data-k="elem" value="${esc(l.elem)}"></td><td><select class="inp-s" style="width:118px;text-align:left" data-imp="${l.id}" data-k="etapa">${ETAPAS.map(et=>`<option ${et===l.etapa?'selected':''}>${et}</option>`).join('')}</select></td><td>N${l.pos}</td>
+ ${ordImp(ls).map(l=>`<tr style="${l.ok?'':'background:color-mix(in srgb,var(--hot) 10%,transparent)'}"><td><input class="inp-s" style="width:64px;text-align:left;font-weight:600" data-imp="${l.id}" data-k="elem" value="${esc(l.elem)}"></td><td><select class="inp-s" style="width:118px;text-align:left" data-imp="${l.id}" data-k="etapa">${ETAPAS.map(et=>`<option ${et===l.etapa?'selected':''}>${et}</option>`).join('')}</select></td><td>N${l.pos}</td>
  <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${optBits(l.bit)}</select></td>
  <td><select class="inp-s" style="width:112px;text-align:left" data-imp="${l.id}" data-k="fmt">${[...['Reta','L','U','Estribo','Grampo','Suspensao','Gancho','GrampoS','Circular'],...(ehLivre(l.fmt)?[l.fmt]:[])].map(f=>`<option value="${esc(f)}" ${f===l.fmt?'selected':''}>${esc(fmtNome(f))}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="${k==='q'?1:0.01}" data-imp="${l.id}" data-k="${k}" value="${k==='q'?esc(l[k]||''):mIn(l[k])}"></td>`).join('')}
@@ -3660,8 +3661,15 @@ Object.assign(A,{
     pecas:et.linhas.map(l=>({id:uid(),elem:l.elem,pos:l.pos?'N'+l.pos:'',bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,...medsExtra(l),obs3:obsPeca3(l,ctxObs(o,et,l.elem)),dobE:l.dobE,dobD:l.dobD,...(l.td?{td:true}:{}),comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))});
    (et.mats||[]).forEach(m=>m.preco=precoMatEt(et,m));// preço do material fica guardado na etapa fechada
    Object.assign(et,{status:'Fechada',pedido:num,fechadaEm:hoje(),fechadaPor:USR&&USR.email||''});logEt(et,`Etapa fechada · pedido #${num} gerado (${nf(te.kgC,1)} kg · ${brl(te.valor)})`);save();fechar();render();toast(`${et.nome} fechada · pedido #${num} criado`)}},
- impLev(){const c=cli($('#iCli')?.value||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
-  const ord=[...IMP.linhas].sort((a,b)=>String(a.elem).localeCompare(String(b.elem),'pt',{numeric:true})||a.pos-b.pos);
+ /* Importar → Imprimir: a pessoa escolhe o que imprimir (pedido do usuário 2026-12-04) */
+ impPrint(){IMP_CLI=$('#iCli')?.value||impCli();IMP_OBRA=$('#iObra')?.value.trim()||IMP.obra||'';
+  modal(`<h2 style="margin-top:0">Imprimir</h2><p class="note" style="margin-top:0">Escolha o que imprimir deste projeto.</p>
+  <div class="imp-op"><button class="p" data-act="impPrRom">Romaneio de corte</button><button class="p" data-act="impLev">Levantamento</button><button class="p" data-act="impPrEtq">Etiquetas</button></div>
+  <p class="row" style="justify-content:flex-end;margin:14px 0 0"><button data-act="fechar">Cancelar</button></p>`)},
+ impPrRom(){romaneioCorte(pedDaImp(),'rom')},
+ impPrEtq(){romaneioCorte(pedDaImp(),'etq')},
+ impLev(){const c=cli($('#iCli')?.value||IMP_CLI||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP_OBRA||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
+  const ord=ordImp(IMP.linhas);
   imprimir(`<div class="row" style="justify-content:space-between;align-items:end"><div>${logoImg()}<h1 style="margin-top:8px">Levantamento de aço</h1>
   <p style="margin:4px 0 0">${esc(S.cfg.empresa)} · Obra: <b>${esc(obra)}</b> · Cliente: ${esc(c.nome)}</p></div><div style="text-align:right"><b>${dtf(hoje())}</b><br><span class="note">${esc(IMP.arquivos.map(a=>a.nome).join(', '))}</span></div></div>
   <h2>Relação do aço</h2><table><thead><tr><th>Elemento</th><th>Pos.</th><th>Ø</th><th>Aço</th><th>Formato e cotas (m)</th><th class="n">Qtd</th><th class="n">C. unit. (m)</th><th class="n">C. total (m)</th><th class="n">Peso (kg)</th></tr></thead><tbody>
@@ -3676,7 +3684,7 @@ Object.assign(A,{
   if(IMP.guardando){toast('Guardando o arquivo na nuvem…');await IMP.guardando}
   const num=numPedNovo();
   const p={id:uid(),num,rom:num,cli:cliId,obra,entrega:ent,data:isoLocal().slice(0,16),status:'Aberto',fin:'A faturar',nf:'',origem:IMP.arquivos.map(a=>a.nome).join(', '),arquivos:IMP.arquivos.map(a=>a.nome),refs:Object.values(IMP.refs||{}).filter(Boolean),
-   pecas:IMP.linhas.map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,...(l.td?{td:true}:{}),comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))};
+   pecas:ordImp(IMP.linhas).map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,...(l.td?{td:true}:{}),comp:l.comp,qtd:l.q,aco:l.aco||'',st:'Aguardando',...varCampos(l)}))};
   const nc=registrarCorrecoes(IMP);S.pedidos.push(p);save();IMP=null;toast('Pedido #'+num+' criado'+(nc?' · '+nc+' correção(ões) guardada(s) para as próximas importações':''));location.hash='pedidos';setTimeout(()=>A.romCorte({dataset:{id:p.id}}),50)},
  romCorte(e){romaneioCorte(ped(e.dataset.id),'rom')}
 });
@@ -3685,6 +3693,15 @@ const otimizarPecas=p=>otimizar([p.id]);
 // O.S. = número da peça no pedido (não muda com os filtros). Comp.Unit. e cotas em cm, Comp.Total em m, peso em kg (3 casas).
 let ROMF=null;
 const ordNum=(a,b)=>String(a).localeCompare(String(b),'pt',{numeric:true});
+/* ordem do projeto nas posições lidas (pedido do usuário 2026-12-04): etapa da obra (Estacas, Blocos… Pilares, Vigas…),
+   depois o elemento em ordem natural (V1, V2, V3… V10, V12A) e a posição (N1, N2…) */
+const ordImp=ls=>[...ls].sort((a,b)=>{const ea=ETAPAS.indexOf(a.etapa),eb=ETAPAS.indexOf(b.etapa);
+ return ((ea<0?99:ea)-(eb<0?99:eb))||ordNum(a.elem||'',b.elem||'')||ordNum(a.pos,b.pos)});
+/* pedido provisório (não é salvo) para imprimir romaneio de corte/etiquetas direto da importação */
+let IMP_CLI='',IMP_OBRA='';
+function pedDaImp(){return {id:'imp-previa',tmp:true,num:0,cli:IMP_CLI||impCli(),obra:IMP_OBRA||IMP.obra||'',pecas:ordImp(IMP.linhas).map(l=>({id:uid(),elem:l.elem,pos:'N'+l.pos,bit:l.bit,fmt:l.fmt,a:l.a,b:l.b,c:l.c,dobE:l.dobE,dobD:l.dobD,...(l.td?{td:true}:{}),comp:l.comp,qtd:l.q,aco:l.aco||'',...varCampos(l)}))}}
+/* nº do pedido nos impressos; na prévia da importação ainda não existe pedido */
+const nPedTxt=p=>p.tmp?'—':nPedTxt(p);
 function obsPeca(p,x){if(x.obs3)return x.obs3.filter(Boolean).join(' · ');const o=p.orc&&orc(p.orc),et=o&&(o.etapas.find(e=>e.pedido===p.num)||o.etapas.find(e=>e.nome===p.etapa)),d=et&&et.elems&&et.elems[x.elem]&&et.elems[x.elem].desc;
  return [d||x.elem,x.obs].filter(Boolean).join(' · ')}
 /* resumo de peças iguais no fim do romaneio de corte (pedido do usuário 2026-12-03): mesma bitola, mesmo formato, mesmas medidas
@@ -3700,14 +3717,14 @@ function resumoIguais(xs,p){const m=new Map();
   g.q+=+x.qtd||0;g.kg+=pesoPeca(x);m.set(k,g)}
  const ls=[...m.values()];if(!ls.length)return '';
  const td='style="border:1px solid #000;padding:4px 6px"',tn='style="border:1px solid #000;padding:4px 6px;text-align:right"';
- return `<section class="rcx-res" style="break-before:page;page-break-before:always"><div class="rcx-top"><h2>RESUMO DE PEÇAS IGUAIS — PEDIDO ${nf(numPed(p))}</h2></div>
+ return `<section class="rcx-res" style="break-before:page;page-break-before:always"><div class="rcx-top"><h2>RESUMO DE PEÇAS IGUAIS — PEDIDO ${nPedTxt(p)}</h2></div>
   <p style="margin:4px 0 8px;font-size:12px">Peças com a mesma bitola, formato, medidas e comprimento de corte somadas (${ls.length} ${ls.length===1?'tipo':'tipos'} de peça).</p>
   <table style="width:100%;border-collapse:collapse;font-size:12px;color:#000;background:#fff"><thead><tr style="background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact">
   <th ${td}>Bitola</th><th ${td}>Formato</th><th ${td}>Medidas</th><th ${tn}>Comp.Unit.</th><th ${tn}>Qtde Total</th><th ${tn}>Comp.Total</th><th ${tn}>Peso (kg)</th></tr></thead><tbody>
   ${ls.map(g=>`<tr><td ${td}><b>Ø ${g.bit.toFixed(1)}</b></td><td ${td}>${esc(fmtNome(g.fmt))}</td><td ${td}>${esc(g.med)}</td><td ${tn}>${mtR(g.cu)}</td><td ${tn}><b>${nf(g.q)}</b></td><td ${tn}>${mtR(g.cu*g.q)}</td><td ${tn}>${nf(g.kg,3)}</td></tr>`).join('')}</tbody></table></section>`}
-function romaneioCorte(p,modo){ROMF={id:p.id,modo:modo||'rom',dir:'asc'};telaRomCorte()}
+function romaneioCorte(p,modo){ROMF={id:p.id,modo:modo||'rom',dir:'asc',...(p.tmp?{tmp:p}:{})};telaRomCorte()}
 const tamEtq=()=>{const e=S.cfg.etq||{};return {w:+e.w>0?+e.w:11,h:+e.h>0?+e.h:11}};// tamanho da etiqueta em cm (Regras e preços)
-function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p.cli);
+function telaRomCorte(){const p=ROMF.tmp||ped(ROMF.id);if(!p)return fechar();const c=cli(p.cli);
  // sempre separado por bitola (facilita distribuir a produção); dentro da bitola, pelo nome do elemento (V1, V2…).
  // Crescente/decrescente vale para os dois. O.S. = nº da peça no pedido (não muda com a ordem).
  /* ordenar por (dentro da bitola): item = elemento (V1, V2… V10) ou tamanho de corte; crescente/decrescente vale para os dois */
@@ -3729,23 +3746,23 @@ function telaRomCorte(){const p=ped(ROMF.id);if(!p)return fechar();const c=cli(p
  let corpo;
  if(!xs.length)corpo='<p class="muted">Nenhuma posição neste pedido.</p>';
  else if(!et)corpo=`<style>@page{size:A4;margin:10mm}</style>${grupos.map((g,gi)=>`<section class="rcx-bit"${gi?' style="break-before:page;page-break-before:always"':''}>${topo}
-  <div class="rcx-sep">${g.b==null?'Todas as bitolas':`Ø ${(+g.b).toFixed(1)} mm`} — ${[...new Set(g.its.map(i=>acoDe(i.x)))].join(' / ')} · ${g.its.length} posições · ${nf(g.its.reduce((a,i)=>a+pesoPeca(i.x),0),1)} kg · <span class="nu">Pedido Nr.</span> ${nf(numPed(p))}${g.b!=null&&descDobra(g.b)?` · comprimento já descontado ${nf(descDobra(g.b)/100,3)} m por dobra`:''}</div>
+  <div class="rcx-sep">${g.b==null?'Todas as bitolas':`Ø ${(+g.b).toFixed(1)} mm`} — ${[...new Set(g.its.map(i=>acoDe(i.x)))].join(' / ')} · ${g.its.length} posições · ${nf(g.its.reduce((a,i)=>a+pesoPeca(i.x),0),1)} kg · <span class="nu">Pedido Nr.</span> ${nPedTxt(p)}${g.b!=null&&descDobra(g.b)?` · comprimento já descontado ${nf(descDobra(g.b)/100,3)} m por dobra`:''}</div>
   <div class="rcx-lista">${g.its.map(it=>{const x=it.x,d=dados(it);return `<div class="rcx"><div class="rcx-d">
    <div class="rcx-h"><span>Desenho</span><span>Posição</span><span>Bitola</span><span>Tipo Aço</span><span>Qtde Total</span><span>Comp.Unit.</span></div>
    <div class="rcx-v"><span>${/* Desenho: em branco por enquanto — o usuário vai dizer de onde vem (sai da observação) */''}&nbsp;</span><span>${esc(x.pos)}</span><span>${d.bit}</span><span>${acoDe(x)}</span><span>${x.qtd}</span><span>${d.cun}</span></div>
    <div class="rcx-b"><fieldset><legend>Peso</legend>${d.peso}</fieldset><fieldset class="cl"><legend>Cliente</legend><b>${esc(c.nome)}</b></fieldset></div>
    <div class="rcx-o"><span class="ob-l"><span class="ob">OBS:</span><span class="ob-t">${esc(d.obs)}</span></span><span class="ct">Comp.Total<br>${d.ct}</span></div></div>
    <div class="rcx-c"><b>01</b><span>Conjunto Nr.:</span></div><div class="rcx-g">${desenho(x,true,'r')}</div>
-   <div class="rcx-s"><div><b>O.S.</b><b class="n">${d.os}</b></div><div><b class="nu">Pedido Nr.</b><b class="n">${nf(numPed(p))}</b></div></div></div>`}).join('')}</div></section>`).join('')}${resumoIguais(xs,p)}`;
+   <div class="rcx-s"><div><b>O.S.</b><b class="n">${d.os}</b></div><div><b class="nu">Pedido Nr.</b><b class="n">${nPedTxt(p)}</b></div></div></div>`}).join('')}</div></section>`).join('')}${resumoIguais(xs,p)}`;
  // etiqueta: uma por folha, a folha do tamanho da etiqueta (Regras e preços); letras proporcionais ao tamanho
  else corpo=`<style>@page{size:${T.w}cm ${T.h}cm;margin:0}</style><div class="etqs">${xs.map(it=>{const x=it.x,d=dados(it);return `<div class="etq" style="width:${T.w}cm;height:${T.h}cm;font-size:${(Math.min(T.w,T.h)/11*10).toFixed(2)}px">
-   <div class="etq-t"><div class="etq-logo">${logoImg()}</div><div class="etq-os"><span>O.S.</span><b>${d.os}</b><span class="nu">Pedido Nr.</span><b>${nf(numPed(p))}</b></div></div>
+   <div class="etq-t"><div class="etq-logo">${logoImg()}</div><div class="etq-os"><span>O.S.</span><b>${d.os}</b><span class="nu">Pedido Nr.</span><b>${nPedTxt(p)}</b></div></div>
    <div class="etq-cli"><b>${esc(c.nome)}</b></div>
    <div class="etq-el"><span>Elemento</span><b>${esc(x.elem||'—')}</b><span>Posição</span><b>${esc(x.pos)}</b></div>
    <div class="etq-g">${desenho(x,true,'r')}</div>
    <div class="etq-n"><div><span>Bitola</span><b>${d.bit}</b></div><div><span>Aço</span><b>${acoDe(x)}</b></div><div><span>Qtde</span><b>${x.qtd}</b></div><div><span>Comp.Unit.</span><b>${d.cun}</b></div><div><span>Comp.Total</span><b>${d.ct}</b></div><div><span>Peso (kg)</span><b>${d.peso}</b></div></div>
    <div class="etq-o"><span><b>OBS:</b> ${esc((x.obs3?[d.obs]:[p.obra,d.obs]).filter(Boolean).join(' · '))}</span>${S.cfg.fone?`<span>${esc(S.cfg.fone)}</span>`:''}</div>
-   <div class="etq-dest" aria-label="Partes destacáveis para conferência">${[1,2].map(()=>`<div class="etq-tc"><span><span class="nu">Pedido Nr.:</span> <b>${nf(numPed(p))}</b></span><span>O.S.: <b>${d.os}</b></span></div>`).join('')}</div></div>`}).join('')}</div>`;
+   <div class="etq-dest" aria-label="Partes destacáveis para conferência">${[1,2].map(()=>`<div class="etq-tc"><span><span class="nu">Pedido Nr.:</span> <b>${nPedTxt(p)}</b></span><span>O.S.: <b>${d.os}</b></span></div>`).join('')}</div></div>`}).join('')}</div>`;
  imprimir(filtros+corpo)}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
  if(a==='selPl'){t.checked?selPlano.add(t.dataset.id):selPlano.delete(t.dataset.id);render();return}
