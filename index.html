@@ -422,6 +422,8 @@ svg.dz{width:190px;height:72px}
 .div-impr{color:#000}.div-impr .div-it{border-color:#999}.div-impr .div-fig img{border-color:#999}
 .res-cmp{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.res-cx{flex:1 1 340px;min-width:0;overflow-x:auto}.res-cx:first-child{flex:1.5 1 470px}.res-tb th,.res-tb td{white-space:nowrap;padding:4px 7px}.res-cx h4{margin:0 0 6px}.res-tb{max-width:none}.res-tb .n{text-align:right}.res-tb tfoot td{border-top:2px solid var(--line)}
 .res-img{display:block;width:100%;max-width:560px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}.div-impr .res-img{border-color:#999;max-height:150mm}
+.res-grp{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}.res-h{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:8px;font-size:15px}.res-cont{font-size:13.5px}.res-k{background:var(--acc,#FFC300);color:#0A1F44;padding:1px 7px;border-radius:5px;font-weight:800;margin-right:4px}
+.div-impr .res-grp{border-color:#999;break-inside:avoid;page-break-inside:avoid}.div-impr .res-k{border:1px solid #000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
 .drop.arrasta{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--pan))}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
@@ -1292,11 +1294,11 @@ function lerRelacaoAco(it){
    const partes=Object.entries(porElem).filter(([,q])=>q>0);
    if(soma!==L.q){const falta=L.q-soma;if(falta>0)partes.push(['?',falta]);else{partes.length=0;partes.push([Object.keys(porElem).join('/')||'?',L.q])}}
    if(!partes.length)partes.push(['?',L.q]);
-   for(const [elem,q] of partes)out.linhas.push({elem,pos:L.pos,bit:L.bit,q,comp:L.comp,total:L.comp*q,kg:0,aco:L.aco,fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,...(forma.ext||{}),
+   for(const [elem,q] of partes)out.linhas.push({elem,pos:L.pos,bit:L.bit,q,tabI:tabelas.indexOf(T),comp:L.comp,total:L.comp*q,kg:0,aco:L.aco,fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,...(forma.ext||{}),
      ok:Math.abs(L.q*L.comp-L.total)<=Math.max(2,L.total*0.005)&&elem!=='?'&&!forma.est,est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',grupoQ:L.q,mult:multEl[elem]||1})}
   // o resumo só conta quando a tabela foi lida (senão o mesmo resumo entra por dois leitores)
   if(T.linhas.length)for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
-  if(T.linhas.length&&T.resumoBox)(out.resumoBoxes??=[]).push(T.resumoBox);
+  if(T.linhas.length&&T.resumoBox)(out.resumoBoxes??=[]).push({box:T.resumoBox,tabI:tabelas.indexOf(T),res:{...T.resumo}});
  }
  grampoPorEstribo(out.linhas);blocoEmX(out.linhas);topoDuplo(out.linhas);out.tipoResumo='m';
  return out}
@@ -1383,7 +1385,7 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
    if(hB&&hC){let yU=hB.y,xL=hB.x,xR=hC.x+(hC.w||0);for(const r of linhasPorY(it.filter(o=>o.rot===0&&o.y>hB.y+hh*1.6&&o.y<hB.y+hh*20&&o.x>xMin-hh*6&&o.x<xMax),hh*0.5)){
      if(r.it.some(o=>/PESO\s+TOTAL/i.test(o.s)))break;yU=Math.max(yU,...r.it.map(o=>o.y));xL=Math.min(xL,...r.it.map(o=>o.x));xR=Math.max(xR,...r.it.map(o=>o.x+(o.w||0)));const b=r.it.find(o=>Math.abs(cx(o)-cx(hB))<hh*2.5),m=r.it.find(o=>Math.abs(cx(o)-cx(hC))<hh*3);
      if(b&&m&&numBR(b.s)&&numBR(m.s))out.resumo[numBR(b.s)]=(out.resumo[numBR(b.s)]||0)+numBR(m.s)}
-    if(Object.keys(out.resumo).length)(out.resumoBoxes??=[]).push(caixaTxts(it.filter(o=>o.rot===0&&o.y>=fim.y-hh*0.5&&o.y<=yU+hh*6&&o.x>=xL-hh*3&&o.x+(o.w||0)<=xR+hh*3)))}}
+    if(Object.keys(out.resumo).length)(out.resumoBoxes??=[]).push({box:caixaTxts(it.filter(o=>o.rot===0&&o.y>=fim.y-hh*0.5&&o.y<=yU+hh*6&&o.x>=xL-hh*3&&o.x+(o.w||0)<=xR+hh*3)),res:{...out.resumo}})}}
  }
  distribuirVar(it,out);
  if(out.linhas.length){out.avisos.push('Tabela por seções (ex.: laje com armadura negativa/positiva): as quantidades vieram da tabela. O desenho não traz as dobras, então os formatos entraram como reta — confira as barras com dobra.');
@@ -2506,18 +2508,29 @@ function htmlDivs(imp){const ds=listaDivs(),I=IMP.divImgs||{};
   <div class="div-imgs">${img(im.tab,'Tabela do projeto')}${(im.des||[]).map((u,i)=>img(u,'Detalhamento'+((im.des.length>1)?' '+(i+1):''))).join('')}</div></div>`}).join('')||'<p class="muted">Nenhuma divergência entre o detalhamento e a tabela.</p>'}
 // sem divergência: resumo por bitola gerado pelo sistema ao lado da tabela de resumo do próprio projeto (imagem do PDF), para conferir
 const temResProj=()=>IMP&&!IMP.linhas.some(l=>l.semTab)&&(Object.keys(IMP.resumoM||{}).length>0||Object.keys(IMP.resumo||{}).length>0);
-function resumoSistema(){const bits=[...new Set(IMP.linhas.map(l=>+l.bit))].sort((a,b)=>a-b);
- return bits.map(b=>{const ls=IMP.linhas.filter(l=>+l.bit===b),m=ls.reduce((a,l)=>a+l.q*(l.compProj||l.comp)/100,0),kg=m*kgm(b);return {b,m,kg,pecas:ls.reduce((a,l)=>a+ +l.q,0)}})}
-function htmlResumoCmp(impr){const rs=resumoSistema(),tm=rs.reduce((a,r)=>a+r.m,0),tk=rs.reduce((a,r)=>a+r.kg,0),I=IMP;
- const proj=b=>I.resumoM[b]!=null?nf(I.resumoM[b],1)+' m':I.resumo[b]!=null?nf(I.resumo[b],1)+' kg':'—';
- const sis=`<div class="res-cx"><h4>Resumo gerado pelo sistema</h4><table class="div-tb res-tb"><thead><tr><th>Aço</th><th>Bitola (mm)</th><th class="n">Peças</th><th class="n">Comprimento (m)</th><th class="n">Peso (kg)</th><th class="n">Peso + 10% (kg)</th><th class="n">Projeto</th></tr></thead><tbody>
-  ${rs.map(r=>`<tr><td>${esc(acoDe({bit:r.b}))}</td><td>${bitTxt(r.b)}</td><td class="n">${nf(r.pecas)}</td><td class="n">${nf(r.m,1)}</td><td class="n">${nf(r.kg,1)}</td><td class="n"><b>${nf(r.kg*1.1,1)}</b></td><td class="n">${proj(r.b)}</td></tr>`).join('')}</tbody>
-  <tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(tm,1)}</b></td><td class="n"><b>${nf(tk,1)}</b></td><td class="n"><b>${nf(tk*1.1,1)}</b></td><td></td></tr></tfoot></table>
-  <p class="note" style="margin:6px 0 0">Comprimento pelo C do projeto (quantidade × comprimento). "Projeto" = valor lido da tabela de resumo do projeto.</p></div>`;
- const imgs=(I.resImgs||[]).filter(Boolean);
- const prj=`<div class="res-cx"><h4>Tabela de resumo do projeto</h4>${imgs.length?imgs.map(u=>`<img class="res-img" src="${u}" alt="Tabela de resumo do projeto">`).join('')
-  :!I.divPronto&&(I.resumoLocs||[]).length?(impr?'':telaCargaDiv()):`<table class="div-tb res-tb"><thead><tr><th>Bitola (mm)</th><th class="n">Resumo do projeto</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${bitTxt(r.b)}</td><td class="n">${proj(r.b)}</td></tr>`).join('')}</tbody></table>`}</div>`;
- return `<div class="res-cmp">${sis}${prj}</div>`}
+/* resumo do sistema SEPARADO por tabela do projeto (cada prancha/tabela tem o seu resumo): as posições da mesma tabela
+   (arquivo + página + tabela) são somadas por bitola e comparadas com o resumo daquela tabela, lado a lado com a imagem dela */
+function resumoSistema(ls){const bits=[...new Set(ls.map(l=>+l.bit))].sort((a,b)=>a-b);
+ return bits.map(b=>{const x=ls.filter(l=>+l.bit===b),m=x.reduce((a,l)=>a+l.q*(l.compProj||l.comp)/100,0),kg=m*kgm(b);return {b,m,kg,pecas:x.reduce((a,l)=>a+ +l.q,0),aco:acoDe(x[0])}})}
+function gruposResumo(){const I=IMP,locs=I.resumoLocs||[],usadas=new Set();
+ const gs=locs.map((r,i)=>{const ls=I.linhas.filter(l=>!usadas.has(l)&&l.arq===r.arq&&l.pag===r.pag&&(r.tabI==null||l.tabI===r.tabI));ls.forEach(l=>usadas.add(l));return {r,i,ls}}).filter(g=>g.ls.length);
+ const resto=I.linhas.filter(l=>!usadas.has(l));
+ if(resto.length)gs.push({r:locs.length?null:{res:{...I.resumoM,...I.resumo},u:Object.keys(I.resumo||{}).length?'kg':'m'},i:-1,ls:resto,semTab:locs.length>0});
+ return gs}
+const contempla=ls=>{const els=[...new Set(ls.map(l=>String(l.elem||'?')))].sort((a,b)=>a.localeCompare(b,'pt',{numeric:true}));return els.join(' · ')};
+function htmlResumoCmp(impr){const I=IMP,gs=gruposResumo(),pags=new Set((I.resumoLocs||[]).map(r=>r.arq+'|'+r.pag)).size,arqs=I.arquivos.length;
+ return gs.map((g,n)=>{const rs=resumoSistema(g.ls),tm=rs.reduce((a,r)=>a+r.m,0),tk=rs.reduce((a,r)=>a+r.kg,0),res=(g.r&&g.r.res)||{};
+  const proj=b=>res[b]!=null?nf(res[b],1)+(g.r&&g.r.u==='kg'?' kg':' m'):'—';
+  const onde=g.r&&g.r.arq?[arqs>1?esc(g.r.arq):'',pags>1||arqs>1?'prancha '+(g.r.pag+1):''].filter(Boolean).join(' · '):'';
+  const tit=g.semTab?'Posições sem tabela de resumo no projeto':`Tabela ${n+1}${onde?' · '+onde:''}`;
+  const sis=`<div class="res-cx"><h4>Resumo do sistema</h4><table class="div-tb res-tb"><thead><tr><th>Aço</th><th>Bitola (mm)</th><th class="n">Peças</th><th class="n">Comprimento (m)</th><th class="n">Peso (kg)</th><th class="n">Peso + 10% (kg)</th>${g.semTab?'':'<th class="n">Projeto</th>'}</tr></thead><tbody>
+   ${rs.map(r=>`<tr><td>${esc(r.aco)}</td><td>${bitTxt(r.b)}</td><td class="n">${nf(r.pecas)}</td><td class="n">${nf(r.m,1)}</td><td class="n">${nf(r.kg,1)}</td><td class="n"><b>${nf(r.kg*1.1,1)}</b></td>${g.semTab?'':`<td class="n">${proj(r.b)}</td>`}</tr>`).join('')}</tbody>
+   <tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(tm,1)}</b></td><td class="n"><b>${nf(tk,1)}</b></td><td class="n"><b>${nf(tk*1.1,1)}</b></td>${g.semTab?'':'<td></td>'}</tr></tfoot></table></div>`;
+  const u=g.i>=0?(I.resImgs||[])[g.i]:null;
+  const prj=g.semTab?'':`<div class="res-cx"><h4>Resumo do projeto</h4>${u?`<img class="res-img" src="${u}" alt="Tabela de resumo do projeto">`
+   :g.i>=0&&!I.divPronto?(impr?'':telaCargaDiv()):`<table class="div-tb res-tb"><thead><tr><th>Bitola (mm)</th><th class="n">Resumo do projeto</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${bitTxt(r.b)}</td><td class="n">${proj(r.b)}</td></tr>`).join('')}</tbody></table>`}</div>`;
+  return `<section class="res-grp"><div class="res-h"><b>${tit}</b><span class="res-cont"><span class="res-k">Contempla:</span> ${esc(contempla(g.ls))} <span class="muted">(${g.ls.length} posições)</span></span></div><div class="res-cmp">${sis}${prj}</div></section>`}).join('')
+  +`<p class="note" style="margin:6px 0 0">Comprimento pelo C do projeto (quantidade × comprimento). "Projeto" = valor lido da tabela de resumo daquela prancha.</p>`}
 function cardAvisosDiv(){const ds=listaDivs(),av=IMP.avisos;if(!av.length&&!ds.length&&!temResProj())return '';
  if(!ds.length&&temResProj()){const k=abaAv==='avisos'&&av.length?'avisos':'res';
   return `<div class="card"><div class="abas" role="tablist" style="margin-bottom:12px">${[['avisos',`Avisos (${av.length})`],['res','Resumo × projeto']].map(([a,t])=>`<button role="tab" aria-selected="${a===k}" class="${a===k?'on':''}" data-act="abaAv" data-k="${a}">${t}</button>`).join('')}</div>
@@ -2551,7 +2564,7 @@ async function recortarDivs(files){const I=IMP,lista=[...I.linhas.filter(l=>l.di
    g.drawImage(cv,x0,y0,w,h,0,0,w,h);for(const m of marca){const [a,b,c2,d]=m.map(v=>v*s);
     if(cor==='y'){g.fillStyle='rgba(255,195,0,.32)';g.fillRect(a-x0,b-y0,c2-a,d-b)}else{g.strokeStyle='#e03131';g.lineWidth=3;g.strokeRect(a-x0-4,b-y0-4,c2-a+8,d-b+8)}}
    return c.toDataURL('image/jpeg',0.82)};
-  for(const x of meus){if(x.loc.res){const [a,b,c,d]=x.loc.res;I.resImgs.push(corta([a-6,b-6,c+6,d+6],[],'y'));continue}
+  for(const x of meus){if(x.loc.res){const [a,b,c,d]=x.loc.res;I.resImgs[+x.id.slice(3)]=corta([a-6,b-6,c+6,d+6],[],'y');continue}
    const L=x.loc,im={tab:null,des:[]};
    if(L.tab){const [a,b,c,d]=L.tab,hh=(d-b)/1.9;im.tab=corta([a-hh*16,b-hh*5,c+hh,d+hh*4],[L.tab],'y')}
    for(const bx of (L.des||[]).slice(0,3)){const hh=(bx[3]-bx[1])/1.5,mx=(bx[0]+bx[2])/2,my=(bx[1]+bx[3])/2;im.des.push(corta([mx-hh*34,my-hh*17,mx+hh*34,my+hh*17],[bx],'r'))}
@@ -2574,7 +2587,7 @@ async function importarArquivos(files){abaAv='div';IMP={arquivos:[],linhas:[],re
    let r3={linhas:[],resumo:{},avisos:[]},t3='d';
    if(!r1.linhas.length&&!r2.linhas.length){const s=lerTabelaSecoes(items);if(s.linhas.length){r3=s;t3='s'}else r3=lerChamadas(items)}
    const r4=lerEstacasTexto(items);// estacas em texto livre (somam aos outros leitores)
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3],[r4,'e']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':tipo==='e'?'Texto das estacas':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q};l.pag=pi});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);if(r.divsSoltas)(IMP.divsSoltas??=[]).push(...r.divsSoltas.map(d=>({...d,id:uid(),arq:f.name,pag:pi})));const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b];for(const bx of r.resumoBoxes||[])if(bx)(IMP.resumoLocs??=[]).push({arq:f.name,pag:pi,box:bx})}}
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3],[r4,'e']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':tipo==='e'?'Texto das estacas':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q};l.pag=pi});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);if(r.divsSoltas)(IMP.divsSoltas??=[]).push(...r.divsSoltas.map(d=>({...d,id:uid(),arq:f.name,pag:pi})));const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b];for(const bx of r.resumoBoxes||[])if(bx)(IMP.resumoLocs??=[]).push({arq:f.name,pag:pi,box:bx.box||bx,tabI:bx.tabI??null,res:bx.res||{},u:tipo==='kg'?'kg':'m'})}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
