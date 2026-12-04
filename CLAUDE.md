@@ -76,6 +76,10 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
      sem "C=" o comprimento vem da tabela pela posição+bitola. Só junta se houver "Ø"/"C=" soltos (não mexe no TQS).
    - Estribo pode ser achado no CORTE acima da chamada (perímetro + 2 ganchos de 10φ, mín. 7, ≈ C).
    - Cotas verticais alinhadas que somam o C = barra reta em trechos (estaca); pernas verticais curtas = U de viga.
+   - **Prioridade do detalhamento** (tabela por seções): bitola, C, formato e QUANTIDADE vêm do desenho; a tabela só compara.
+     Cada diferença vai para a guia **Divergências** da importação (`l.divs`, `l.loc`, `IMP.divsSoltas` = chamada sem linha na
+     tabela) com recortes do PDF (`recortarDivs`: linha da tabela em amarelo, chamada em vermelho), tela de carregamento com
+     previsão (ritmo aprendido em `vsoft_ritmoImg`) e impressão (`imprDivs`). Imagens não vão para a nuvem.
    - **Barra de vários trechos** (`formaPorCotas`, escada): 4 a 6 cotas perto da chamada que somam EXATAMENTE o C e formam
      uma barra contínua (meio de cada cota no meio do trecho, texto na direção do trecho, mesma escala) → "formato do projeto"
      `F:@<ângulo do 1º trecho>|<medida>/<dobra>;…` (`ehProj`/`fmtProj`; o desenho vai no próprio código, não depende dos

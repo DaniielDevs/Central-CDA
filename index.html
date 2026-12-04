@@ -410,6 +410,16 @@ h3.sec{margin:4px 20px 10px;font-size:19px}.pad{padding:0 20px 20px}
 .rc td{font-size:15px;padding:6px}.rc .pos{font-family:Montserrat,Arial,sans-serif;font-size:22px;font-weight:700}.ck{display:inline-block;width:22px;height:22px;border:2px solid var(--ink);border-radius:3px}
 svg.dz{width:190px;height:72px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;background:var(--pan);display:block;cursor:pointer;transition:border-color .2s,background .2s}
+.div-it{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;break-inside:avoid;page-break-inside:avoid}
+.div-tit{margin-bottom:6px}.div-tb{width:100%;max-width:640px;margin-bottom:8px}.div-tb th,.div-tb td{text-align:left;padding:4px 8px}
+.div-imgs{display:flex;flex-wrap:wrap;gap:10px}.div-fig{margin:0;flex:1 1 300px;max-width:520px}
+.div-fig figcaption{font-size:12px;font-weight:700;margin-bottom:4px}.div-fig img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff}
+.div-load{display:flex;gap:14px;align-items:center;padding:22px;border:1px dashed var(--line);border-radius:12px;background:var(--pan)}
+.div-load .spin{width:30px;height:30px;border-radius:50%;border:4px solid color-mix(in srgb,var(--blue) 22%,transparent);border-top-color:var(--blue);animation:giro 0.9s linear infinite;flex:none}
+@keyframes giro{to{transform:rotate(360deg)}}
+.div-bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--blue) 14%,transparent);overflow:hidden;margin:8px 0 6px}
+.div-bar i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .5s linear}
+.div-impr{color:#000}.div-impr .div-it{border-color:#999}.div-impr .div-fig img{border-color:#999}
 .drop.arrasta{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--pan))}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
 .up-pill{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:14px 30px;border-radius:999px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;
@@ -1137,6 +1147,8 @@ const RE_ELEM_CURTO=/^[A-Z]{1,4}\s?-?\d+[A-Z]?(\s*[=,]\s*[A-Z]{0,4}\s?-?\d+[A-Z]
 // chamada em pedaços (AutoCAD): "3" "N1" "Ø 12.5" numa linha e "C=895" na mesma linha ou logo abaixo
 // Também: espaçamento no meio ("6 N1 Ø 12.5 C/20 C=308") e chamada INCLINADA ao longo da barra (escada: texto a 33°) —
 // os pedaços com o mesmo ângulo são girados para a "horizontal" do texto e lidos do mesmo jeito.
+// caixa da chamada na folha (para o recorte das divergências); chamada inclinada usa o meio guardado em cx/cy
+const caixaCham=c=>{const o=c.o,h=o.h||8;return o.cx!=null?[o.cx-o.w/2,o.cy-h*1.3,o.cx+o.w/2,o.cy+h*1.3]:[o.x,o.y-h*1.1,o.x+o.w,o.y+h*1.5]};
 function chamadasEmPedacos(it){const out=[],base=it.filter(o=>o.s&&o.s.trim()&&!o.juntado);
  const rots=[...new Set(base.filter(o=>/^N\s*\d+$/i.test(o.s.trim())&&typeof o.rot==='number').map(o=>o.rot))];
  for(const rot of rots){const t=rot*Math.PI/180,co=Math.cos(t),si=Math.sin(t);
@@ -1303,7 +1315,7 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
    const c={};for(const o of r.it.filter(o=>o.x>=xMin)){let k=0,d=1e9;cols.forEach((cl,i)=>{const dd=Math.abs(cx(o)-cx(cl[1]));if(dd<d){d=dd;k=i}});if(d<hh*4)c[cols[k][0]]=o.s.trim()}
    const pos=parseInt(c.pos),bit=numBR(c.bit),q=parseInt(c.q),total=numBR(c.total);let comp=numBR(c.comp);const varia=!comp&&/VAR/i.test(c.comp||'');
    if(!pos||!bit||!q||!total)continue;if(varia)comp=Math.round(total/q*10)/10;if(!comp)continue;
-   ls.push({secao,pos,bit,q,comp,total,varia})}
+   ls.push({secao,pos,bit,q,comp,total,varia,ry:Math.max(...r.it.map(o=>o.y)),tx0:xMin-hh*2,tx1:xMax,hh})}
   if(ls.length<2)continue;
   // seções com nome de elemento (V100…): cada posição da tabela é ligada à chamada do desenho daquele elemento
   // (mesmo comprimento com folga de 1% e mesma bitola; bitola diferente só entre barras finas, para estribo).
@@ -1325,13 +1337,22 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
    const elem=/ARMADURA\s+(NEGATIVA|POSITIVA)|LAJE/i.test(l.secao)?'LAJE '+s.replace(/^LAJE\s*/i,''):(s||'?');
    const g=liga[i];let forma=null;
    if(g){for(const c of g.cs){const f=formaDaChamada({...c,bit:g.bit,comp:g.comp,folgaEst:Math.max(30,g.bit*5)},it);if(f&&!f.est&&(f.fmt!=='Reta'||!forma)){forma=f;if(f.fmt!=='Reta')break}}}
-   // quantidade: a da tabela (a soma das chamadas falha quando a barra aparece em mais de um desenho); se o desenho somar outra, avisa
-   const bit=g?g.bit:l.bit,q=l.q,comp=g?g.comp:l.comp,dif=g&&(bit!==l.bit||comp!==l.comp);
-   if(dif)out.avisos.push(`${elem} N${l.pos}: tabela Ø${bitTxt(l.bit)} · C ${mt(l.comp)} → desenho Ø${bitTxt(bit)} · C ${mt(comp)} (vale o desenho)`);
-   if(g&&g.q!==l.q)out.avisos.push(`${elem} N${l.pos}: a tabela diz ${l.q} peças e as chamadas do desenho somam ${g.q} — confira a quantidade.`);
+   // PRIORIDADE DO DETALHAMENTO (regra do usuário): bitola, C, formato e QUANTIDADE (soma das chamadas do desenho) vêm do
+   // desenho; a tabela serve só para comparar. Cada diferença vai para a guia "Divergências" (com recorte da tabela e do desenho).
+   const bit=g?g.bit:l.bit,q=g?g.q:l.q,comp=g?g.comp:l.comp,dif=g&&(bit!==l.bit||comp!==l.comp||q!==l.q);
+   const divs=[];if(g){if(bit!==l.bit)divs.push({campo:'Bitola',tab:'Ø '+bitTxt(l.bit),des:'Ø '+bitTxt(bit)});
+    if(comp!==l.comp)divs.push({campo:'Comprimento (C)',tab:mt(l.comp),des:mt(comp)});
+    if(q!==l.q)divs.push({campo:'Quantidade',tab:nf(l.q)+' peças',des:nf(q)+' peças ('+g.cs.map(c=>c.q).join(' + ')+')'})}
+   else if(chs.some(c=>c.tit===l.secao.trim()))divs.push({campo:'Desenho',tab:`${nf(l.q)} N${l.pos} Ø ${bitTxt(l.bit)} C=${mt(l.comp)}`,des:'chamada não encontrada no desenho (ficou o que diz a tabela)'});
+   const loc={tab:[l.tx0,l.ry-l.hh*1.35,l.tx1,l.ry+l.hh*0.55],des:g?g.cs.map(caixaCham):[]};
    out.linhas.push({elem:elem.toUpperCase(),pos:l.pos,bit,q,comp,...(comp!==l.comp?{compProj:l.comp}:{}),...(dif?{tabela:{bit:l.bit,q:l.q,comp:l.comp}}:{}),total:g?q*comp:l.total,kg:0,aco:'',
     ...(forma&&forma.fmt!=='Reta'?{fmt:forma.fmt,a:forma.a,b:forma.b||0,c:forma.c||0,dobE:forma.dobE||0,dobD:forma.dobD||0,...(forma.ext||{})}:{fmt:'Reta',a:comp,b:0,c:0}),
-    ok:!!g||Math.abs(l.q*l.comp-l.total)<=Math.max(2,l.total*0.005)||l.varia,est:false,semCota:!forma,semElem:elem==='?',varia:l.varia,grupoQ:q,...(RE_ELEM_CURTO.test(l.secao.trim())?{mult:l.secao.split(/[=,]/).length}:{})})});
+    ok:!!g||Math.abs(l.q*l.comp-l.total)<=Math.max(2,l.total*0.005)||l.varia,est:false,semCota:!forma,semElem:elem==='?',varia:l.varia,grupoQ:q,...(RE_ELEM_CURTO.test(l.secao.trim())?{mult:l.secao.split(/[=,]/).length}:{}),
+    ...(divs.length?{divs,loc}:{})})});
+  // chamada do desenho que a tabela não tem: só aparece nas divergências
+  const secsT=new Set(ls.map(l=>l.secao.trim()));
+  for(const g of Object.values(grupos))if(!usado.has(g)&&secsT.has(g.tit))(out.divsSoltas??=[]).push({elem:String(g.tit).toUpperCase(),pos:g.pos,bit:g.bit,
+   divs:[{campo:'Tabela',tab:'não consta na tabela',des:`${nf(g.q)} N${g.pos} Ø ${bitTxt(g.bit)} C=${mt(g.comp)}`}],loc:{tab:null,des:g.cs.map(caixaCham)}});
   // resumo logo abaixo: BIT · COMPR (m) · PESO
   if(fim){const hr=it.filter(o=>o.rot===0&&o.y>fim.y&&o.y<fim.y+hh*3&&o.x>xMin-hh*6&&o.x<xMax),hB=hr.find(o=>/^(BIT|DIAM|Ø|BITOLA)\.?$/i.test(o.s.trim())),hC=hr.find(o=>/^C(OMP)?R?\.?|^C\.?\s?TOTAL/i.test(o.s.trim()));
    if(hB&&hC){for(const r of linhasPorY(it.filter(o=>o.rot===0&&o.y>hB.y+hh*1.6&&o.y<hB.y+hh*20&&o.x>xMin-hh*6&&o.x<xMax),hh*0.5)){
@@ -2360,7 +2381,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-12-04a';
+const VERSAO_LEITOR='2026-12-04b';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -2440,17 +2461,66 @@ function enviarComAnim(files){files=files.filter(f=>/\.(pdf|dwg|dxf)$/i.test(f.n
 document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d){e.preventDefault();d.classList.add('arrasta')}});
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('arrasta')});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('.drop');if(!d)return;e.preventDefault();d.classList.remove('arrasta');if(e.dataTransfer.files.length)enviarComAnim([...e.dataTransfer.files])});
-async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
+// quadro de avisos da importação com 2 guias: Avisos · Divergências (detalhamento × tabela, com recortes do projeto)
+let abaAv='avisos';
+const listaDivs=()=>IMP?[...IMP.linhas.filter(l=>l.divs&&l.divs.length),...(IMP.divsSoltas||[])]:[];
+function htmlDivs(imp){const ds=listaDivs(),I=IMP.divImgs||{};
+ const img=(u,t)=>u?`<figure class="div-fig"><figcaption>${t}</figcaption><img src="${u}" alt="${esc(t)}"></figure>`:'';
+ return ds.map(d=>{const im=I[d.id]||{};return `<div class="div-it">
+  <div class="div-tit"><b>${esc(d.elem)} · N${esc(d.pos)}</b> <span class="muted">Ø ${bitTxt(d.bit)}${d.arq&&IMP.arquivos.length>1?' · '+esc(d.arq):''}</span></div>
+  <table class="div-tb"><thead><tr><th>O que difere</th><th>Tabela</th><th>Detalhamento (vale)</th></tr></thead><tbody>${d.divs.map(x=>`<tr><td>${esc(x.campo)}</td><td>${esc(x.tab)}</td><td><b>${esc(x.des)}</b></td></tr>`).join('')}</tbody></table>
+  <div class="div-imgs">${img(im.tab,'Tabela do projeto')}${(im.des||[]).map((u,i)=>img(u,'Detalhamento'+((im.des.length>1)?' '+(i+1):''))).join('')}</div></div>`}).join('')||'<p class="muted">Nenhuma divergência entre o detalhamento e a tabela.</p>'}
+function cardAvisosDiv(){const ds=listaDivs(),av=IMP.avisos;if(!av.length&&!ds.length)return '';
+ if(!ds.length)return `<div class="card">${av.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`;
+ const k=abaAv==='div'||!av.length?'div':'avisos';
+ return `<div class="card"><div class="abas" role="tablist" style="margin-bottom:12px">${[['avisos',`Avisos (${av.length})`],['div',`Divergências (${ds.length})${IMP.divPronto?'':' · preparando…'}`]].map(([a,t])=>`<button role="tab" aria-selected="${a===k}" class="${a===k?'on':''}" data-act="abaAv" data-k="${a}">${t}</button>`).join('')}</div>
+ ${k==='avisos'?av.map(a=>`<p class="note">${esc(a)}</p>`).join('')||'<p class="muted">Nenhum aviso.</p>'
+  :`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">O programa segue o <b>detalhamento</b> (desenho). A tabela serve só para comparar: abaixo, cada diferença encontrada, com a tabela e o desenho do projeto.</p>${IMP.divPronto?'<button data-act="imprDivs">Imprimir divergências</button>':''}</div>${IMP.divPronto?htmlDivs():telaCargaDiv()}`}</div>`}
+// Divergências entre o detalhamento e a tabela: recorta do PDF a linha da tabela (marcada em amarelo) e cada chamada do
+// desenho (contorno vermelho). A página é desenhada uma vez e os recortes saem dela. Fica só na tela/impressão (não vai à nuvem).
+async function recortarDivs(files){const I=IMP,lista=[...I.linhas.filter(l=>l.divs&&l.loc),...(I.divsSoltas||[])];I.divImgs={};if(!lista.length)return I.divPronto=true;
+ // previsão de tempo: nº de comandos de desenho da página × ritmo medido nas importações anteriores (guardado neste navegador)
+ const RK='vsoft_ritmoImg',ritmo=()=>+localStorage.getItem(RK)||8;/* ms por 1.000 comandos de desenho */
+ const pags=[];for(const f of files)if(!ehCad(f.name)){const ps=[...new Set(lista.filter(x=>x.arq===f.name).map(x=>x.pag))];ps.forEach(p=>pags.push({f,p}))}
+ I.divProg={ini:Date.now(),est:3000+pags.length*5000,feitas:0,total:pags.length};
+ const lib=await pdfLib();const docs={};
+ for(const [k,{f,p:pi}] of pags.entries()){const meus=lista.filter(x=>x.arq===f.name&&x.pag===pi);
+  const doc=docs[f.name]??=await lib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+  const page=await doc.getPage(pi+1),ops=(await page.getOperatorList()).fnArray.length,ePag=ops/1000*ritmo()+meus.length*40+400;
+  I.divProg.est=Date.now()-I.divProg.ini+ePag*(pags.length-k);
+  const v1=page.getViewport({scale:1}),s=Math.min(1.8,5200/Math.max(v1.width,v1.height)),vp=page.getViewport({scale:s});
+  const cv=document.createElement('canvas');cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+  const t0=Date.now();await page.render({canvasContext:cx,viewport:vp}).promise;
+  // aprende o ritmo deste computador (média com as vezes anteriores)
+  if(ops>20000&&document.visibilityState==='visible'){const r=(Date.now()-t0)/(ops/1000);localStorage.setItem(RK,String(Math.round((ritmo()*0.5+r*0.5)*100)/100))}
+  const corta=(box,marca,cor)=>{let [x0,y0,x1,y1]=box.map(v=>v*s);x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(cv.width,x1);y1=Math.min(cv.height,y1);
+   const w=Math.round(x1-x0),h=Math.round(y1-y0);if(w<4||h<4)return null;const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+   g.drawImage(cv,x0,y0,w,h,0,0,w,h);for(const m of marca){const [a,b,c2,d]=m.map(v=>v*s);
+    if(cor==='y'){g.fillStyle='rgba(255,195,0,.32)';g.fillRect(a-x0,b-y0,c2-a,d-b)}else{g.strokeStyle='#e03131';g.lineWidth=3;g.strokeRect(a-x0-4,b-y0-4,c2-a+8,d-b+8)}}
+   return c.toDataURL('image/jpeg',0.82)};
+  for(const x of meus){const L=x.loc,im={tab:null,des:[]};
+   if(L.tab){const [a,b,c,d]=L.tab,hh=(d-b)/1.9;im.tab=corta([a-hh*16,b-hh*5,c+hh,d+hh*4],[L.tab],'y')}
+   for(const bx of (L.des||[]).slice(0,3)){const hh=(bx[3]-bx[1])/1.5,mx=(bx[0]+bx[2])/2,my=(bx[1]+bx[3])/2;im.des.push(corta([mx-hh*34,my-hh*17,mx+hh*34,my+hh*17],[bx],'r'))}
+   I.divImgs[x.id]=im}
+  cv.width=cv.height=0;I.divProg.feitas=k+1}
+ I.divPronto=true}
+// tela de carregamento das imagens (barra + tempo que falta), atualizada a cada meio segundo sem redesenhar a tela toda
+const cargaDiv=I=>{const p=I.divProg||{ini:Date.now(),est:6000},gasto=Date.now()-p.ini,pct=Math.min(96,Math.round(gasto/Math.max(1,p.est)*100)),falta=Math.max(1,Math.round((p.est-gasto)/1000));
+ return {pct,txt:gasto>p.est?'quase pronto…':`faltam cerca de ${falta} s`}};
+function telaCargaDiv(){const c=cargaDiv(IMP);return `<div class="div-load" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><div style="flex:1"><b>Preparando as imagens do projeto…</b>
+ <div class="div-bar"><i style="width:${c.pct}%"></i></div><span class="div-eta muted">${c.txt}</span></div></div>`}
+setInterval(()=>{const el=document.querySelector('.div-load');if(!el||!IMP||IMP.divPronto)return;const c=cargaDiv(IMP);el.querySelector('.div-bar i').style.width=c.pct+'%';el.querySelector('.div-eta').textContent=c.txt},500);
+async function importarArquivos(files){abaAv='div';IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
  // com a nuvem ligada, o PDF já vai sendo guardado enquanto o leitor trabalha
  {const I=IMP;if(nuvem())I.guardando=Promise.all(files.map(f=>guardarPdf(f).then(r=>{I.refs[f.name]=r}).catch(e=>{I.erroGuardar=explicaErro(e)}))).then(()=>{if(IMP===I&&!I.lendo&&rota()==='importar')redesenha()})}
  try{for(const f of files){const pags=ehCad(f.name)?await lerCad(f):await lerPdf(f);let n=0,txt=0;
-  for(const items0 of pags){txt+=items0.length;const items=[...items0,...juntarChamadas(items0)];const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
+  for(const [pi,items0] of pags.entries()){txt+=items0.length;const items=[...items0,...juntarChamadas(items0)];const r1=lerTabelaAco(items),r2=lerRelacaoAco(items);
    // página sem tabela de aço: lê só as chamadas do desenho
    // sem tabela conhecida: tenta a tabela por seções (lajes); se não houver, lê só as chamadas do desenho
    let r3={linhas:[],resumo:{},avisos:[]},t3='d';
    if(!r1.linhas.length&&!r2.linhas.length){const s=lerTabelaSecoes(items);if(s.linhas.length){r3=s;t3='s'}else r3=lerChamadas(items)}
    const r4=lerEstacasTexto(items);// estacas em texto livre (somam aos outros leitores)
-   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3],[r4,'e']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':tipo==='e'?'Texto das estacas':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q}});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
+   for(const [r,tipo] of [[r1,'kg'],[r2,'m'],[r3,t3],[r4,'e']]){n+=r.linhas.length;r.linhas.forEach(l=>{l.id=uid();l.arq=f.name;if(!l.kg)l.kg=0;l.fonte=tipo==='kg'?'Eberick':tipo==='m'?'TQS':tipo==='s'?'Tabela por seções':tipo==='e'?'Texto das estacas':'Desenho';l.proj=chaveProjeto(f.name);l.etapa=etapaDe(l.elem,f.name);l.orig={fmt:l.fmt,a:l.a,b:l.b,c:l.c,elem:l.elem,q:l.q};l.pag=pi});IMP.linhas.push(...r.linhas);IMP.avisos.push(...r.avisos);if(r.divsSoltas)(IMP.divsSoltas??=[]).push(...r.divsSoltas.map(d=>({...d,id:uid(),arq:f.name,pag:pi})));const alvo=tipo==='kg'?IMP.resumo:IMP.resumoM;for(const b in r.resumo)alvo[b]=(alvo[b]||0)+r.resumo[b]}}
   IMP.arquivos.push({nome:f.name,pags:pags.length,linhas:n});
   if(!txt)IMP.avisos.push(f.name+': o PDF não tem texto (parece escaneado). Este leitor precisa do PDF gerado pelo programa de cálculo.');
   else if(!n)IMP.avisos.push(f.name+': nenhuma tabela de aço encontrada. Hoje leio a tabela do Eberick (Elemento · Pos. · Diam. · Q. · Dob. · Reta · Dob. · Comp. · Total) e a "Relação do aço" do TQS/AutoCAD (N · DIAM · QUANT · C.UNIT · C.TOTAL). Mande este PDF para adaptarmos o leitor.')}}
@@ -2460,7 +2530,9 @@ async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resu
  IMP.lendo=false;IMP.obra=IMP.arquivos.map(a=>a.nome.replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/,'')).join(' + ');
  // veio do botão "Importar etapa" de um orçamento: já aponta para ele
  if(impDestino)Object.assign(IMP,{cli:impDestino.cli,orc:impDestino.orc,obra:impDestino.obra});
- render()}
+ render();
+ /* imagens do projeto para a guia Divergências: preparadas depois (a tela não espera); entram quando ficam prontas */
+ {const I=IMP;recortarDivs(files).then(()=>{if(IMP===I&&rota()==='importar')redesenha()}).catch(e=>console.warn(e))}}
 let impDestino=null;
 // ----- memória de correções (aprendizado) -----
 const chaveProjeto=n=>String(n).replace(/\.pdf$/i,'').replace(/^[0-9a-f]{8}-/i,'').replace(/[_\s-]*REV\.?\s*\d+/ig,'').replace(/[\s-]+/g,'_').toUpperCase();
@@ -2542,7 +2614,7 @@ V.importar=()=>{
  <p class="note">Arquivos: ${IMP.arquivos.map(a=>(IMP.refs&&IMP.refs[a.nome]?`<a href="#" data-act="abrirPdf" data-path="${esc(IMP.refs[a.nome].path)}">📄 ${esc(a.nome)}</a>`:esc(a.nome))+' ('+a.linhas+' posições)').join(', ')}
  ${nuvem()?(IMP.erroGuardar?`<br><span style="color:var(--hot)">O arquivo não foi guardado na nuvem: ${esc(IMP.erroGuardar)}</span>`:Object.keys(IMP.refs||{}).length>=IMP.arquivos.length?'<br><span class="tag t-ok">Arquivo guardado na nuvem</span>':'<br>Guardando o arquivo na nuvem…'):'<br>Sem nuvem: o arquivo fica só neste computador.'}</p></div></div>
  ${IMP.aplicadas?`<div class="card" style="border-color:var(--acc)"><b>${IMP.aplicadas} correção(ões) de importações anteriores deste projeto aplicada(s).</b> <span class="note">Aparecem com o selo “corrigido antes”.</span></div>`:''}
- ${IMP.avisos.length?`<div class="card">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`:''}
+ ${cardAvisosDiv()}
  <h2>Posições lidas — confira e corrija se precisar</h2>
  <div class="scroll"><table><thead><tr><th>Elem.</th><th>Etapa</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th>Desenho</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Qtd</th><th class="n">Corte (m)</th><th class="n" title="Comprimento para cobrança (soma das cotas / regra do estribo)">Cobr. (m)</th><th class="n">kg</th><th></th><th></th></tr></thead><tbody>
  ${ls.map(l=>`<tr style="${l.ok?'':'background:color-mix(in srgb,var(--hot) 10%,transparent)'}"><td><input class="inp-s" style="width:64px;text-align:left;font-weight:600" data-imp="${l.id}" data-k="elem" value="${esc(l.elem)}"></td><td><select class="inp-s" style="width:118px;text-align:left" data-imp="${l.id}" data-k="etapa">${ETAPAS.map(et=>`<option ${et===l.etapa?'selected':''}>${et}</option>`).join('')}</select></td><td>N${l.pos}</td>
@@ -3320,6 +3392,11 @@ const A={
 };
 
 Object.assign(A,{
+ abaAv(e){abaAv=e.dataset.k;render()},
+ imprDivs(){if(!IMP)return;const E=S.cfg||{};
+  imprimir(`<div class="div-impr"><div class="row" style="justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px">
+   <div><h2 style="margin:0">Divergências: detalhamento × tabela</h2><div>${esc(IMP.obra||'')}</div></div><div style="text-align:right">${E.logoCli?`<img src="${E.logoCli}" alt="" style="max-height:40px">`:''}<div>${hoje().split('-').reverse().join('/')}</div></div></div>
+   <p style="margin:0 0 10px">Valeu o <b>detalhamento</b> (desenho). A tabela foi usada só para comparar.</p>${htmlDivs(true)}</div>`)},
  recarregar(){conectar()},
  delCorr(e){confirmar('Excluir esta correção guardada? Na próxima importação o leitor volta a ler esta posição sozinho.',()=>{S.correcoes=S.correcoes.filter(c=>c.id!==e.dataset.id);save();render()})},
  // romaneio de corte e fichas: mesma tela (modelo da empresa, um cartão por posição), com filtros e etiquetas

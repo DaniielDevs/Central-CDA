@@ -76,3 +76,11 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
   N3 ø10 20 + 272 + 137 + 12 = 441 · N5 ø6,3 11 + 34 + 309 + 34 + 11 = 399 · N7 ø10 12 + 44 + 152 + 12 = 220 ·
   N8 ø10 12 + 332 + 86 + 12 = 442 · N9 ø8 23 + 310 + 37 + 11 = 381 · N10 ø8 11 + 37 + 120 + 11 = 179
 - Os outros PDFs de teste não mudam nada com este leitor (conferido linha a linha)
+
+## Leitor 2026-12-04b — PRIORIDADE DO DETALHAMENTO (pedido do usuário)
+- Na tabela por seções ligada ao desenho, **quantidade também vem do desenho** (soma das chamadas); a tabela só compara.
+- armacao-terreo-secoes-r01.pdf passa a dar **93 posições · 1.042 peças · 1.702,6 kg · "4 a revisar"** (conferência por
+  bitola agora compara o desenho com o resumo da tabela) · guia **Divergências (42)** com recortes da tabela e do desenho.
+  Quantidades que mudaram (tabela → desenho): V100 N6 141 → 145 · V101 N5 59 → 49 · V102 N8 3 → 5 · V102 N9 3 → 8 ·
+  V102 N10 3 → 5 · V103 N3 3 → 4 · V108 N5 94 → 70
+- Os outros PDFs não mudam (escada: desenho = tabela).
