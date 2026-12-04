@@ -194,5 +194,7 @@ Nunca publicar sem o usuário aprovar.
   assinaturas só dos 2 conferentes (sem a do motorista);
   Pedido / OS = `numPed(p)` com 6 dígitos. Folha A4 inteira (194 mm × 279 mm), colunas fixas, rodapé no fim, logo do cliente no topo e no rodapé.
 - Rótulo do pedido nos impressos: **"Pedido Nr."** com minúsculas (classe `.nu`, única exceção às maiúsculas).
+- Letras das medidas no desenho (a, b, c…) em **minúsculas** no romaneio de corte e nas etiquetas (CSS `svg text{text-transform:none}`).
+  Trecho inclinado (escada): a medida fica **inclinada junto com o trecho**, paralela, do lado oposto ao triângulo tracejado (`desLivre`).
 
 - Cuidado ao editar com sed: comentário `//` no meio de uma linha desliga o resto dela (já aconteceu 2×); usar `/* */`.
