@@ -1584,7 +1584,7 @@ function desenho(p,let,cm){let li=0;// let: cotas com letras (a, b, c, d) como n
  case 'L':g=p.dobE&&!p.dobD?`<path ${L} d="M40 12V52H170"/>`+t(34,36,f(p.b),'end')+t(105,46,f(p.a)):`<path ${L} d="M14 52H140V12"/>`+t(77,46,f(p.a))+t(146,36,f(p.b),'start');break;
  /* estribo na proporção real (A = largura em cima, B = altura), como no projeto; topo duplo = 2ª passada logo abaixo da barra de cima, terminando no gancho */
  case 'Estribo':{let A=+p.a||1,B=+p.b||1;if(Math.max(A,B)>100){const q=Math.min(3,Math.max(1/3,B/A));A=1;B=q}/* mais de 1 m: não precisa de escala, só proporção agradável (até 3 × 1) */const k=Math.min(84/A,(let?54:44)/B),w=Math.max(20,A*k),h=Math.max(20,B*k),x0=98-w/2,y0=let?12:12,cy=y0+h/2,hk=Math.min(9,w*.32),r=v=>Math.round(v*10)/10;
-  g=`<rect x="${r(x0)}" y="${y0}" width="${r(w)}" height="${r(h)}" rx="3" ${L}/>`+(p.td?`<path ${L} d="M${r(x0+3)} ${y0-2}L${r(x0+3+Math.min(7,w*.2))} ${y0-10}L${r(x0+w)} ${y0}"/>`
+  g=`<rect x="${r(x0)}" y="${y0}" width="${r(w)}" height="${r(h)}" rx="3" ${L}/>`+(p.td?(()=>{const px=x0+3+Math.min(7,w*.2),py=y0-10,lx=x0+w-6,ly=py+(y0-py)*(lx-px)/(x0+w-px);return `<path ${L} d="M${r(x0+3)} ${y0-2}L${r(px)} ${py}L${r(lx)} ${r(ly)}V${y0+12}"/>`})()
    :`<path ${L} d="M${r(x0+3)} ${y0}l${r(hk)} ${r(hk*1.2)}M${r(x0+3+hk*.9)} ${y0}l${r(hk*.85)} ${r(hk)}"/>`)
    +(let?t(r(x0-6),r(cy+4),f(p.b),'end')+t(98,r(y0+h+14),f(p.a))+t(r(x0+w+6),r(cy+4),f(p.b),'start')+(p.td?t(r(x0+w+6),y0+4,f(p.a),'start'):t(98,y0-5,f(p.a))):t(98,r(y0+h+14),f(p.a))+t(r(x0-6),r(cy+4),f(p.b),'end'));break}
  case 'Gancho':g=`<path ${L} d="M22 30a8 8 0 1 0 0 16H168a8 8 0 1 0 0-16"/>`+t(95,26,f(p.a));break;
