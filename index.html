@@ -409,7 +409,20 @@ h3.sec{margin:4px 20px 10px;font-size:19px}.pad{padding:0 20px 20px}
 #toast.on{opacity:1}
 .rc td{font-size:15px;padding:6px}.rc .pos{font-family:Montserrat,Arial,sans-serif;font-size:22px;font-weight:700}.ck{display:inline-block;width:22px;height:22px;border:2px solid var(--ink);border-radius:3px}
 svg.dz{width:190px;height:72px}
-.drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;background:var(--pan)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:28px;text-align:center;background:var(--pan);display:block;cursor:pointer;transition:border-color .2s,background .2s}
+.drop.arrasta{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--pan))}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.up-pill{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:14px 30px;border-radius:999px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;
+ box-shadow:0 0 0 7px color-mix(in srgb,var(--blue) 14%,transparent),0 8px 22px color-mix(in srgb,var(--blue) 30%,transparent);transition:transform .2s,background .35s,box-shadow .35s}
+.drop:hover .up-pill{transform:translateY(-3px)}.drop:active .up-pill{transform:scale(.96)}
+.drop:focus-within .up-pill{outline:3px solid var(--acc);outline-offset:6px}
+.up-pill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.up-ok{display:none}.up-dica{display:block;margin-top:12px}
+.up-pill.ok{background:#0b8a46;box-shadow:0 0 0 7px light-dark(#fff,#ffffff22),0 8px 22px rgba(0,0,0,.14)}
+.up-pill.ok .up-ic{display:none}.up-pill.ok .up-ok{display:block;stroke-dasharray:30;stroke-dashoffset:30;animation:upTraco .35s ease-out forwards}
+.up-pill.ok .up-t{white-space:nowrap;animation:upTexto .6s .15s ease-out both}
+@keyframes upTraco{to{stroke-dashoffset:0}}@keyframes upTexto{from{clip-path:inset(0 100% 0 0);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+@media (prefers-reduced-motion:reduce){.up-pill,.up-pill.ok .up-ok,.up-pill.ok .up-t{animation:none;transition:none;stroke-dashoffset:0}}
 .inp-s{min-height:34px;padding:4px 6px;font-size:14px;width:74px;text-align:right}
 .fichas{display:grid;gap:0}.ficha{display:grid;grid-template-columns:minmax(0,1fr) 34px 200px 74px;border:1.5px solid #000;margin-top:-1.5px;min-height:33mm;break-inside:avoid;font-size:11px;color:#000;background:#fff}
 .ficha>div{padding:4px 6px}.ficha .c1{display:grid;grid-template-rows:auto auto 1fr;gap:3px}.ficha .hd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.ficha .hd span{font-size:9.5px;color:#333}.ficha .hd b{display:block;font-size:12.5px}
@@ -2337,6 +2350,14 @@ function cardRevisoes(){
  <p class="note">Projetos que o leitor errou, enviados pela tela de importação. O PDF fica guardado na nuvem junto com o que foi lido e as correções feitas.</p>
  ${revisoes.length?`<div class="scroll"><table class="stack"><thead><tr>${ADMIN?"<th>Empresa</th>":""}<th>Data</th><th>Arquivo</th><th>Quem enviou</th><th>O que está errado</th><th>Situação</th><th></th></tr></thead><tbody>
  ${revisoes.map(r=>`<tr>${ADMIN?`<td><b>${esc(r.empresa_id||"")}</b></td>`:""}<td>${esc(new Date(r.criado).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}</td><td>${linkPdfs(r.arquivos,(r.arquivos||[]).map(a=>a.nome))||esc(r.arquivo)}</td><td>${esc(r.usuario||'')}</td><td>${esc(r.obs||'—')}</td><td><span class="tag ${r.status==='Resolvida'?'t-ok':'t-w'}">${esc(r.status)}</span></td><td class="row"><button class="s" data-act="baixarRevisao" data-id="${r.id}">Baixar</button>${ADMIN?`<button class="s" data-act="resolverRevisao" data-id="${r.id}">${r.status==='Resolvida'?'Reabrir':'Marcar resolvida'}</button><button class="s" data-act="delRevisao" data-id="${r.id}">Excluir</button>`:""}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Nenhuma revisão enviada.</p>'}</div>`}
+/* botão de envio: fica verde com o ✓ e o texto aparecendo, depois começa a leitura; também aceita arrastar e soltar */
+function enviarComAnim(files){files=files.filter(f=>/\.(pdf|dwg|dxf)$/i.test(f.name));if(!files.length)return toast('Envie arquivos PDF, DWG ou DXF');
+ const b=$('#upPill');if(!b)return importarArquivos(files);
+ b.classList.add('ok');b.querySelector('.up-t').textContent=files.length>1?files.length+' arquivos enviados':'Arquivo enviado';
+ setTimeout(()=>importarArquivos(files),matchMedia('(prefers-reduced-motion: reduce)').matches?0:900)}
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d){e.preventDefault();d.classList.add('arrasta')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('arrasta')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('.drop');if(!d)return;e.preventDefault();d.classList.remove('arrasta');if(e.dataTransfer.files.length)enviarComAnim([...e.dataTransfer.files])});
 async function importarArquivos(files){IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
  // com a nuvem ligada, o PDF já vai sendo guardado enquanto o leitor trabalha
  {const I=IMP;if(nuvem())I.guardando=Promise.all(files.map(f=>guardarPdf(f).then(r=>{I.refs[f.name]=r}).catch(e=>{I.erroGuardar=explicaErro(e)}))).then(()=>{if(IMP===I&&!I.lendo&&rota()==='importar')redesenha()})}
@@ -2415,7 +2436,7 @@ function cardLevantamento(){return `<div class="card"><b>Levantamento de aço</b
  <p class="note">O projeto não tem tabela de aço: o levantamento foi montado pelas chamadas do desenho (quantidade × peças iguais). Qualquer correção nas posições abaixo atualiza os totais.</p></div>`}
 V.importar=()=>{
  const top=`<div class="top"><div><h1>Importar projeto</h1><p class="sub">Leia a tabela de aço do projeto estrutural em PDF, confira e gere o pedido com o romaneio de corte</p></div>${IMP&&!IMP.lendo?'<span class="row"><button data-act="impRevisao" title="O leitor errou algo? Manda o PDF, o que foi lido e as suas correções para revisão">Enviar para revisão</button><button data-act="impLimpar">Novo arquivo</button></span>':''}</div>`;
- if(!IMP||(!IMP.lendo&&!IMP.linhas.length))return top+`<label class="drop" for="impF"><h3>Escolha os arquivos do projeto: PDF ou AutoCAD (DWG/DXF)</h3><p class="muted">Eberick (tabela por elemento), TQS/AutoCAD ("Relação do aço" com N · DIAM · QUANT · C.UNIT · C.TOTAL), "Lista de ferros" e pranchas sem tabela. Pode selecionar várias folhas de uma vez. DWG grande pode levar alguns segundos.</p><input id="impF" type="file" accept="application/pdf,.pdf,.dwg,.dxf" multiple style="max-width:360px;margin:auto"></label>${IMP&&IMP.avisos.length?`<div class="card" style="margin-top:14px">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}${IMP.files&&IMP.files.length?'<p><button class="p" data-act="impRevisao">Enviar este PDF para revisão do leitor</button></p>':''}</div>`:''}`;
+ if(!IMP||(!IMP.lendo&&!IMP.linhas.length))return top+`<label class="drop" for="impF"><h3>Escolha os arquivos do projeto: PDF ou AutoCAD (DWG/DXF)</h3><p class="muted">Eberick (tabela por elemento), TQS/AutoCAD ("Relação do aço" com N · DIAM · QUANT · C.UNIT · C.TOTAL), "Lista de ferros" e pranchas sem tabela. Pode selecionar várias folhas de uma vez. DWG grande pode levar alguns segundos.</p><input id="impF" class="sr" type="file" accept="application/pdf,.pdf,.dwg,.dxf" multiple><span class="up-pill" id="upPill"><svg viewBox="0 0 24 24" class="up-ic">${ICO.upload}</svg><svg viewBox="0 0 24 24" class="up-ok"><path d="M4 12.5l5 5L20 6.5"/></svg><span class="up-t">Enviar arquivos</span></span><small class="muted up-dica">ou arraste os arquivos para cá</small></label>${IMP&&IMP.avisos.length?`<div class="card" style="margin-top:14px">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}${IMP.files&&IMP.files.length?'<p><button class="p" data-act="impRevisao">Enviar este PDF para revisão do leitor</button></p>':''}</div>`:''}`;
  if(IMP.lendo)return top+`<div class="card"><h3>Lendo o projeto…</h3><p class="muted">${(IMP.files||[]).some(f=>ehCad(f.name))?'Abrindo o arquivo do AutoCAD — um DWG grande pode levar até um minuto.':'Extraindo texto das pranchas.'}</p></div>`;
  const ls=IMP.linhas,bits=[...new Set(ls.map(l=>l.bit))].sort((a,b)=>a-b);
  const lido=b=>ls.filter(l=>l.bit===b&&l.kg).reduce((a,l)=>a+l.kg,0)*1.1,lidoM=b=>ls.filter(l=>l.bit===b).reduce((a,l)=>a+l.q*(l.compProj||l.comp)/100,0);// confere com o C do projeto
@@ -3502,7 +3523,7 @@ document.addEventListener('change',e=>{const t=e.target;if(DR&&t.tagName==='SELE
 document.addEventListener('input',e=>{if(e.target.id!=='fOrcBusca')return;buscaOrc=e.target.value;const p=e.target.selectionStart;render();const i=$('#fOrcBusca');if(i){i.focus();try{i.setSelectionRange(p,p)}catch(x){}}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='fProd'){filtroProd=t.value;render()}
- if(t.id==='impF'&&t.files.length)importarArquivos([...t.files]);
+ if(t.id==='impF'&&t.files.length)enviarComAnim([...t.files]);
  if(t.dataset.imp&&t.dataset.k==='etapa'){const l=IMP.linhas.find(x=>x.id===t.dataset.imp);l.etapa=t.value;l.etapaManual=true;render();return}
  if(t.dataset.imp){const l=IMP.linhas.find(x=>x.id===t.dataset.imp);const k=t.dataset.k;l[k]=k==='fmt'||k==='elem'?t.value.trim():['a','b','c','comp'].includes(k)?deM(t.value):(+t.value||0);if(k==='elem'){l.semElem=!l[k]||l[k]==='?';if(!l.etapaManual)l.etapa=etapaDe(l.elem,l.arq)}if(k==='q')l.q=Math.round(l.q);
   // grampo em S: o corte segue a regra (largura + 2 dobras de 10φ) quando muda formato, largura ou bitola
