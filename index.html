@@ -590,15 +590,20 @@ const FCOD={Reta:'01',L:'02',U:'03',Estribo:'04',Circular:'05',Grampo:'06',Gramp
 const LETRAS='abcdefghi';// até 8 dobras = 9 trechos (A a I)
 const ehLivre=f=>typeof f==='string'&&f.startsWith('F:');
 var FE=null;// rascunho do formato que está sendo criado/editado em Regras e preços (desenho ao vivo)
-const fmtLivre=f=>f==='F:__novo'?FE:ehLivre(f)?((typeof S!=='undefined'&&S.cfg&&S.cfg.formatos)||[]).find(x=>'F:'+x.id===f)||null:null;
+// formato do PROJETO (o leitor achou uma barra de vários trechos, ex.: escada): o desenho vai no próprio código da peça,
+// 'F:@' + ângulo do 1º trecho + '|' + "medida/dobra" de cada trecho — não depende dos formatos da empresa
+const ehProj=f=>typeof f==='string'&&f.startsWith('F:@'),_fProj={};
+const fmtProj=f=>_fProj[f]??=(()=>{const [a0,r]=f.slice(3).split('|');return {id:f.slice(2),cod:'PJ',nome:'Formato do projeto',tipo:'outros',a0:+a0||0,
+ segs:String(r||'1').split(';').map(x=>{const [m,g]=x.split('/');return {m:+m||1,ang:+g||0}})}})();
+const fmtLivre=f=>f==='F:__novo'?FE:ehProj(f)?fmtProj(f):ehLivre(f)?((typeof S!=='undefined'&&S.cfg&&S.cfg.formatos)||[]).find(x=>'F:'+x.id===f)||null:null;
 const codFmt=f=>FCOD[f]||(fmtLivre(f)||{}).cod||'';
 const fmtsSis=()=>Object.keys(FMTS).sort((a,b)=>String(FCOD[a]).localeCompare(String(FCOD[b])));
 const listaFmts=()=>[...fmtsSis(),...((typeof S!=='undefined'&&S.cfg&&S.cfg.formatos)||[]).map(x=>'F:'+x.id)];
 const fmtPorCod=v=>{v=String(v||'').trim().toUpperCase();if(!v)return null;const n=/^\d+$/.test(v)?+v:null;
  return listaFmts().find(f=>{const c=String(codFmt(f)).toUpperCase();return c===v||(n!=null&&/^\d+$/.test(c)&&+c===n)})||null};
-const optFmts=sel=>listaFmts().map(f=>`<option value="${esc(f)}" ${f===sel?'selected':''}>${esc(codFmt(f))} · ${esc(fmtNome(f))}</option>`).join('');
+const optFmts=sel=>[...listaFmts(),...(ehProj(sel)?[sel]:[])].map(f=>`<option value="${esc(f)}" ${f===sel?'selected':''}>${esc(codFmt(f))} · ${esc(fmtNome(f))}</option>`).join('');
 // desenho de um formato criado: trechos com as medidas do modelo e os graus das dobras; os textos mostram as medidas reais da peça
-function desLivre(F,p,f,t,L){const sg=F.segs&&F.segs.length?F.segs:[{m:1}];let x=0,y=0,a=0;const pts=[[0,0]];
+function desLivre(F,p,f,t,L){const sg=F.segs&&F.segs.length?F.segs:[{m:1}];let x=0,y=0,a=(+F.a0||0)*Math.PI/180;const pts=[[0,0]];
  sg.forEach(s=>{const m=Math.max(0.1,+s.m||1);x+=Math.cos(a)*m;y-=Math.sin(a)*m;pts.push([x,y]);a+=(+s.ang||0)*Math.PI/180});
  const xs=pts.map(q=>q[0]),ys=pts.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;
  // escala: o lado maior do formato vale 120; a caixa do desenho (viewBox) acompanha a proporção do formato, com folga para os textos
@@ -1108,15 +1113,24 @@ const RE_ELEM=/^(V|VR|VB|VC|VA|VT|VG|P|PR|L|LR|B|BL|S|SP|SAP|C|CT|E|ESC|R|CX|M|P
 // nome curto de elemento usado como título (V100, P1, VB32, B1=B2, PP1)
 const RE_ELEM_CURTO=/^[A-Z]{1,4}\s?-?\d+[A-Z]?(\s*[=,]\s*[A-Z]{0,4}\s?-?\d+[A-Z]?)*$/i;
 // chamada em pedaços (AutoCAD): "3" "N1" "Ø 12.5" numa linha e "C=895" na mesma linha ou logo abaixo
-function chamadasEmPedacos(it){const out=[],r0=it.filter(o=>o.rot===0&&o.s&&o.s.trim()&&!o.juntado);
+// Também: espaçamento no meio ("6 N1 Ø 12.5 C/20 C=308") e chamada INCLINADA ao longo da barra (escada: texto a 33°) —
+// os pedaços com o mesmo ângulo são girados para a "horizontal" do texto e lidos do mesmo jeito.
+function chamadasEmPedacos(it){const out=[],base=it.filter(o=>o.s&&o.s.trim()&&!o.juntado);
+ const rots=[...new Set(base.filter(o=>/^N\s*\d+$/i.test(o.s.trim())&&typeof o.rot==='number').map(o=>o.rot))];
+ for(const rot of rots){const t=rot*Math.PI/180,co=Math.cos(t),si=Math.sin(t);
+  const r0=rot===0?base.filter(o=>o.rot===0):base.filter(o=>o.rot===rot).map(o=>({s:o.s,x:o.x*co+o.y*si,y:-o.x*si+o.y*co,w:o.w,h:o.h,src:o}));
+  const orig=o=>o.src||o;
  for(const n of r0.filter(o=>/^N\s*\d+$/i.test(o.s.trim()))){const h=n.h,mesma=r0.filter(o=>o!==n&&Math.abs(o.y-n.y)<h*0.6);
   const q=mesma.filter(o=>/^\d+(\s*[xX]\s*\d+)?$/.test(o.s.trim())&&o.x<n.x&&n.x-(o.x+o.w)<h*3).sort((a,b)=>b.x-a.x)[0];// "3" ou "2x3" (costelas)
   const b=mesma.filter(o=>/^[øØφΦ]\s*[\d.,]+$/.test(o.s.trim())&&o.x>n.x&&o.x-(n.x+n.w)<h*3).sort((a,z)=>a.x-z.x)[0];
   if(!q||!b)continue;
-  const c=r0.filter(o=>/^C\s*=\s*[\d.,]+$/i.test(o.s.trim())&&o.y>=n.y-h*0.6&&o.y<=n.y+h*1.6&&o.x>=n.x-h*2&&o.x-(b.x+b.w)<h*4).sort((a,z)=>Math.abs(a.y-n.y)-Math.abs(z.y-n.y)||Math.abs(a.x-b.x)-Math.abs(z.x-b.x))[0];
+  // o espaçamento ("C/20") entre a bitola e o C= não conta como distância
+  let fim=b.x+b.w;for(const e of mesma.filter(o=>/^C\s*\/\s*[\d.,]+$/i.test(o.s.trim())&&o.x>b.x).sort((a,z)=>a.x-z.x)){if(e.x-fim<h*4)fim=e.x+e.w;else break}
+  const c=r0.filter(o=>/^C\s*=\s*[\d.,]+$/i.test(o.s.trim())&&o.y>=n.y-h*0.6&&o.y<=n.y+h*1.6&&o.x>=n.x-h*2&&o.x-fim<h*4).sort((a,z)=>Math.abs(a.y-n.y)-Math.abs(z.y-n.y)||Math.abs(a.x-b.x)-Math.abs(z.x-b.x))[0];
   if(!c)continue;
-  const ps=[q,n,b,c];ps.forEach(o=>o.parteChamada=true);const x0=Math.min(...ps.map(o=>o.x)),x1=Math.max(...ps.map(o=>o.x+o.w));
-  out.push({o:{s:'',x:x0,y:n.y,w:x1-x0,h,rot:0},q:q.s.trim().split(/\s*[xX]\s*/).reduce((a,v)=>a*(+v||1),1),pos:+n.s.replace(/\D/g,''),bit:numBR(b.s.replace(/[^\d.,]/g,'')),comp:numBR(c.s.replace(/[^\d.,]/g,''))})}
+  const ps=[q,n,b,c];ps.forEach(o=>orig(o).parteChamada=true);const x0=Math.min(...ps.map(o=>o.x)),x1=Math.max(...ps.map(o=>o.x+o.w));
+  const mu=(x0+x1)/2,mv=n.y-h/2;// meio da chamada, de volta para a folha
+  out.push({o:rot===0?{s:'',x:x0,y:n.y,w:x1-x0,h,rot:0}:{s:'',x:orig(q).x,y:orig(q).y,w:x1-x0,h,rot,cx:mu*co-mv*si,cy:mu*si+mv*co},q:q.s.trim().split(/\s*[xX]\s*/).reduce((a,v)=>a*(+v||1),1),pos:+n.s.replace(/\D/g,''),bit:numBR(b.s.replace(/[^\d.,]/g,'')),comp:numBR(c.s.replace(/[^\d.,]/g,''))})}}
  return out}
 // título do elemento dono da chamada: o mais próximo acima; entre títulos da mesma faixa, o mais à direita que ainda fica à esquerda dela
 function tituloDaChamada(c,tits){const o=c.o,cand=tits.filter(t=>t.y<=o.y+t.h&&t.x<=o.x+t.h*2);if(!cand.length)return null;
@@ -1220,7 +1234,7 @@ function lerRelacaoAco(it){
    const partes=Object.entries(porElem).filter(([,q])=>q>0);
    if(soma!==L.q){const falta=L.q-soma;if(falta>0)partes.push(['?',falta]);else{partes.length=0;partes.push([Object.keys(porElem).join('/')||'?',L.q])}}
    if(!partes.length)partes.push(['?',L.q]);
-   for(const [elem,q] of partes)out.linhas.push({elem,pos:L.pos,bit:L.bit,q,comp:L.comp,total:L.comp*q,kg:0,aco:L.aco,fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,
+   for(const [elem,q] of partes)out.linhas.push({elem,pos:L.pos,bit:L.bit,q,comp:L.comp,total:L.comp*q,kg:0,aco:L.aco,fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,...(forma.ext||{}),
      ok:Math.abs(L.q*L.comp-L.total)<=Math.max(2,L.total*0.005)&&elem!=='?'&&!forma.est,est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',grupoQ:L.q,mult:multEl[elem]||1})}
   // o resumo só conta quando a tabela foi lida (senão o mesmo resumo entra por dois leitores)
   if(T.linhas.length)for(const b in T.resumo)out.resumo[b]=(out.resumo[b]||0)+T.resumo[b];
@@ -1275,11 +1289,14 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
   const secs=[...new Set(ls.map(l=>l.secao.trim()).filter(s=>RE_ELEM_CURTO.test(s)))];
   const tit0=secs.length?it.filter(o=>o.rot===0&&secs.includes(o.s.trim())&&!area.includes(o)):[],hT=Math.max(0,...tit0.map(o=>o.h));
   const titulos=tit0.filter(o=>o.h>=hT*0.8);// só os títulos grandes (um "V104" pequeno no desenho é cruzamento de viga)
-  const chs=titulos.length?chamadasEmPedacos(it).map(c=>({...c,tit:tituloDaChamada(c,titulos)})).filter(c=>c.tit):[];
+  // tabela de UMA seção só, sem nome de elemento ("Planta Escada-1 - 1PAV"): o desenho todo é dela — liga cada posição
+  // à chamada de mesmo N, mesma bitola e mesmo C (para achar as dobras desenhadas)
+  const unica=!titulos.length&&new Set(ls.map(l=>l.secao.trim())).size===1?ls[0].secao.trim():null;
+  const chs=titulos.length?chamadasEmPedacos(it).map(c=>({...c,tit:tituloDaChamada(c,titulos)})).filter(c=>c.tit):unica?chamadasEmPedacos(it).map(c=>({...c,tit:unica,soPos:true})):[];
   // a mesma peça pode ter várias chamadas no desenho (um corte por trecho: 108 + 37): agrupa por elemento, N, bitola e C
   const grupos={};for(const c of chs){const k=[c.tit,c.pos,c.bit,c.comp].join('|');(grupos[k]??={...c,q:0,cs:[]}).q+=c.q;grupos[k].cs.push(c)}
   const pares=[];ls.forEach((l,i)=>{const s=l.secao.trim(),tolC=Math.max(5,l.comp*0.01);
-   for(const g of Object.values(grupos)){if(g.tit!==s||Math.abs(g.comp-l.comp)>tolC||!(g.bit===l.bit||(g.bit<=8&&l.bit<=8)))continue;
+   for(const g of Object.values(grupos)){if(g.tit!==s||(g.soPos&&(g.pos!==l.pos||g.bit!==l.bit))||Math.abs(g.comp-l.comp)>tolC||!(g.bit===l.bit||(g.bit<=8&&l.bit<=8)))continue;
     pares.push({i,g,sc:Math.abs(g.comp-l.comp)*10+(g.bit===l.bit?0:5)+(g.pos===l.pos?0:2)})}});
   const liga={},usado=new Set();for(const p of pares.sort((a,b)=>a.sc-b.sc))if(!(p.i in liga)&&!usado.has(p.g)){liga[p.i]=p.g;usado.add(p.g)}
   ls.forEach((l,i)=>{const s=l.secao.replace(/ARMADURA\s*/i,'').replace(/\s+/g,' ').trim();
@@ -1291,7 +1308,7 @@ function lerTabelaSecoes(it){const out={linhas:[],resumo:{},avisos:[]};
    if(dif)out.avisos.push(`${elem} N${l.pos}: tabela Ø${bitTxt(l.bit)} · C ${mt(l.comp)} → desenho Ø${bitTxt(bit)} · C ${mt(comp)} (vale o desenho)`);
    if(g&&g.q!==l.q)out.avisos.push(`${elem} N${l.pos}: a tabela diz ${l.q} peças e as chamadas do desenho somam ${g.q} — confira a quantidade.`);
    out.linhas.push({elem:elem.toUpperCase(),pos:l.pos,bit,q,comp,...(comp!==l.comp?{compProj:l.comp}:{}),...(dif?{tabela:{bit:l.bit,q:l.q,comp:l.comp}}:{}),total:g?q*comp:l.total,kg:0,aco:'',
-    ...(forma&&forma.fmt!=='Reta'?{fmt:forma.fmt,a:forma.a,b:forma.b||0,c:forma.c||0,dobE:forma.dobE||0,dobD:forma.dobD||0}:{fmt:'Reta',a:comp,b:0,c:0}),
+    ...(forma&&forma.fmt!=='Reta'?{fmt:forma.fmt,a:forma.a,b:forma.b||0,c:forma.c||0,dobE:forma.dobE||0,dobD:forma.dobD||0,...(forma.ext||{})}:{fmt:'Reta',a:comp,b:0,c:0}),
     ok:!!g||Math.abs(l.q*l.comp-l.total)<=Math.max(2,l.total*0.005)||l.varia,est:false,semCota:!forma,semElem:elem==='?',varia:l.varia,grupoQ:q,...(RE_ELEM_CURTO.test(l.secao.trim())?{mult:l.secao.split(/[=,]/).length}:{})})});
   // resumo logo abaixo: BIT · COMPR (m) · PESO
   if(fim){const hr=it.filter(o=>o.rot===0&&o.y>fim.y&&o.y<fim.y+hh*3&&o.x>xMin-hh*6&&o.x<xMax),hB=hr.find(o=>/^(BIT|DIAM|Ø|BITOLA)\.?$/i.test(o.s.trim())),hC=hr.find(o=>/^C(OMP)?R?\.?|^C\.?\s?TOTAL/i.test(o.s.trim()));
@@ -1389,7 +1406,7 @@ function lerChamadas(it){const out={linhas:[],resumo:{},avisos:[]};
  const usados={};
  for(const o of chamadas){const m=o.s.trim().match(RE_CHAMADA);const c={o,q:+m[1]*(m[2]?+m[2]:1),pos:+m[3],bit:numBR(m[4]),comp:numBR(m[5])};
   const g=grupoDe(o),mult=g?g.mult:1,elem=g?g.nome:'?',forma=formaDaChamada(c,it),q=c.q*mult;
-  out.linhas.push({elem,pos:c.pos,bit:c.bit,q,comp:c.comp,total:c.comp*q,kg:0,aco:'',fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,
+  out.linhas.push({elem,pos:c.pos,bit:c.bit,q,comp:c.comp,total:c.comp*q,kg:0,aco:'',fmt:forma.fmt,a:forma.a,b:forma.b,c:forma.c,dobE:forma.dobE||0,dobD:forma.dobD||0,...(forma.ext||{}),
    ok:elem!=='?',est:!!forma.est,semCota:!!forma.semCota,semElem:elem==='?',semTab:true,qCham:c.q,mult,grupoQ:q});
   if(g)usados[elem]=mult}
  grampoPorEstribo(out.linhas);blocoEmX(out.linhas);
@@ -1400,7 +1417,45 @@ function lerChamadas(it){const out={linhas:[],resumo:{},avisos:[]};
 // 1 gancho ao lado da perna, na ponta (vale o lado mais próximo); 2 C igual ao corpo de outra barra = reta;
 // 3 cota de posicionamento não é trecho; 6 grampo (perna cotada 1 vez); 7 barra mais curta que a chamada;
 // 8 reta só com C exato; 9 formato simétrico cotado de um lado (suspensão)
+// Barra com VÁRIOS trechos cotados no desenho (escada: 20 + 272 inclinado + 137 + 12 = C 441): procura 4 a 6 cotas perto da
+// chamada que somam EXATAMENTE o C e que formam uma barra contínua — cada cota fica no meio do seu trecho e o texto da
+// cota acompanha a direção do trecho (em pé, deitado ou inclinado). A distância entre os meios de dois trechos seguidos
+// tem de bater com as metades dos dois trechos (na mesma escala para a barra toda). Os ângulos das dobras saem da direção
+// dos trechos. A peça vira um "formato do projeto" (F:@...) com as medidas A, B, C, D… na ordem da barra.
+function formaPorCotas(c,it){const o=c.o,h=o.h,C=+c.comp;if(!(C>0)||!h)return null;
+ const cx=o.cx??(o.x+o.w/2),cy=o.cy??(o.y-h/2),rd=Math.PI/180;
+ const cand=it.filter(p=>p!==o&&!p.parteChamada&&!p.juntado&&typeof p.rot==='number'&&/^\d+([.,]\d+)?$/.test(String(p.s).trim())).map(p=>{const t=p.rot*rd,co=Math.cos(t),si=Math.sin(t),
+   x=p.x+co*p.w/2+si*p.h/2,y=p.y+si*p.w/2-co*p.h/2;return {v:numBR(p.s),d:[co,si],x,y,dc:Math.hypot(x-cx,y-cy)}})
+  .filter(p=>p.v>=1&&p.v<C).sort((a,b)=>a.dc-b.dc).slice(0,16);
+ if(cand.length<4)return null;
+ const perms=a=>a.length<=1?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(r=>[x,...r]));
+ let best=null;
+ const testa=S_=>{if(Math.abs(S_.reduce((s,p)=>s+p.v,0)-C)>0.5)return;if(Math.min(...S_.map(p=>p.dc))>h*10)return;
+  // ordem: o caminho mais curto passando pelos meios dos trechos
+  let ord=null,lm=Infinity;for(const pm of perms(S_)){let l=0;for(let i=1;i<pm.length;i++)l+=Math.hypot(pm[i].x-pm[i-1].x,pm[i].y-pm[i-1].y);if(l<lm){lm=l;ord=pm}}
+  const n=ord.length;
+  for(let m=0;m<(1<<n);m++){const s=ord.map((_,i)=>(m>>i)&1?-1:1),dir=ord.map((p,i)=>[p.d[0]*s[i],p.d[1]*s[i]]);
+   const P=[],D=[];for(let i=0;i<n-1;i++){P.push([(ord[i].v*dir[i][0]+ord[i+1].v*dir[i+1][0])/2,(ord[i].v*dir[i][1]+ord[i+1].v*dir[i+1][1])/2]);D.push([ord[i+1].x-ord[i].x,ord[i+1].y-ord[i].y])}
+   const pp=P.reduce((a,q)=>a+q[0]*q[0]+q[1]*q[1],0),k=P.reduce((a,q,i)=>a+q[0]*D[i][0]+q[1]*D[i][1],0)/(pp||1);if(!(k>0))continue;
+   let err=0,ok=true;for(let i=0;i<n-1;i++){const r=Math.hypot(D[i][0]-k*P[i][0],D[i][1]-k*P[i][1]),tol=Math.max(2.5*h,0.35*k*Math.hypot(...P[i]));if(r>tol){ok=false;break}err+=r/tol}
+   if(!ok)continue;
+   // dobras: ângulo entre trechos seguidos (sem trecho na mesma linha do anterior nem voltando por cima dele)
+   const ang=dir.map(q=>Math.atan2(-q[1],q[0])/rd),gir=[];for(let i=0;i<n-1;i++){let g=ang[i+1]-ang[i];while(g>180)g-=360;while(g<=-180)g+=360;gir.push(g)}
+   if(gir.some(g=>Math.abs(g)<5||Math.abs(g)>175))continue;
+   const sc=err+S_.reduce((a,p)=>a+p.dc,0)/h/200;if(!best||sc<best.sc)best={sc,ord,dir,ang,gir}}};
+ const idx=[...cand.keys()],comb=(k,ini,acc)=>{if(acc.length===k){testa(acc.map(i=>cand[i]));return}for(let i=ini;i<idx.length;i++)comb(k,i+1,[...acc,i])};
+ for(const k of [4,5,6])comb(k,0,[]);
+ if(!best)return null;
+ let {ord,ang,gir}=best;
+ // lê da esquerda para a direita (como no desenho)
+ if(ord[0].x>ord[ord.length-1].x){ord=[...ord].reverse();ang=ang.map(a=>a+180).reverse();gir=[...gir].reverse().map(g=>-g)}
+ const rnd=a=>{a=Math.round(a);for(const m of [0,45,90,135,180,-45,-90,-135,-180])if(Math.abs(a-m)<=2)return m;return a};
+ let a0=rnd(ang[0]);while(a0>180)a0-=360;while(a0<=-180)a0+=360;
+ const fmt='F:@'+a0+'|'+ord.map((p,i)=>p.v+'/'+(i<gir.length?rnd(gir[i]):0)).join(';');
+ const med={};ord.forEach((p,i)=>med[LETRAS[i]]=p.v);
+ return {fmt,a:med.a,b:med.b,c:med.c,ext:Object.fromEntries(Object.entries(med).filter(([k])=>'abc'.indexOf(k)<0)),ok:true,cadeia:true}}
 function formaDaChamada(c,it){it=it.filter(p=>!p.parteChamada);// pedaços de chamada ("2" de "2 Ø 10") não são cotas
+ {const fc=formaPorCotas(c,it);if(fc)return fc}
  const o=c.o,h=o.h,cx=o.x+o.w/2,num=s=>/^\d+([.,]\d+)?$/.test(s),V=p=>numBR(p.s),pcx=p=>p.x+p.w/2;
  const folga=Math.max(8,c.bit*0.75);
  if(c.bit<=8&&c.comp<=400){// estribo: retângulo fechado com largura e altura logo acima da chamada
@@ -1415,10 +1470,14 @@ function formaDaChamada(c,it){it=it.filter(p=>!p.parteChamada);// pedaços de ch
    if(dif<=4){const sc=dif+(Math.hypot(pcx(a)-cx,a.y-o.y)+Math.hypot(pcx(b)-cx,b.y-o.y))/h/6;if(!lg||sc<lg.sc)lg={sc,A,B}}}
   if(lg)return {fmt:'Estribo',a:lg.A,b:lg.B,c:0,ok:true}}
  // corpo: número na linha logo acima/abaixo da chamada (regra 7: pode estar deslocado se a barra é curta)
- const corpos=it.filter(p=>p!==o&&p.rot===0&&num(p.s)&&Math.abs(p.y-o.y)<h*2.2&&Math.abs(p.y-o.y)>h*0.5&&Math.abs(pcx(p)-cx)<h*15&&V(p)>Math.max(30,c.bit*3)&&V(p)<=c.comp+1)
+ const corpoDe=(y0,y1)=>it.filter(p=>p!==o&&p.rot===0&&num(p.s)&&Math.abs(p.y-o.y)<h*y1&&Math.abs(p.y-o.y)>h*y0&&Math.abs(pcx(p)-cx)<h*15&&V(p)>Math.max(30,c.bit*3)&&V(p)<=c.comp+1)
   .sort((a,b)=>(Math.abs(pcx(a)-cx)+Math.abs(a.y-o.y)*3)-(Math.abs(pcx(b)-cx)+Math.abs(b.y-o.y)*3)).slice(0,3);
  let best=null;
+ // 2ª tentativa: corpo um pouco mais longe da chamada (cota acima da barra e chamada abaixo dela, ex.: escada "9 121 9"),
+ // aceito só para U claro: duas pernas, soma exata e corpo pelo menos o dobro de cada perna
+ for(const [corpos,estrito] of [[corpoDe(0.5,2.2),false],[corpoDe(2.2,3.2),true]]){if(best)break;
  for(const centro of corpos){const R=V(centro);
+  if(estrito&&Math.abs(R-c.comp)<=1)continue;
   if(Math.abs(R-c.comp)<=1){const sc=Math.abs(pcx(centro)-cx)/h;if(!best||sc<best.sc)best={sc,e:0,d:0,R};continue}// regra 8
   // regra 1: ganchos perto das pontas, na faixa de altura da barra (pernas)
   // dobras: cota na horizontal ou na vertical (perna de U/L desenhada para cima/baixo); a vertical só vale
@@ -1431,9 +1490,10 @@ function formaDaChamada(c,it){it=it.filter(p=>!p.parteChamada);// pedaços de ch
   for(const e of L)for(const d of Rr){const rk=(e?esq.indexOf(e):0)+(d?dir.indexOf(d):0);if(!e&&!d)continue;const s=R+(e?V(e):0)+(d?V(d):0),dif=s-c.comp;
    const nb=(e?1:0)+(d?1:0),esp=nb*c.bit*0.28;
    if(dif<-2||dif>folga*nb*0.9)continue;
+   if(estrito&&!(e&&d&&Math.abs(dif)<=1&&R>=2*V(e)&&R>=2*V(d)))continue;
    // soma exata (desenho que já desconta a dobra) ou com o acréscimo de dobra do TQS: vale a mais próxima
    const dist=Math.min(Math.abs(dif),Math.abs(dif-esp))/(c.bit*0.28)+((e?Math.abs(e.y-centro.y):0)+(d?Math.abs(d.y-centro.y):0))/h*0.35+((e?Math.abs(pcx(e)-pcx(centro)):0)+(d?Math.abs(pcx(d)-pcx(centro)):0))/h/60+Math.abs(pcx(centro)-cx)/h/10+rk*0.8;
-   if(!best||dist<best.sc)best={sc:dist,e:e?V(e):0,d:d?V(d):0,R}}}
+   if(!best||dist<best.sc)best={sc:dist,e:e?V(e):0,d:d?V(d):0,R}}}}
  if(best){const {e,d,R}=best;
   if(e&&d)return {fmt:'U',a:e,b:R,c:d,dobE:e,dobD:d,ok:true};
   if(e)return {fmt:'L',a:R,b:e,c:0,dobE:e,ok:true};
@@ -2278,7 +2338,7 @@ async function lerPdf(file){const lib=await pdfLib();const doc=await lib.getDocu
   pags.push(tc.items.filter(o=>o.str&&o.str.trim()).map(o=>{const t=lib.Util.transform(vp.transform,o.transform);return {s:o.str,x:t[4],y:t[5],w:o.width,h:Math.hypot(o.transform[2],o.transform[3]),rot:Math.round(Math.atan2(t[1],t[0])*180/Math.PI)}}))}
  return pags}
 // ----- PDFs guardados na nuvem (Supabase Storage, pasta da empresa) -----
-const VERSAO_LEITOR='2026-12-03a';
+const VERSAO_LEITOR='2026-12-04a';
 const nomeSeguro=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_').slice(-90);
 async function hashArq(f){try{const h=await crypto.subtle.digest('SHA-256',await f.arrayBuffer());return [...new Uint8Array(h)].slice(0,8).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return uid()+uid()}}
 // o mesmo arquivo (mesmo conteúdo) cai no mesmo caminho: importar de novo não duplica
@@ -2441,7 +2501,9 @@ V.importar=()=>{
  const ls=IMP.linhas,bits=[...new Set(ls.map(l=>l.bit))].sort((a,b)=>a-b);
  const lido=b=>ls.filter(l=>l.bit===b&&l.kg).reduce((a,l)=>a+l.kg,0)*1.1,lidoM=b=>ls.filter(l=>l.bit===b).reduce((a,l)=>a+l.q*(l.compProj||l.comp)/100,0);// confere com o C do projeto
  const temKg=b=>IMP.resumo[b]!=null,temM=b=>IMP.resumoM[b]!=null;
- const okB=b=>{const r=[];if(temKg(b))r.push(Math.abs(lido(b)-IMP.resumo[b])<=Math.max(0.6,IMP.resumo[b]*0.02));if(temM(b))r.push(Math.abs(lidoM(b)-IMP.resumoM[b])<=Math.max(0.3,IMP.resumoM[b]*0.005));return r.length?r.every(Boolean):null};
+ // resumo em metros INTEIROS (124 · 85 · 93 · 18): o projeto arredondou, então até meio metro de diferença confere
+ const mInt=Object.values(IMP.resumoM||{}).length>0&&Object.values(IMP.resumoM).every(v=>Number.isInteger(+v));
+ const okB=b=>{const r=[];if(temKg(b))r.push(Math.abs(lido(b)-IMP.resumo[b])<=Math.max(0.6,IMP.resumo[b]*0.02));if(temM(b))r.push(Math.abs(lidoM(b)-IMP.resumoM[b])<=Math.max(mInt?0.5:0.3,IMP.resumoM[b]*0.005));return r.length?r.every(Boolean):null};
  const nEst=ls.filter(l=>l.est&&!l.edit).length;
  const errL=ls.filter(l=>!l.ok).length,errB=bits.filter(b=>okB(b)===false).length,tudoOk=!errL&&!errB,semTab=ls.some(l=>l.semTab);
  const els=[...new Set(ls.map(l=>l.elem))];
@@ -2463,7 +2525,7 @@ V.importar=()=>{
  <div class="scroll"><table><thead><tr><th>Elem.</th><th>Etapa</th><th>Pos.</th><th>Ø mm</th><th>Formato</th><th>Desenho</th><th class="n">A</th><th class="n">B</th><th class="n">C</th><th class="n">Qtd</th><th class="n">Corte (m)</th><th class="n" title="Comprimento para cobrança (soma das cotas / regra do estribo)">Cobr. (m)</th><th class="n">kg</th><th></th><th></th></tr></thead><tbody>
  ${ls.map(l=>`<tr style="${l.ok?'':'background:color-mix(in srgb,var(--hot) 10%,transparent)'}"><td><input class="inp-s" style="width:64px;text-align:left;font-weight:600" data-imp="${l.id}" data-k="elem" value="${esc(l.elem)}"></td><td><select class="inp-s" style="width:118px;text-align:left" data-imp="${l.id}" data-k="etapa">${ETAPAS.map(et=>`<option ${et===l.etapa?'selected':''}>${et}</option>`).join('')}</select></td><td>N${l.pos}</td>
  <td><select class="inp-s" data-imp="${l.id}" data-k="bit">${optBits(l.bit)}</select></td>
- <td><select class="inp-s" style="width:112px;text-align:left" data-imp="${l.id}" data-k="fmt">${['Reta','L','U','Estribo','Grampo','Suspensao','Gancho','GrampoS','Circular'].map(f=>`<option value="${f}" ${f===l.fmt?'selected':''}>${fmtNome(f)}</option>`).join('')}</select></td><td>${desenho(l)}</td>
+ <td><select class="inp-s" style="width:112px;text-align:left" data-imp="${l.id}" data-k="fmt">${[...['Reta','L','U','Estribo','Grampo','Suspensao','Gancho','GrampoS','Circular'],...(ehLivre(l.fmt)?[l.fmt]:[])].map(f=>`<option value="${esc(f)}" ${f===l.fmt?'selected':''}>${esc(fmtNome(f))}</option>`).join('')}</select></td><td>${desenho(l)}</td>
  ${['a','b','c','q','comp'].map(k=>`<td class="n"><input class="inp-s" type="number" step="${k==='q'?1:0.01}" data-imp="${l.id}" data-k="${k}" value="${k==='q'?esc(l[k]||''):mIn(l[k])}"></td>`).join('')}
  <td class="n">${mt(compCobr({...l,qtd:l.q}))}</td><td class="n">${nf(kgLinha(l),1)}</td><td>${l.edit?'<span class="tag t-w">editado</span>':l.varGrupo?`<a href="#" class="tag t-w" data-act="verDist" data-g="${l.varGrupo}" title="Barra ${l.varIdx} de ${l.varN} da distribuição ${mt(l.varMin)} a ${mt(l.varMax)}${l.varEsp?' a cada '+mt(l.varEsp)+' m':''} — clique para ver o desenho">VAR ${l.varIdx}/${l.varN} · ver desenho</a>`:l.emX?`<span class="tag ${l.compProj!=null?'t-w':'t-ok'}" title="Estribo em X: largura pela cinta ${l.emX.cinta}: ${esc(l.emX.conta)}${l.compProj!=null?` · projeto: largura ${mt(l.emX.doProjeto)}, C=${mt(l.compProj)}`:' · confere com o projeto'}">em X · cinta ${l.emX.cinta}${l.compProj!=null?` · C ${mt(l.compProj)} → ${mt(l.comp)}`:' · confere'}</span>`:l.compProj!=null?`<span class="tag t-w" title="${l.dobMin?`Dobra mínima da bitola (Regras e preços): ${esc(l.dobMin)}. O projeto indica C=${mt(l.compProj)}; com a dobra mínima o corte é ${mt(l.comp)} m`:`O projeto indica C=${mt(l.compProj)}; pela regra da armação (largura do estribo + 2 dobras de 10φ) o corte é ${mt(l.comp)} m`}">${l.dobMin?'dobra mín. · ':''}C proj. ${mt(l.compProj)} → ${mt(l.comp)}</span>`:l.corrigido?'<span class="tag t-ok" title="Correção aplicada de uma importação anterior deste projeto">corrigido antes</span>':l.semElem?'<span class="tag t-a" title="Não achei a chamada desta posição no desenho">sem elemento</span>':l.est?'<span class="tag t-w" title="Não achei as cotas no desenho; confira o formato">conferir formato</span>':l.varia?'<span class="tag t-w" title="Comprimento variável no projeto (VAR): entrou a média total ÷ quantidade. Confira as medidas no desenho para o corte.">C variável (média)</span>':l.semCota?'<span class="tag" title="Barra sem cota de trecho no desenho: reta com o C da tabela">reta s/ cota</span>':l.ok?'<span class="tag t-ok">ok</span>':'<span class="tag t-a" title="Qtd × comprimento não bate com o total da tabela">revisar</span>'}</td><td><button class="s" data-act="impDel" data-id="${l.id}">×</button></td></tr>`).join('')}</tbody></table></div>`};
 // ----- orçamentos por cliente, separados por etapa de obra (o cliente fecha etapa por etapa) -----
@@ -2747,7 +2809,7 @@ function fichaPecas(ed,dis,n){if(!(DR.sel>=0)||DR.sel>=DR.ls.length)DR.sel=DR.ls
    <p class="note" style="margin:6px 0 0"><span id="fQt">${txtQt(l.qe,n)}</span></p></section>
   <section class="fp-c fp-d"><h4>${ico('imagem')}Formato</h4>
    <div class="fp-fmt fp-at"><label>Atalho${inp('fcod',codFmt(l.fmt),'placeholder="E, U, L…" maxlength="6" autocomplete="off" title="Aperte a letra do formato (E = Estribo, U, L, R = Reta…) ou digite o código"','text')}</label>
-    <label>Formato<select class="inp-s" id="dp-${i}-fmt" data-dp="${i}" data-k="fmt" tabindex="-1" title="Lista dos formatos com a letra de atalho (só pelo mouse)"${dis}>${l.fmt?'':'<option value="" selected disabled>Aperte a letra…</option>'}${listaFmts().map(f=>{const a=ATALHOS.find(x=>x[1]===f);return `<option value="${esc(f)}" ${f===l.fmt?'selected':''}>${a?a[0]+' · ':''}${esc(codFmt(f))} · ${esc(fmtNome(f))}</option>`}).join('')}</select></label></div>
+    <label>Formato<select class="inp-s" id="dp-${i}-fmt" data-dp="${i}" data-k="fmt" tabindex="-1" title="Lista dos formatos com a letra de atalho (só pelo mouse)"${dis}>${l.fmt?'':'<option value="" selected disabled>Aperte a letra…</option>'}${[...listaFmts(),...(ehProj(l.fmt)?[l.fmt]:[])].map(f=>{const a=ATALHOS.find(x=>x[1]===f);return `<option value="${esc(f)}" ${f===l.fmt?'selected':''}>${a?a[0]+' · ':''}${esc(codFmt(f))} · ${esc(fmtNome(f))}</option>`}).join('')}</select></label></div>
    <div id="fDes">${desFicha(l)}</div></section>
   <section class="fp-c fp-m"><h4>${ico('esquadro')}Medidas <span class="note">(em metros)</span></h4>
    ${l.fmt?'':'<p class="muted" style="margin:0 0 10px">Escolha o formato da peça para informar as medidas.</p>'}<table><tbody>${meds.map(m=>`<tr><th>${m.toUpperCase()}</th><td>${inp(m,mTx(l[m]),`title="${esc(nomeMed(l.fmt,m))}" inputmode="decimal" autocomplete="off" data-med="1"`,'text')}</td><td class="note">${esc(nomeMed(l.fmt,m))}</td></tr>`).join('')}

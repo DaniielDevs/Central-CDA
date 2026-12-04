@@ -66,3 +66,13 @@ Os PDFs têm nomes neutros (o repositório é público): não usar nomes de clie
   título grande mais próximo; a numeração do desenho NÃO é a da tabela → liga por elemento + C (folga 1%) + bitola
 - **Vale o desenho** (usuário): C, bitola e formato do desenho; quantidade da tabela (aviso se a soma do desenho difere)
 - V100 N1 L 865/30 C=895 (tabela 900) · V100 N6 Estribo 13×54 ø5 C=162 (tabela ø6,3 C=163) · V104 N14 ø8 Estribo 13×54
+
+## escada-1pav-r00.pdf — escada, tabela de UMA seção ("Planta Escada-1 - 1PAV") e barras de vários trechos (leitor 2026-12-04a)
+- 10 posições em 1 elemento · 129 peças · 139,2 kg de corte · **"Confere"** (resumo em metros inteiros: até 0,5 m confere)
+- Tabela sem nome de elemento → liga cada posição à chamada de mesmo N + bitola + C. Chamadas em pedaços com o
+  espaçamento no meio ("6" "N1" "Ø 12.5" "C/20" "C=308") e chamadas INCLINADAS ao longo da barra (texto a 33°)
+- N1 ø12,5 U 11/286/11 (dobra mínima → 12,5) · N2 ø6,3 U 11/286/11 · N4 ø8 U 9/121/9 (13 + 16 = 29) · N6 ø6,3 U 9/121/9 (30)
+- Formato do projeto (F:@…, cotas do desenho que somam exatamente o C, ângulos pela direção das cotas):
+  N3 ø10 20 + 272 + 137 + 12 = 441 · N5 ø6,3 11 + 34 + 309 + 34 + 11 = 399 · N7 ø10 12 + 44 + 152 + 12 = 220 ·
+  N8 ø10 12 + 332 + 86 + 12 = 442 · N9 ø8 23 + 310 + 37 + 11 = 381 · N10 ø8 11 + 37 + 120 + 11 = 179
+- Os outros PDFs de teste não mudam nada com este leitor (conferido linha a linha)

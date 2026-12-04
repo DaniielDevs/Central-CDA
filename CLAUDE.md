@@ -76,6 +76,10 @@ Isso vale também para as **mensagens de commit** e para `testes/esperado.md`: u
      sem "C=" o comprimento vem da tabela pela posição+bitola. Só junta se houver "Ø"/"C=" soltos (não mexe no TQS).
    - Estribo pode ser achado no CORTE acima da chamada (perímetro + 2 ganchos de 10φ, mín. 7, ≈ C).
    - Cotas verticais alinhadas que somam o C = barra reta em trechos (estaca); pernas verticais curtas = U de viga.
+   - **Barra de vários trechos** (`formaPorCotas`, escada): 4 a 6 cotas perto da chamada que somam EXATAMENTE o C e formam
+     uma barra contínua (meio de cada cota no meio do trecho, texto na direção do trecho, mesma escala) → "formato do projeto"
+     `F:@<ângulo do 1º trecho>|<medida>/<dobra>;…` (`ehProj`/`fmtProj`; o desenho vai no próprio código, não depende dos
+     formatos da empresa), medidas em A, B, C, D… Tabela de uma seção só sem nome de elemento → liga por N + bitola + C.
    - **DWG/DXF** (`lerCad`): lidos com a biblioteca LibreDWG (npm `@mlightcad/libredwg-web@0.9.5`, GPL-3.0, autorizada
      pelo usuário; baixada da jsDelivr só quando se importa DWG/DXF). TEXT/MTEXT/DIMENSION viram a mesma lista de itens
      do PDF (y invertido, escala para letra ≈ 6, "%%c" → "Ø", formatação do MTEXT removida, ângulos ≈ 0/90 arredondados).
