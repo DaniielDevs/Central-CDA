@@ -482,6 +482,11 @@ body.pg-inicio .topo{display:none}body.pg-inicio main{padding-top:clamp(18px,3vw
 .usr-pop button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:10px 12px;border-radius:6px}.usr-pop button:hover{background:var(--pan)}.usr-pop p{margin:4px 12px 8px;font-size:12px;color:var(--mut)}
 /* Painel */
 .pn-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:22px}.pn-top h1{margin:0;font-size:clamp(30px,3vw,38px)}.pn-top p{margin:4px 0 0;font-size:19px;color:var(--ink)}
+.pn-fil{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pn-seg{display:flex;height:50px;border:1.5px solid var(--steel);border-radius:10px;overflow:hidden;background:var(--bg)}
+.pn-seg button{border:0;border-radius:0;background:none;padding:0 18px;font:700 16px Inter,sans-serif;color:var(--ink);cursor:pointer}
+.pn-seg button+button{border-left:1.5px solid var(--steel)}.pn-seg button.on{background:var(--steel);color:#fff}
+.pn-mes input[type=date]{min-width:254px;height:50px;padding:0 14px 0 50px;border:1.5px solid var(--steel);border-radius:10px;font:700 17px Inter,sans-serif;background:var(--bg);color:var(--ink);box-sizing:border-box}
 .pn-mes{position:relative;display:flex;align-items:center}.pn-mes svg{position:absolute;left:14px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;pointer-events:none}
 .pn-mes select{appearance:none;-webkit-appearance:none;min-width:254px;height:50px;padding:0 44px 0 50px;border:1.5px solid var(--steel);border-radius:10px;font:700 17px Inter,sans-serif;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A1F44' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center/20px;color:var(--ink)}
 .pn-card{background:var(--bg);border-radius:14px;box-shadow:0 2px 12px light-dark(#0a1f4417,#0008);border:1px solid light-dark(#eef1f6,var(--line))}
@@ -505,7 +510,7 @@ body.pg-inicio .topo{display:none}body.pg-inicio main{padding-top:clamp(18px,3vw
 .pn-bd{margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:8px;font-weight:700;font-size:15px}.pn-bd.ok{background:light-dark(#e3f6ec,#00873f2a);color:light-dark(#1f9d57,#3ddc84)}.pn-bd.ruim{background:light-dark(#fdecea,#ff3b302a);color:light-dark(#e5372b,#ff7b72)}
 @media(max-width:1200px){.pn-kpis{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.pn-g2{grid-template-columns:1fr}.topo-ut{display:none}}
-@media(max-width:560px){.pn-kpis{grid-template-columns:1fr}.pn-ki{width:64px;height:56px}.pn-ki svg{width:34px;height:34px}.pn-mes select{min-width:0;width:100%}.pn-mes{width:100%}.pn-t th,.pn-t td{padding:7px 8px;font-size:14px}.pn-pl{grid-template-columns:50px 1fr 54px 60px;gap:8px;font-size:14px}.topo-m{font-size:20px}.topo-b{width:38px}}
+@media(max-width:560px){.pn-kpis{grid-template-columns:1fr}.pn-ki{width:64px;height:56px}.pn-ki svg{width:34px;height:34px}.pn-mes select,.pn-mes input[type=date]{min-width:0;width:100%}.pn-fil{width:100%}.pn-seg{width:100%}.pn-seg button{flex:1}.pn-mes{width:100%}.pn-t th,.pn-t td{padding:7px 8px;font-size:14px}.pn-pl{grid-template-columns:50px 1fr 54px 60px;gap:8px;font-size:14px}.topo-m{font-size:20px}.topo-b{width:38px}}
 main{margin:0 auto;padding-top:calc(64px + clamp(16px,3vw,32px))!important}
 /* menu inicial em blocos */
 .ini-h{position:relative;overflow:hidden;border-radius:18px;padding:clamp(22px,4vw,40px) clamp(20px,4vw,44px);margin-bottom:22px;color:#fff;
@@ -1629,6 +1634,7 @@ function perdaPlanos(de,ate){const o={};for(const pl of S.planos||[]){if(!pl.dat
  for(const [b,r] of Object.entries(pl.resumo||{})){const x=o[b]??={kg:0,perda:0};x.kg+=+r.kg||0;x.perda+=(+r.kg||0)*(+r.perda||0)/100}}return o}
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 let PMES='';// mês escolhido no Painel (AAAA-MM); vazio = mês atual
+let PPER='mes',PDIA='',PANO='';/* filtro do Painel: dia | mes | ano (vazio = hoje / ano atual) */
 const PNI={clip:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 2.5h6v3H9z"/><path d="m8.5 11 1.5 1.5 3-3M8.5 16.5l1.5 1.5 3-3"/><path d="M15 11.5h1.5M15 17h1.5"/>',
  cam:'<path d="M12 3 3 7.5l9 4.5 9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
  aco:'',
@@ -1641,38 +1647,50 @@ const pnSit=p=>{const s=p.status;if(s==='Pronto')return `<span class="pn-st ok">
  if(s==='Em produção')return `<span class="pn-st pr">${pnIco('rel')}Em produção</span>`;if(s==='Expedido')return `<span class="pn-st ex">${pnIco('trk')}Expedido</span>`;
  return `<span class="pn-st es">${pnIco('esp')}${esc(sitPed(s))}</span>`};
 const pnCli=p=>`<b>${esc(cli(p.cli).nome||'—')}</b><span class="ob">${esc(p.obra||'')}</span>`;
-V.painel=()=>{const hj=hoje(),mes=PMES||hj.slice(0,7);
- const fechMes=S.pedidos.filter(p=>String(p.data||'').slice(0,7)===mes).length;
+V.painel=()=>{const hj=hoje(),mes=PMES||hj.slice(0,7),diaF=PDIA||hj,ano=PANO||hj.slice(0,4),modo=PPER;
+ /* período do filtro (dia, mês ou ano) e o período anterior, para comparar a perda */
+ const mesIni=mes+'-01',fimD=new Date(mesIni+'T12:00');fimD.setMonth(fimD.getMonth()+1);fimD.setDate(0);const mesFim=isoLocal(fimD).slice(0,10);
+ const antM=new Date(mesIni+'T12:00');antM.setMonth(antM.getMonth()-1);
+ const ontem=isoLocal(new Date(new Date(diaF+'T12:00').getTime()-864e5)).slice(0,10);
+ const [ini,fim,antIni,antFim]=modo==='dia'?[diaF,diaF,ontem,ontem]
+  :modo==='ano'?[ano+'-01-01',ano+'-12-31',(ano-1)+'-01-01',(ano-1)+'-12-31']
+  :[mesIni,mesFim,isoLocal(antM).slice(0,10),isoLocal(new Date(new Date(mesIni+'T12:00').getTime()-864e5)).slice(0,10)];
+ const noPer={dia:'no dia',mes:'no mês',ano:'no ano'}[modo],nmPer={dia:'do dia',mes:'do mês',ano:'do ano'}[modo],antPer={dia:'Dia anterior',mes:'Mês anterior',ano:'Ano anterior'}[modo];
+ const noIntervalo=d=>{d=String(d||'').slice(0,10);return d>=ini&&d<=fim};
+ const fechMes=S.pedidos.filter(p=>noIntervalo(p.data)).length;
  const kgProd=S.pedidos.filter(p=>p.status==='Em produção').reduce((a,p)=>a+pesoPed(p),0);
  const pb=p=>{const o={};for(const x of p.pecas)o[+x.bit]=(o[+x.bit]||0)+pesoPeca(x);return o};
- const kgHoje=S.pedidos.reduce((a,p)=>{const ps=pb(p);return a+Object.entries(p.cortes||{}).reduce((t,[b,d])=>t+(d===hj?ps[+b]||0:0),0)},0);
+ const kgCort=S.pedidos.reduce((a,p)=>{const ps=pb(p);return a+Object.entries(p.cortes||{}).reduce((t,[b,d])=>t+(noIntervalo(d)?ps[+b]||0:0),0)},0);
  const dia=proxDiaUtil(),amanha=S.pedidos.filter(p=>p.entrega===dia&&!['Entregue'].includes(p.status)).sort((a,b)=>a.num-b.num),kgAm=amanha.reduce((a,p)=>a+pesoPed(p),0);
- const d30=new Date(hj+'T12:00');d30.setDate(d30.getDate()-29);const ini=isoLocal(d30).slice(0,10);
- const per=perdaPlanos(ini,hj),bitsP=[...new Set([...Object.keys(per).map(Number)])].sort((a,b)=>a-b),pct=x=>x&&x.kg?x.perda/x.kg*100:0,maxP=Math.max(3,...bitsP.map(b=>pct(per[b])));
+ const per=perdaPlanos(ini,fim),bitsP=[...new Set([...Object.keys(per).map(Number)])].sort((a,b)=>a-b),pct=x=>x&&x.kg?x.perda/x.kg*100:0,maxP=Math.max(3,...bitsP.map(b=>pct(per[b])));
  const tot=o=>Object.values(o).reduce((a,x)=>({kg:a.kg+x.kg,perda:a.perda+x.perda}),{kg:0,perda:0});
- const mesIni=mes+'-01',fimD=new Date(mesIni+'T12:00');fimD.setMonth(fimD.getMonth()+1);fimD.setDate(0);const mesFim=isoLocal(fimD).slice(0,10);
- const ant=new Date(mesIni+'T12:00');ant.setMonth(ant.getMonth()-1);const antIni=isoLocal(ant).slice(0,10),antFim=isoLocal(new Date(new Date(mesIni+'T12:00').getTime()-864e5)).slice(0,10);
- const tMes=tot(perdaPlanos(mesIni,mesFim)),tAnt=tot(perdaPlanos(antIni,antFim)),dif=pct(tMes)-pct(tAnt);
- const prox=S.pedidos.filter(p=>p.status!=='Entregue').sort((a,b)=>String(a.entrega||'9').localeCompare(String(b.entrega||'9'))||a.num-b.num).slice(0,6);
+ const tMes=tot(per),tAnt=tot(perdaPlanos(antIni,antFim)),dif=pct(tMes)-pct(tAnt);
+ const anos=[];for(let y=+hj.slice(0,4);y>=+hj.slice(0,4)-5;y--)anos.push(String(y));if(!anos.includes(ano))anos.unshift(ano);
+ const txPer=modo==='dia'?dtf(diaF):modo==='ano'?ano:MESES[+mes.slice(5,7)-1]+'/'+mes.slice(0,4);
+ /* próximas entregas: só de hoje em diante e ainda não expedidas/entregues */
+ const prox=S.pedidos.filter(p=>!['Entregue','Expedido'].includes(p.status)&&p.entrega&&String(p.entrega).slice(0,10)>=hj).sort((a,b)=>String(a.entrega||'9').localeCompare(String(b.entrega||'9'))||a.num-b.num).slice(0,6);
  const ops=[];{const d=new Date(hj.slice(0,7)+'-01T12:00');for(let i=0;i<12;i++){const k=isoLocal(d).slice(0,7);ops.push(k);d.setMonth(d.getMonth()-1)}if(!ops.includes(mes))ops.unshift(mes)}
  const nmMes=k=>MESES[+k.slice(5,7)-1]+'/'+k.slice(0,4);
  const kpi=(ic,cor,v,t,s)=>`<div class="pn-card pn-k"><span class="pn-ki ${cor}">${pnIco(ic)}</span><div><b>${v}</b><span>${t}</span>${s?`<small>${s}</small>`:''}</div></div>`;
  return `<div class="pn-top"><div><h1>Painel</h1><p>Produção de corte dobra e armação</p></div>
- <label class="pn-mes" title="Mês dos pedidos fechados e da perda média">${pnIco('cal')}<select id="pnMes" aria-label="Mês">${ops.map(k=>`<option value="${k}"${k===mes?' selected':''}>${nmMes(k)}</option>`).join('')}</select></label></div>
- <div class="pn-kpis">${kpi('clip','az',nf(fechMes),'Pedidos fechados','(no mês)')}${kpi('cam','am',nf(kgProd)+' kg','Em produção')}${kpi('aco','az',nf(kgHoje)+' kg','Cortado hoje')}${kpi('trk','vd',nf(kgAm)+' kg','Entregas de '+dtf(dia))}</div>
+ <div class="pn-fil"><div class="pn-seg" role="group" aria-label="Filtrar por">${[['dia','Dia'],['mes','Mês'],['ano','Ano']].map(([k,t])=>`<button type="button" data-act="pnModo" data-k="${k}" class="${modo===k?'on':''}" aria-pressed="${modo===k}">${t}</button>`).join('')}</div>
+ <label class="pn-mes" title="Período dos pedidos fechados, do cortado e da perda no corte">${pnIco('cal')}${modo==='dia'?`<input type="date" id="pnDia" aria-label="Dia" value="${diaF}">`
+  :modo==='ano'?`<select id="pnAno" aria-label="Ano">${anos.map(y=>`<option value="${y}"${y===ano?' selected':''}>${y}</option>`).join('')}</select>`
+  :`<select id="pnMes" aria-label="Mês">${ops.map(k=>`<option value="${k}"${k===mes?' selected':''}>${nmMes(k)}</option>`).join('')}</select>`}</label></div></div>
+ <div class="pn-kpis">${kpi('clip','az',nf(fechMes),'Pedidos fechados','('+noPer+')')}${kpi('cam','am',nf(kgProd)+' kg','Em produção')}${kpi('aco','az',nf(kgCort)+' kg','Cortado','('+noPer+')')}${kpi('trk','vd',nf(kgAm)+' kg','Entregas de '+dtf(dia))}</div>
  <div class="pn-g2">
   <section class="pn-card pn-c"><div class="pn-h">${pnIco('trk','pn-hb')}<h2>Entregas de ${dtf(dia)}</h2><span class="pn-r">${['dom','seg','ter','qua','qui','sex','sáb'][new Date(dia+'T12:00').getDay()]} • ${amanha.length} pedido(s) • ${nf(kgAm,1)} kg</span></div>
    <table class="pn-t"><thead><tr><th>Pedido</th><th>Cliente / Obra</th><th>Situação</th><th class="n">Peso</th></tr></thead><tbody>
    ${amanha.map(p=>`<tr class="${p.status==='Aberto'?'alerta':''}"><td>${p.num}</td><td>${pnCli(p)}</td><td>${p.status==='Aberto'?'<span class="pn-st ex">⚠ Em espera</span>':pnSit(p)}</td><td class="n"><b>${nf(pesoPed(p),1)} kg</b></td></tr>`).join('')||`<tr><td colspan="4" class="vz">Nenhuma entrega marcada para ${dtf(dia)}.</td></tr>`}</tbody>
    ${amanha.length?`<tfoot><tr><td colspan="3"><b>Total</b></td><td class="n"><b>${nf(kgAm,1)} kg</b></td></tr></tfoot>`:''}</table></section>
-  <section class="pn-card pn-c"><div class="pn-h">${pnIco('bar','pn-hf')}<h2>Perda no corte</h2><span class="pn-s">Últimos 30 dias, por bitola</span></div>
-   ${bitsP.length?`<div class="pn-pg" role="img" aria-label="Perda no corte por bitola nos últimos 30 dias">${bitsP.map(b=>{const x=per[b],p=pct(x);return `<div class="pn-pl" title="Ø ${bitTxt(b)}: ${nf(p,1)}% de perda · ${nf(x.perda,1)} kg perdidos de ${nf(x.kg,1)} kg de barras"><b>Ø ${bitTxt(b)}</b><span class="pn-tr"><i style="width:${Math.min(100,p/maxP*100)}%"></i></span><span class="n"><b>${nf(p,1)}%</b></span><span class="kg">${nf(x.perda,1)} kg</span></div>`}).join('')}</div>`
-   :'<p class="muted">Ainda não há planos de corte liberados nos últimos 30 dias.</p>'}
-   <div class="pn-pr"><span>Perda média do mês: <b>${nf(pct(tMes),1)}%</b> (${nf(tMes.perda,1)} kg)</span><span>•</span><span>Mês anterior: <b>${nf(pct(tAnt),1)}%</b></span>
+  <section class="pn-card pn-c"><div class="pn-h">${pnIco('bar','pn-hf')}<h2>Perda no corte</h2><span class="pn-s">${txPer}, por bitola</span></div>
+   ${bitsP.length?`<div class="pn-pg" role="img" aria-label="Perda no corte por bitola ${nmPer} ${txPer}">${bitsP.map(b=>{const x=per[b],p=pct(x);return `<div class="pn-pl" title="Ø ${bitTxt(b)}: ${nf(p,1)}% de perda · ${nf(x.perda,1)} kg perdidos de ${nf(x.kg,1)} kg de barras"><b>Ø ${bitTxt(b)}</b><span class="pn-tr"><i style="width:${Math.min(100,p/maxP*100)}%"></i></span><span class="n"><b>${nf(p,1)}%</b></span><span class="kg">${nf(x.perda,1)} kg</span></div>`}).join('')}</div>`
+   :`<p class="muted">Não há planos de corte liberados ${noPer} (${txPer}).</p>`}
+   <div class="pn-pr"><span>Perda média ${nmPer}: <b>${nf(pct(tMes),1)}%</b> (${nf(tMes.perda,1)} kg)</span><span>•</span><span>${antPer}: <b>${nf(pct(tAnt),1)}%</b></span>
    ${tMes.kg||tAnt.kg?`<span class="pn-bd ${dif<=0?'ok':'ruim'}">${dif<=0?'▼ Melhorou':'▲ Piorou'} ${nf(Math.abs(dif),1)} p.p.</span>`:''}</div></section></div>
  <section class="pn-card pn-c"><div class="pn-h">${pnIco('cal')}<h2>Próximas entregas</h2></div>
   <table class="pn-t"><thead><tr><th>Pedido</th><th>Cliente / Obra</th><th>Entrega</th><th class="n">Peso</th><th>Situação</th></tr></thead><tbody>
-  ${prox.map(p=>`<tr><td><b>${p.num}</b></td><td>${pnCli(p)}</td><td>${dtf(p.entrega)}</td><td class="n">${nf(pesoPed(p))} kg</td><td>${pnSit(p)}</td></tr>`).join('')||'<tr><td colspan="5" class="vz">Nenhum pedido em aberto.</td></tr>'}</tbody></table></section>`};
+  ${prox.map(p=>`<tr><td><b>${numPed(p)}</b></td><td>${pnCli(p)}</td><td>${dtf(p.entrega)}</td><td class="n">${nf(pesoPed(p))} kg</td><td>${pnSit(p)}</td></tr>`).join('')||'<tr><td colspan="5" class="vz">Nenhuma entrega programada de hoje em diante.</td></tr>'}</tbody></table></section>`};
 // barra do topo: logo do cliente, usuário, papel e o pontinho de avisos
 function avisosLista(){const hj=hoje(),dia=proxDiaUtil(),r=[];
  for(const p of S.pedidos||[]){if(['Entregue','Expedido'].includes(p.status))continue;
@@ -3216,7 +3234,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(!DR||!t.matches||!t.
  const a=ATALHOS.find(x=>x[0]===e.key.toUpperCase());if(!a)return;e.preventDefault();A.fmtAtalho({dataset:{i:t.dataset.dp,f:a[1]}})});
 /* medidas: ao sair do campo (Tab) completa as casas: ",1" → "0,10", "2" → "2,00" */
 document.addEventListener('focusout',e=>{const t=e.target;if(!t.dataset||!t.dataset.med||String(t.value).trim()==='')return;t.value=(deM(t.value)/100).toFixed(2).replace('.',',')});
-document.addEventListener('change',e=>{if(e.target.id==='fSob'){filtroSob=e.target.value;render()}if(e.target.id==='pnMes'){PMES=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='fSob'){filtroSob=e.target.value;render()}if(e.target.id==='pnMes'){PMES=e.target.value;render()}if(e.target.id==='pnDia'){PDIA=e.target.value;render()}if(e.target.id==='pnAno'){PANO=e.target.value;render()}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('input[data-k=fcod]'))setTimeout(()=>{try{t.select()}catch(x){}},0)});/* campo Atalho: entra já selecionado, a letra substitui o código */
 /* ficha da peça: Enter (num campo) salva a peça e já abre outra ficha vazia do mesmo item, pronta para incluir a próxima */
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.repeat||e.ctrlKey||e.altKey||e.metaKey||!DR)return;const t=e.target;
@@ -3476,6 +3494,7 @@ Object.assign(A,{
  romModo(e){ROMF.modo=e.dataset.k;telaRomCorte()},
  romDir(e){ROMF.dir=e.dataset.k;telaRomCorte()},
  romPor(e){ROMF.por=e.dataset.k;telaRomCorte()},
+ pnModo(e){PPER=e.dataset.k;render()},
  impLimpar(){IMP=null;impDestino=null;render()},
  abrirPdf(e){abrirPdf(e.dataset.path)},
  // desenho da distribuição das barras variáveis (procura na importação, nos orçamentos e nos pedidos)
