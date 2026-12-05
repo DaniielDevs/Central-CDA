@@ -1471,6 +1471,16 @@ function desenhoDist(ls){const n=ls.length,l0=ls[0],kV=l0.varK||'a',esp=+l0.varE
  <p class="note" style="margin:0">Barras na ordem da distribuição (1 a ${n}); desenho esquemático. ${dob?'Em amarelo, a dobra de '+mt(dob)+' m.':''}</p>
  <table style="margin-top:6px;font-size:13px"><tbody><tr><td class="muted">Barra</td>${ls.map((l,i)=>`<td class="n">${i+1}</td>`).join('')}</tr><tr><td class="muted">Medida</td>${ls.map(l=>`<td class="n">${mt(l[kV])}</td>`).join('')}</tr><tr><td class="muted"><b>Corte</b></td>${ls.map(l=>`<td class="n"><b>${mt(l.comp)}</b></td>`).join('')}</tr></tbody></table></div>`}
 const desenhosDist=ls=>gruposVar(ls).map(desenhoDist).join('');
+/* guia das barras variáveis (tela do Importar e impressão): cada grupo VAR com o desenho de cada peça a cortar */
+function htmlGuiaVar(gs){gs=ordImp(gs.map(ls=>ls[0])).map(l0=>gs.find(ls=>ls[0]===l0));/* ordem do projeto */
+ const tot=gs.flat().reduce((a,l)=>({q:a.q+ +l.q,kg:a.kg+kgLinha(l)}),{q:0,kg:0});
+ return `<p class="note">${gs.length} posição(ões) com comprimento variável · ${nf(tot.q)} peças · ${nf(tot.kg,1)} kg. Cada barra tem o seu desenho com as cotas de corte; confira com o projeto antes de cortar.</p>
+ ${gs.map(ls=>{const l0=ls[0],q=ls.reduce((a,l)=>a+ +l.q,0),kg=ls.reduce((a,l)=>a+kgLinha(l),0);
+  return `<section style="break-inside:avoid;margin-top:14px"><h2 style="margin-bottom:4px">${esc(l0.elem)} · N${esc(String(l0.pos).replace(/^N/,''))} · ø ${String(l0.bit).replace('.',',')} ${acoDe(l0)} — ${ls.length} medidas${l0.varEsp?` · C/${nf(l0.varEsp)}`:''}</h2>
+  <p class="note" style="margin:0 0 6px">${l0.varPlanta?'Medidas tiradas da planta do bloco (contorno da armadura)':'Distribuição do desenho do projeto'} · ${nf(q)} peças · ${nf(kg,1)} kg</p>
+  <div class="scroll"><table><thead><tr><th class="n">Barra</th><th>Desenho da peça (cotas em m)</th><th class="n">Qtd</th><th class="n">Corte (m)</th><th class="n">Total (m)</th><th class="n">Peso (kg)</th><th>Conferido</th></tr></thead><tbody>
+  ${ls.map((l,i)=>`<tr><td class="n"><b>${i+1}</b></td><td>${desenho(l)}</td><td class="n"><b>${nf(l.q)}</b></td><td class="n"><b>${mt(l.comp)}</b></td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>☐</td></tr>`).join('')}</tbody></table></div>
+  ${desenhoDist(ls)}</section>`}).join('')}`}
 // ---------- leitor só de chamadas (prancha de detalhamento sem tabela de aço) ----------
 // Ex.: pilares "P1=P2=...=P23" com "(21 X)" e chamadas "29 N1 ø5.0 C=83"; blocos com "9 BLOCOS NO TOTAL".
 // Quantidade de cada posição = quantidade da chamada × número de peças iguais do desenho.
@@ -2635,7 +2645,7 @@ document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.clos
 document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('.drop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('arrasta')});
 document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('.drop');if(!d)return;e.preventDefault();d.classList.remove('arrasta');if(e.dataTransfer.files.length)enviarComAnim([...e.dataTransfer.files])});
 // quadro de avisos da importação com 2 guias: Avisos · Divergências (detalhamento × tabela, com recortes do projeto)
-let abaAv='avisos';
+let abaAv='';/* nenhuma aba aberta até a pessoa escolher */
 const listaDivs=()=>IMP?[...IMP.linhas.filter(l=>l.divs&&l.divs.length),...(IMP.divsSoltas||[])]:[];
 function htmlDivs(imp){const ds=listaDivs(),I=IMP.divImgs||{};
  const img=(u,t)=>u?`<figure class="div-fig"><figcaption>${t}</figcaption><img src="${u}" alt="${esc(t)}"></figure>`:'';
@@ -2668,15 +2678,18 @@ function htmlResumoCmp(impr){const I=IMP,gs=gruposResumo(),pags=new Set((I.resum
    :g.i>=0&&!I.divPronto?(impr?'':telaCargaDiv()):`<table class="div-tb res-tb"><thead><tr><th>Bitola (mm)</th><th class="n">Resumo do projeto</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${bitTxt(r.b)}</td><td class="n">${proj(r.b)}</td></tr>`).join('')}</tbody></table>`}</div>`;
   return `<section class="res-grp"><div class="res-h"><b>${tit}</b><span class="res-cont"><span class="res-k">Contempla:</span> ${esc(contempla(g.ls))} <span class="muted">(${g.ls.length} posições)</span></span></div><div class="res-cmp">${sis}${prj}</div></section>`}).join('')
   +`<p class="note" style="margin:6px 0 0">Comprimento pelo C do projeto (quantidade × comprimento). "Projeto" = valor lido da tabela de resumo daquela prancha.</p>`}
-function cardAvisosDiv(){const ds=listaDivs(),av=IMP.avisos;if(!av.length&&!ds.length&&!temResProj())return '';
- if(!ds.length&&temResProj()){const k=abaAv==='avisos'&&av.length?'avisos':'res';
-  return `<div class="card"><div class="abas" role="tablist" style="margin-bottom:12px">${[['avisos',`Avisos (${av.length})`],['res','Resumo × projeto']].map(([a,t])=>`<button role="tab" aria-selected="${a===k}" class="${a===k?'on':''}" data-act="abaAv" data-k="${a}">${t}</button>`).join('')}</div>
-  ${k==='avisos'?av.map(a=>`<p class="note">${esc(a)}</p>`).join('')||'<p class="muted">Nenhum aviso.</p>'
-   :`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">Nenhuma divergência entre o detalhamento e a tabela. Confira o resumo do sistema com a tabela de resumo do projeto, lado a lado.</p><button data-act="imprRes">Imprimir resumo</button></div>${htmlResumoCmp()}`}</div>`}
- if(!ds.length)return `<div class="card">${av.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`;
- const k=abaAv==='div'||!av.length?'div':'avisos';
- return `<div class="card"><div class="abas" role="tablist" style="margin-bottom:12px">${[['avisos',`Avisos (${av.length})`],['div',`Divergências (${ds.length})${IMP.divPronto?'':' · preparando…'}`]].map(([a,t])=>`<button role="tab" aria-selected="${a===k}" class="${a===k?'on':''}" data-act="abaAv" data-k="${a}">${t}</button>`).join('')}</div>
- ${k==='avisos'?av.map(a=>`<p class="note">${esc(a)}</p>`).join('')||'<p class="muted">Nenhum aviso.</p>'
+/* abas (pedido do usuário 2026-12-04): Inconsistências · Resumo × projeto · Barras variáveis. Sem a aba de avisos, e o conteúdo
+   só aparece quando a pessoa escolhe uma aba (clicar de novo fecha). */
+function cardAvisosDiv(){const ds=listaDivs(),gv=gruposVar(IMP.linhas),res=temResProj();
+ /* nada lido (PDF escaneado, sem tabela…): a explicação continua aparecendo */
+ if(!IMP.linhas.length&&IMP.avisos.length)return `<div class="card">${IMP.avisos.map(a=>`<p class="note">${esc(a)}</p>`).join('')}</div>`;
+ const abas=[...(ds.length?[['div',`Inconsistências (${ds.length})${IMP.divPronto?'':' · preparando…'}`]]:[]),...(res?[['res','Resumo × projeto']]:[]),...(gv.length?[['var',`Barras variáveis (${gv.length})`]]:[])];
+ if(!abas.length)return '';
+ const k=abas.some(a=>a[0]===abaAv)?abaAv:'';
+ return `<div class="card"><div class="abas" role="tablist"${k?' style="margin-bottom:12px"':''}>${abas.map(([a,t])=>`<button role="tab" aria-selected="${a===k}" class="${a===k?'on':''}" data-act="abaAv" data-k="${a}">${t}</button>`).join('')}</div>
+ ${!k?''
+  :k==='res'?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">${ds.length?'':'Nenhuma inconsistência entre o detalhamento e a tabela. '}Confira o resumo do sistema com a tabela de resumo do projeto, lado a lado.</p><button data-act="imprRes">Imprimir resumo</button></div>${htmlResumoCmp()}`
+  :k==='var'?`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">Barras com comprimento variável (C=VAR) que o programa mediu: cada peça com o seu desenho e as cotas de corte.</p><button class="p" data-act="impGuiaVar">Imprimir guia</button></div>${htmlGuiaVar(gv)}`
   :`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="note" style="margin:0">O programa segue o <b>detalhamento</b> (desenho). A tabela serve só para comparar: abaixo, cada diferença encontrada, com a tabela e o desenho do projeto.</p>${IMP.divPronto?'<button data-act="imprDivs">Imprimir divergências</button>':''}</div>${IMP.divPronto?htmlDivs():telaCargaDiv()}`}</div>`}
 // Divergências entre o detalhamento e a tabela: recorta do PDF a linha da tabela (marcada em amarelo) e cada chamada do
 // desenho (contorno vermelho). A página é desenhada uma vez e os recortes saem dela. Fica só na tela/impressão (não vai à nuvem).
@@ -2714,7 +2727,7 @@ const cargaDiv=I=>{const p=I.divProg||{ini:Date.now(),est:6000},gasto=Date.now()
 function telaCargaDiv(){const c=cargaDiv(IMP);return `<div class="div-load" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><div style="flex:1"><b>Preparando as imagens do projeto…</b>
  <div class="div-bar"><i style="width:${c.pct}%"></i></div><span class="div-eta muted">${c.txt}</span></div></div>`}
 setInterval(()=>{const el=document.querySelector('.div-load');if(!el||!IMP||IMP.divPronto)return;const c=cargaDiv(IMP);el.querySelector('.div-bar i').style.width=c.pct+'%';el.querySelector('.div-eta').textContent=c.txt},500);
-async function importarArquivos(files){abaAv='div';IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
+async function importarArquivos(files){abaAv='';IMP={arquivos:[],linhas:[],resumo:{},resumoM:{},avisos:[],removidas:[],lendo:true,files,refs:{}};render();
  // com a nuvem ligada, o PDF já vai sendo guardado enquanto o leitor trabalha
  {const I=IMP;if(nuvem())I.guardando=Promise.all(files.map(f=>guardarPdf(f).then(r=>{I.refs[f.name]=r}).catch(e=>{I.erroGuardar=explicaErro(e)}))).then(()=>{if(IMP===I&&!I.lendo&&rota()==='importar')redesenha()})}
  try{for(const f of files){const pags=ehCad(f.name)?await lerCad(f):await lerPdf(f);let n=0,txt=0;
@@ -3599,7 +3612,7 @@ const A={
 };
 
 Object.assign(A,{
- abaAv(e){abaAv=e.dataset.k;render()},
+ abaAv(e){abaAv=abaAv===e.dataset.k?'':e.dataset.k;render()},/* clicar na aba aberta fecha */
  imprDivs(){if(!IMP)return;const E=S.cfg||{};
   imprimir(`<div class="div-impr"><div class="row" style="justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px">
    <div><h2 style="margin:0">Divergências: detalhamento × tabela</h2><div>${esc(IMP.obra||'')}</div></div><div style="text-align:right">${E.logoCli?`<img src="${E.logoCli}" alt="" style="max-height:40px">`:''}<div>${hoje().split('-').reverse().join('/')}</div></div></div>
@@ -3788,17 +3801,9 @@ Object.assign(A,{
   <p class="row" style="justify-content:flex-end;margin:14px 0 0"><button data-act="fechar">Cancelar</button></p>`)},
  /* guia das barras variáveis (pedido do usuário 2026-12-04): cada distribuição VAR com o desenho de cada peça que vai ser cortada */
  impGuiaVar(){const c=cli($('#iCli')?.value||IMP_CLI||impCli()),obra=$('#iObra')?.value.trim()||IMP_OBRA||IMP.obra||'';
-  const gs=gruposVar(ordImp(IMP.linhas));
-  const tot=gs.flat().reduce((a,l)=>({q:a.q+ +l.q,kg:a.kg+kgLinha(l)}),{q:0,kg:0});
   imprimir(`<div class="row" style="justify-content:space-between;align-items:end"><div>${logoImg()}<h1 style="margin-top:8px">Guia das barras variáveis</h1>
   <p style="margin:4px 0 0">${esc(S.cfg.empresa)} · Obra: <b>${esc(obra)}</b> · Cliente: ${esc(c.nome)}</p></div><div style="text-align:right"><b>${dtf(hoje())}</b><br><span class="note">${esc(IMP.arquivos.map(a=>a.nome).join(', '))}</span></div></div>
-  <p class="note">${gs.length} posição(ões) com comprimento variável · ${nf(tot.q)} peças · ${nf(tot.kg,1)} kg. Cada barra tem o seu desenho com as cotas de corte; confira com o projeto antes de cortar.</p>
-  ${gs.map(ls=>{const l0=ls[0],q=ls.reduce((a,l)=>a+ +l.q,0),kg=ls.reduce((a,l)=>a+kgLinha(l),0);
-   return `<section style="break-inside:avoid;margin-top:14px"><h2 style="margin-bottom:4px">${esc(l0.elem)} · N${esc(String(l0.pos).replace(/^N/,''))} · ø ${String(l0.bit).replace('.',',')} ${acoDe(l0)} — ${ls.length} medidas${l0.varEsp?` · C/${nf(l0.varEsp)}`:''}</h2>
-   <p class="note" style="margin:0 0 6px">${l0.varPlanta?'Medidas tiradas da planta do bloco (contorno da armadura)':'Distribuição do desenho do projeto'} · ${nf(q)} peças · ${nf(kg,1)} kg</p>
-   <table><thead><tr><th class="n">Barra</th><th>Desenho da peça (cotas em m)</th><th class="n">Qtd</th><th class="n">Corte (m)</th><th class="n">Total (m)</th><th class="n">Peso (kg)</th><th>Conferido</th></tr></thead><tbody>
-   ${ls.map((l,i)=>`<tr><td class="n"><b>${i+1}</b></td><td>${desenho(l)}</td><td class="n"><b>${nf(l.q)}</b></td><td class="n"><b>${mt(l.comp)}</b></td><td class="n">${nf(l.q*l.comp/100,2)}</td><td class="n">${nf(kgLinha(l),1)}</td><td>☐</td></tr>`).join('')}</tbody></table>
-   ${desenhoDist(ls)}</section>`}).join('')}`)},
+  ${htmlGuiaVar(gruposVar(IMP.linhas))}`)},
  impPrRom(){romaneioCorte(pedDaImp(),'rom')},
  impPrEtq(){romaneioCorte(pedDaImp(),'etq')},
  impLev(){const c=cli($('#iCli')?.value||IMP_CLI||impCli()),lv=levantamento(),obra=$('#iObra')?.value.trim()||IMP_OBRA||IMP.obra||'',semTab=IMP.linhas.some(l=>l.semTab);
